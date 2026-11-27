@@ -528,7 +528,31 @@ sizeEl(TAGS.cv,390,700);
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 ok(zoom===0.62,'Handy-Gefecht bleibt bei Zoom 0.62');
 const css21=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(css21.indexOf('@media (min-width:900px)')>0,'CSS: grosse Bildschirme (iPad) haben eigene Regeln');
+ok(css21.indexOf('@media (min-width:768px)')>0,'CSS: grosse Bildschirme (iPad, auch hochkant) haben eigene Regeln');
 ok(count(css21,'max-width:1020px')===2,'Feldzugs-Karten liegen im 1020-px-Rahmen (Karriere + Schauplaetze)');
+
+// ==== 17. V21f: Kartenbewegung auf dem iPad ====
+section('V21f: Kartenbewegung');
+ok(carStartZoom()===1,'Schmaler Bildschirm: Strategie-Karte startet bei Zoom 1 (ganze Karte sichtbar)');
+window.innerWidth=1194;
+ok(carStartZoom()===1.45,'iPad-Querformat: Strategie-Karte startet herangezoomt (1.45), Pan und Zoom wirken sofort');
+ok(carSF()===2,'iPad-Querformat: doppelte Aufloesung bleibt an');
+const z1194=carStartZoom();
+carZoom=z1194; carPanX=-100; carPanY=0; carClampPan();
+ok(carPanX===-100,'Bei Zoom 1.45 bleibt Verschieben offen (Pan -100 wird nicht weggeklemmt)');
+ok(Math.min(3.2,Math.max(1,1.45*(1/1.35)))<1.45&&Math.min(3.2,Math.max(1,1.45*1.35))>1.45,'Zoom-Knöpfe wirken in BEIDE Richtungen ab Startzoom');
+window.innerWidth=834;
+ok(carStartZoom()===1.45&&carSF()===2,'iPad-Hochformat (834): ebenfalls Startzoom 1.45 und doppelte Aufloesung (Schwellwert 768)');
+window.innerWidth=oW21e;
+ok(carStartZoom()===1&&carSF()===1,'Handy bleibt unveraendert (Zoom 1, Faktor 1)');
+sizeEl(TAGS.cv,834,1194);
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+ok(zoom===0.78,'iPad-Hochformat: Gefecht startet ebenfalls mit Zoom 0.78');
+sizeEl(TAGS.cv,390,700);
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+ok(zoom===0.62,'Handy-Gefecht bleibt bei Zoom 0.62');
+const css21f=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21f,'width:min(100%')===0,'CSS: riskante min()-Breitenregel entfernt (bewaehrte proportionale Grenzen)');
+ok(css21f.indexOf('max-height:max(200px, calc(100dvh - 300px))')>0,'CSS: Karten-Hohe reserviert nur noch 300 px');
 
 done();

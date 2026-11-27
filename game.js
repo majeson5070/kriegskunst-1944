@@ -2827,7 +2827,7 @@ function carShow(){
   $('scrTheater').classList.add('hide');
   $('top').style.display='none'; $('bottom').style.display='none';
   CAR.sel=null;
-  carZoom=1; carPanX=0; carPanY=0;
+  carZoom=carStartZoom(); carPanX=0; carPanY=0; // V21f: grosse Bildschirme starten herangezoomt, Pan/Zoom wirken sofort
   $('carTitle').textContent='KARRIERE: '+THEATER.name+' '+THEATER.tlabel+' · RANG: '+rankNow().toUpperCase(); // V18g: Rang im Titel
   $('scrCareer').classList.remove('hide');
   started=false; if(S) S.pause=true;
@@ -3112,10 +3112,14 @@ function EReinName(){ const n=CAR.seq||0; return THEATER.eRein[(Math.round(CAR.r
 // ==== Strategie-Karte zeichnen ====
 const carCtx=document.getElementById('carCv').getContext('2d');
 // V21e: iPad und grosse Bildschirme: Strategie-Karte doppelt aufloesen (bleibt scharf im grossen Format)
-function carSF(){ return ((window.innerWidth||0)>=900?2:1); }
+// V21f: Schwellwert 768 deckt auch iPad-Hochformat ab (834 px breit)
+function carSF(){ return ((window.innerWidth||0)>=768?2:1); }
 function carSfInit(){ const f=carSF(); const el=document.getElementById('carCv'); el.width=CW*64*f; el.height=CH*64*f; }
+// V21f: Auf grossen Bildschirmen startet die Karte HERANZOOMT (1.45): Verschieben und Zoom in BEIDE Richtungen
+// wirken sofort. Bei Stufe 1 waere die ganze Karte sichtbar, Pan waere geklemmt und Rauszoomen ein No-Op.
+function carStartZoom(){ return ((window.innerWidth||0)>=768?1.45:1); }
 carSfInit();
-let carZoom=1, carPanX=0, carPanY=0;
+let carZoom=carStartZoom(), carPanX=0, carPanY=0;
 function carClampPan(){
   const w=CSW*carZoom, h=CSH*carZoom;
   carPanX=Math.min(0,Math.max(CSW-w,carPanX));
@@ -4017,7 +4021,7 @@ function newBattle(facKey,diffKey,dirKey){
   if(dirKey==='sued'||dirKey==='nord'){ rotateWorld(S,dirKey); } // V18c: Angriffsrichtung drehen
   S.stat={p0:fighting(S,'p').length}; // V18f: Startbestand vor jeder Produktion (fuer Sterne-Bewertung)
   S.bonus=bonusPick(curMap.seed);    // V18f: 3 Bonus-Ziele je Gefecht
-  SEL=[]; zoom=(vwpx()>=900?0.78:0.62); // V21e: iPad und grosse Bildschirme starten naeher dran
+  SEL=[]; zoom=(vwpx()>=768?0.78:0.62); // V21e/V21f: iPad (auch hochkant) startet naeher dran
   buildBuildBtns(); // Kniffe zeigen die Modellnamen der gewaehlten Armee
   const t=S.towns[0];
   cam.x=t.x*TILE-vwpx()/zoom/2; cam.y=t.y*TILE-vhpx()/zoom/2;
