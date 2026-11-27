@@ -2,7 +2,7 @@
 
 Echtzeit-Strategiespiel für den Browser aus dem Zweiten Weltkrieg. Das ganze Spiel ist eine einzige HTML-Datei und läuft ohne Installation und ohne Internet.
 
-Versionssiegel im Hauptmenü: **KRIEGSKUNST 1944 · VERSION 25.11.2026 · V18**
+Versionssiegel im Hauptmenü: **KRIEGSKUNST 1944 · VERSION 27.11.2026 · V19**
 
 ## Spielen
 
@@ -13,8 +13,11 @@ Es gibt zwei Wege:
 
 ## Was drin ist
 
-- Einzelschlachten mit Karten-Generator (Gelände, Nummer und Angriffsrichtung neu würfeln, auch gedreht von unten oder oben angreifen)
+- Einzelschlachten mit Karten-Generator: Jede Karte ist neu gewürfelt (Flüsse mal senkrecht, mal quer, mal mäandernd, Orte an wechselnden Plätzen), sieben Kartentypen, auch gedreht von unten oder oben angreifen
+- Zwei neue Kartentypen: Küstenland (Meer, Strand, Landungsboote) und Polderland (grade Kanäle, viele Brücken)
+- Gefechts-Grafik im Stil alter Frontkarten: Feldparzellen und Hecken, Einschusskrater, kaputte Straßen, Ufer mit Schilf, Trümmer in den Orten, Wetter-Stimmung je Karte
 - Karriere-Modus 1942 bis 1945 mit fünf Kriegsschauplätzen, Strategie-Karte mit schrägen Zügen und sichtbaren Wehrmacht-Bewegungen (rote Pfeile)
+- iPad quer: Strategie-Karte passt jetzt in den Bildschirm, RUNDE BEENDEN ist immer erreichbar
 - Sterne-Bewertung und Bonus-Ziele je Gefecht
 - Ränge: Karriere-Leiter (Leutnant bis Brigadegeneral) und eigene Einsatz-Leiter für die Einzelschlacht
 - Sechs Orden je Schauplatz, zum Beispiel Blitz-Orden, Ehren-Orden, Sturm-Orden, Härte-Orden
@@ -30,7 +33,7 @@ Es gibt zwei Wege:
 | `CANVAS.md` | Master-Datei des Spiels (daraus wird index.html erzeugt) |
 | `game.js` | Spiel-Code, aus CANVAS.md extrahiert (für die Tests) |
 | `strict_head.js` | Browser-Mock für die automatischen Tests |
-| `career_tail.js` | Die Testsuite (132 Prüfungen, 12 Abschnitte) |
+| `career_tail.js` | Die Testsuite (151 Prüfungen, 14 Abschnitte) |
 | `run-tests.sh` | Startet die Tests mit einem Befehl |
 | `docs/gedaechtnis-games-entwicklung.md` | Entwickler-Gedächtnis: alle Runden, Entscheidungen und Fallstricke |
 
@@ -42,7 +45,7 @@ Voraussetzung: Node.js 22 oder neuer.
 sh run-tests.sh
 ```
 
-Erwartetes Ergebnis: `CHECKS 132 PASS (Sektionen 12)`. Der gleiche Lauf läuft automatisch bei jedem Push (siehe `.github/workflows/tests.yml`).
+Erwartetes Ergebnis: `CHECKS 151 PASS (Sektionen 14)`. Der gleiche Lauf läuft automatisch bei jedem Push (siehe `.github/workflows/tests.yml`).
 
 ## Wie eine neue Spiel-Version entsteht
 
