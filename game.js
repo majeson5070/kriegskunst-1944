@@ -555,7 +555,7 @@ const SNDLAST={};
 function sndUnlock(){ // iOS gibt den Klang erst nach der ersten Finger-Beruehrung frei
   try{
     if(!AC){ const A=(typeof AudioContext!=='undefined')?AudioContext:((typeof webkitAudioContext!=='undefined')?webkitAudioContext:null); if(A) AC=new A(); }
-    if(AC&&AC.state==='suspended') AC.resume();
+    if(AC&&AC.state==='suspended'){ const pr=AC.resume(); if(pr&&pr.catch) pr.catch(function(){}); } // V21c: kein unhandled rejection
   }catch(e){}
 }
 function sndFire(kind){ // kurzer synthetischer Klang je Art; ohne Tonkarte nur Zaehler
@@ -1546,7 +1546,7 @@ function drawTownOverlay(c,t){
     }
   }
 }
-function render(){
+function renderCore(){
   const vw=vwpx(), vh=vhpx();
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle='#12150f'; ctx.fillRect(0,0,vw,vh);
@@ -4030,7 +4030,7 @@ function newBattle(facKey,diffKey,dirKey){
   pushMsg(S,'Bonus-Ziele: '+S.bonus.map(function(g){ return g.label+': '+g.txt; }).join(' · ')); // V18f
 }
 let gameLoopPrev=0;
-function gameLoop(t){
+function gameLoopCore(t){
   requestAnimationFrame(gameLoop);
   const now=(t||0);
   const dtReal=Math.min(Math.max((now-gameLoopPrev)/1000,0),0.06);
@@ -4059,6 +4059,7 @@ function gameLoop(t){
   updateHUD();
 }
 let gameLoopOverShown=null;
+try{
 buildMenu();
 buildBuildBtns();
 updateBtnCareerTxt();
@@ -4067,3 +4068,7 @@ newBattle('british','veteran');
 goHomeMenu();
 gameLoop(0);
 render();
+}catch(err){ if(typeof errShow==='function'){ errShow(err); } else { throw err; } } // V21c: Start-Fehler zeigen, nicht verstecken
+// ==== V21c: Fehler-Selbstfang. Safari zeigt bei window.onerror nur "Script error.", die eigenen Faenge zeigen die echte Meldung ====
+function render(){ try{ renderCore(); }catch(err){ if(typeof errShow==='function'){ errShow(err); requestAnimationFrame(render); } else { throw err; } } }
+function gameLoop(t){ try{ gameLoopCore(t); }catch(err){ if(typeof errShow==='function'){ errShow(err); } else { throw err; } } }

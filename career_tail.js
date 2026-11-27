@@ -32,6 +32,8 @@ if(CANVAS_PATH&&GAME_PATH){
   ok(count(cvx,'CAREVENTS')===4&&count(cvx,'carEventRoll')===2&&count(cvx,'carEventApply')===2,'V21: Feldzug-Ereignisse eingebaut');
   ok(count(cvx,'EREIGNIS · ')===1&&count(cvx,'Feldzug-Ereignisse')===2&&count(cvx,'🔊 Ton')===1,'V21: Texte fuer Ereignisse und Ton');
   ok(count(cvx,'Menue-Hintergrund immer taghell')===1,'V21b: Hauptmenue erzwingt taghellen Hintergrund');
+  ok(count(cvx,'errShow')===11&&count(cvx,'unhandledrejection')===1,'V21c: Fehler-Faenge mit errShow und Versprechen-Fang');
+  ok(count(cvx,'gameLoopCore')===2&&count(cvx,'renderCore')===2&&count(cvx,'Start-Fehler zeigen')===1,'V21c: Kern-Schleife und Start in Fang-Wrapper');
   ok(cvx.endsWith('</html>\n'),'endet mit </html>');
   ok(Buffer.byteLength(cvx,'utf8')<1048576,'kleiner 1 MB');
   ok(count(cvx,'CAR.movesE')===0,"'CAR.movesE' komplett entfernt");
@@ -43,7 +45,7 @@ if(CANVAS_PATH&&GAME_PATH){
   ok(count(cvx,'Städte: dir')===0,"Tippfehler 'Städte: dir' beseitigt");
   ok(count(cvx,'Brigadeggeneral')===0,"kein doppeltes g im hoechsten Rang");
   ok(count(cvx,'Belohnungen auf der Karriere-Karte')===1,'Hilfe-Punkt Belohnungen 1x');
-  ok(gj.endsWith('goHomeMenu();\ngameLoop(0);\nrender();\n'),'game.js-Extraktion vollstaendig');
+  ok(gj.endsWith('function gameLoop(t){ try{ gameLoopCore(t); }catch(err){ if(typeof errShow===\'function\'){ errShow(err); } else { throw err; } } }\n'),'game.js-Extraktion vollstaendig (V21c-Wrapper am Ende)');
 }
 ok(RANKS[5]==='Brigadegeneral'&&RANKS[5].length===14,'RANKS[5] korrekt geschrieben (14 Zeichen)');
 ok(SBRANKS.length===4&&SBRANKS[3]==='Oberstleutnant','Einsatz-Leiter endet unter dem Karriere-Hoechstrang');
@@ -475,5 +477,14 @@ ok(infoLog.some(function(m){ return m.indexOf('EREIGNIS · ')>=0; }),'Ereignis-M
 S.weather='nacht'; started=true;
 goHomeMenu();
 ok(S.weather==='klar'&&started===false,'Hauptmenue liegt immer auf einer Tag-Karte (Wetter nur im Gefecht)');
+// V21c: Fehler-Selbstfang
+const updHUD0=updateHUD;
+var ERRTXT21='';
+var errShow=function(err){ ERRTXT21=err.message; };
+updateHUD=function(){ throw new Error('DIAG-TESTFEHLER'); };
+let wrapThrew=false;
+try{ gameLoop(500); }catch(e3){ wrapThrew=true; }
+ok(ERRTXT21==='DIAG-TESTFEHLER'&&!wrapThrew,'gameLoop-Faenge zeigen echte Fehlermeldungen');
+updateHUD=updHUD0;
 
 done();
