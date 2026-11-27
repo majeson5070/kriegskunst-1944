@@ -6,6 +6,7 @@
 // ============================================================
 const fs=require('fs');
 const HSTORE={}; // localStorage-Ersatz
+globalThis.HSTORE_THROW=false; // V21d: true = Safari mit gesperrtem Speicher simulieren
 const NC={ok:0,fail:0,sections:0};
 function ok(cond,msg){ NC.ok++; if(!cond){ NC.fail++; console.error('  FAIL: '+msg); } }
 function section(t){ NC.sections++; console.log('== '+t); }
@@ -130,8 +131,8 @@ const document={
 const window={
   innerWidth:390, innerHeight:844, devicePixelRatio:2,
   localStorage:{
-    getItem:function(k){ return Object.prototype.hasOwnProperty.call(HSTORE,k)?HSTORE[k]:null; },
-    setItem:function(k,v){ HSTORE[k]=String(v); },
+    getItem:function(k){ if(globalThis.HSTORE_THROW) throw new Error('Speicher gesperrt (Safari-Test)'); return Object.prototype.hasOwnProperty.call(HSTORE,k)?HSTORE[k]:null; },
+    setItem:function(k,v){ if(globalThis.HSTORE_THROW) throw new Error('Speicher gesperrt (Safari-Test)'); HSTORE[k]=String(v); },
     removeItem:function(k){ delete HSTORE[k]; }
   },
   addEventListener:function(){}, removeEventListener:function(){},

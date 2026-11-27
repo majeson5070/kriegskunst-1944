@@ -34,6 +34,7 @@ if(CANVAS_PATH&&GAME_PATH){
   ok(count(cvx,'Menue-Hintergrund immer taghell')===1,'V21b: Hauptmenue erzwingt taghellen Hintergrund');
   ok(count(cvx,'errShow')===11&&count(cvx,'unhandledrejection')===1,'V21c: Fehler-Faenge mit errShow und Versprechen-Fang');
   ok(count(cvx,'gameLoopCore')===2&&count(cvx,'renderCore')===2&&count(cvx,'Start-Fehler zeigen')===1,'V21c: Kern-Schleife und Start in Fang-Wrapper');
+  ok(count(cvx,'gesperrter Speicher darf niemals werfen')===1,'V21d: Speicher-Zugriff ist gegen Sperren gehaertet');
   ok(cvx.endsWith('</html>\n'),'endet mit </html>');
   ok(Buffer.byteLength(cvx,'utf8')<1048576,'kleiner 1 MB');
   ok(count(cvx,'CAR.movesE')===0,"'CAR.movesE' komplett entfernt");
@@ -481,6 +482,16 @@ ok(S.weather==='klar'&&started===false,'Hauptmenue liegt immer auf einer Tag-Kar
 const updHUD0=updateHUD;
 var ERRTXT21='';
 var errShow=function(err){ ERRTXT21=err.message; };
+// V21d: gesperrter Browser-Speicher (Safari: Cookies blockiert oder Blockierungsmodus)
+globalThis.HSTORE_THROW=true;
+let gOK=true, gVal='x';
+try{ gVal=storeGet('v21d-test'); }catch(e5){ gOK=false; }
+ok(gOK&&gVal===null,'storeGet mit gesperrtem Speicher: null, kein Absturz');
+let sOK=true;
+try{ storeSet('v21d-test','x'); }catch(e6){ sOK=false; }
+ok(sOK,'storeSet mit gesperrtem Speicher wirft nicht');
+globalThis.HSTORE_THROW=false;
+ok(storeGet('v21d-test')===null,'gesperrte Schreibzugriffe landen nur im RAM-Speicher');
 updateHUD=function(){ throw new Error('DIAG-TESTFEHLER'); };
 let wrapThrew=false;
 try{ gameLoop(500); }catch(e3){ wrapThrew=true; }
