@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
-// career_tail.js: V18j-Testsuite fuer KRIEGSKUNST 1944
-// (schiefe Zuege + sichtbare Wehrmacht-Bewegungen + Regression V18f/g/h/i)
+// career_tail.js: V19-Testsuite fuer KRIEGSKUNST 1944
+// (iPad-Querbild + prozedurale Karten + Gefechts-Grafik + Regression V18f/g/h/i/j)
 // ============================================================
 function loopG(a,b){ for(let t=a;t<=b;t++){ gameLoop(t); } }
 function findFile(cands){ for(const p of cands){ try{ if(fs.existsSync(p)) return p; }catch(e){} } return null; }
@@ -18,9 +18,14 @@ if(CANVAS_PATH&&GAME_PATH){
   const cvx=fs.readFileSync(CANVAS_PATH,'utf8');
   const gj=fs.readFileSync(GAME_PATH,'utf8');
   ok(cvx.startsWith('---\n'),'CANVAS.md beginnt mit Frontmatter');
-  ok(cvx.indexOf('KRIEGSKUNST 1944 · VERSION 25.11.2026 · V18')>=0,'Versionssiegel vorhanden');
-  ok(count(cvx,'· V18')===1,"Siegel '· V18' genau 1x");
-  ok(count(cvx,'· V17')===0,"kein '· V17' Rest");
+  ok(cvx.indexOf('KRIEGSKUNST 1944 · VERSION 27.11.2026 · V19')>=0,'Versionssiegel vorhanden');
+  ok(count(cvx,'· V19')===1,"Siegel '· V19' genau 1x");
+  ok(count(cvx,'· V18')===0,"kein '· V18' Rest");
+  ok(cvx.indexOf('overflow-y:auto; -webkit-overflow-scrolling:touch')>=0,'iPad-Fix: Overlays scrollen (Quer-Modus)');
+  ok(cvx.indexOf('.ovl>.card{ margin:auto; }')>=0,'iPad-Fix: Karte bleibt mittig, nichts wird abgeklipst');
+  ok(cvx.indexOf('max-height:max(200px, calc(100vh - 420px))')>=0,'iPad-Fix: Strategie-Karte passt in die Bildschirmhoehe');
+  ok(count(cvx,'id="carMore"')===1,'iPad-Fix: drei Neben-Knoepfe in einer Zeile (carMore)');
+  ok(count(cvx,'⚡ SCHWERE VARIANTE')===2&&cvx.indexOf('id="carHard">⚡ SCHWERE VARIANTE<')>=0,'schwere Variante bleibt erreichbar (carHard-Knopf)');
   ok(count(cvx,'<script>')===2&&count(cvx,'</script>')===2,'2 Script-Bloecke');
   ok(cvx.endsWith('</html>\n'),'endet mit </html>');
   ok(Buffer.byteLength(cvx,'utf8')<1048576,'kleiner 1 MB');
@@ -321,5 +326,45 @@ try{
   drawCareer();
   ok(true,'Strategie-Karte zeichnet ohne Fehler');
 }catch(e){ smokeErr=e; ok(false,'Rauch-Test: '+ (smokeErr&&smokeErr.message)); }
+
+// ==== 13. V19: Prozedurale Karten und zwei neue Kartentypen ====
+section('V19: Karten-Vielfalt');
+ok(MAPKEYS.length===7&&MAPKEYS.indexOf('kueste')>=0&&MAPKEYS.indexOf('polder')>=0,'7 Kartentypen mit Kuestenland und Polderland');
+let conAll=true;
+for(const ty of MAPKEYS){
+  for(const sd of [11,777,31337]){
+    const mm=genMap(sd,ty);
+    if(!mapConnects(mm)) conAll=false;
+  }
+}
+ok(conAll,'alle 7 Kartentypen mit je 3 Seeds begehbar (Fuss und Fahrzeug)');
+ok(TOWNS.length===11&&TOWNS[0].hq===true&&TOWNS[10].hq===true,'11 Orte, Hauptquartiere bleiben Index 0 und 10');
+const townsOf=function(){ return TOWNS.map(function(t){ return t.x+','+t.y; }).join(';'); };
+const waterProfile=function(mm){ let s=''; for(let x=0;x<MW;x++){ let w=0; for(let y=0;y<MH;y++){ if(mm[y*MW+x]===TC.WATER) w++; } s+=w+'.'; } return s; };
+genMap(11,'fluss'); const t11=townsOf(); const w11=waterProfile(genMap(11,'fluss'));
+genMap(4242,'fluss'); const t42=townsOf();
+ok(t11!==t42,'Stadt-Positionen sind je Karte anders');
+ok(w11!==waterProfile(genMap(4242,'fluss')),'Fluesse verlaufen je Karte anders');
+TOWNS=makeTowns(11,'polder'); const pm=genMapTry(11,'polder');
+let brN=0; for(let i=0;i<pm.length;i++){ if(pm[i]===TC.BRIDGE) brN++; }
+ok(brN>=12,'Polderland hat viele Bruecken ('+brN+')');
+TOWNS=makeTowns(11,'kueste'); const km=genMapTry(11,'kueste');
+let seaN=0; for(let x=0;x<MW;x++){ for(const yy of [0,1,2,MH-3,MH-2,MH-1]){ if(km[yy*MW+x]===TC.WATER) seaN++; } }
+ok(seaN>=MW,'Kuestenland hat ein Meeresband ('+seaN+' Wasser-Kacheln an den Raendern)');
+
+// ==== 14. V19: Rauch-Test jedes Kartentyps im Gefecht ====
+section('V19: Rauch-Test je Kartentyp');
+for(const ty of MAPKEYS){
+  try{
+    curMap={ type:ty, seed:101+MAPKEYS.indexOf(ty)*57 };
+    newBattle('british','veteran');
+    TAGS.scrHome.classList.add('hide'); started=true;
+    TAGS.ovEnd.classList.add('hide'); TAGS.ovHelp.classList.add('hide');
+    gameLoopOverShown=null;
+    loopG(2000,3200);
+    render();
+    ok(!!S&&S.squads.length>0,'Gefecht '+mapNameF(ty)+' laeuft mit neuer Karte');
+  }catch(e2){ ok(false,'Gefecht '+ty+': '+(e2&&e2.message)); }
+}
 
 done();
