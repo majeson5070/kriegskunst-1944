@@ -161,7 +161,8 @@ const MAPTYPES=[
   {key:'berg',  name:'Bergland',    desc:'Hoehenzuege und Passe. Wer oben steht, gewinnt.'},
   {key:'steppe',name:'Offene Steppe', desc:'Kaum Deckung, schnelle Panzervorstoesse.'},
   {key:'kueste',name:'Küstenland', desc:'Meer, Strand und Landungsboote. Wer den Strand haelt, haelt den Nachschub.'}, // V19
-  {key:'polder',name:'Polderland',  desc:'Grade Kanuele und viele Bruecken. Schnelle Wege, wenig Deckung.'} // V19
+  {key:'polder',name:'Polderland',  desc:'Grade Kanuele und viele Bruecken. Schnelle Wege, wenig Deckung.'}, // V19
+  {key:'heidemoor',name:'Heide und Moor', desc:'Weite Heide, Moorseen und Baeche. Keine Bruecken, dafuer Engstellen.'} // V20
 ];
 function mapNameF(mtyp){ for(const t of MAPTYPES){ if(t.key===mtyp) return t.name; } return MAPTYPES[0].name; }
 // Pruefung: Jeder Ort muss vom Hauptquartier aus erreichbar sein (Fuss UND Fahrzeug)
@@ -206,6 +207,10 @@ function genMapTry(seed,mtyp){
   const scatter=function(count,t,rmin,rmax){
     for(let i=0;i<count;i++){ const p=rpos(); blob(p[0],p[1],rmin+rnd()*(rmax-rmin),t); }
   };
+  // V20: Nicht jede Gegend hat Bruecken. Einige Karten kommen ganz ohne aus,
+  // dafuer mit Baechen, die in einem See oder Moor versickern.
+  const nbrP={ fluss:0.38, seen:0.7, wald:0.5, berg:0.5, steppe:0.8, kueste:0.45, polder:0.0, heidemoor:1.0 };
+  const noBridges=rnd()<(nbrP[mtyp]!==undefined?nbrP[mtyp]:0.4);
   // V19: Kueste: Meeresband oben oder unten mit welliger Kuestenlinie
   const sea=(mtyp==='kueste'), seaTop=sea?rnd()<0.5:false;
   if(sea){
@@ -228,48 +233,64 @@ function genMapTry(seed,mtyp){
     const a=sorted[1+Math.floor(rnd()*(sorted.length-2))], b=sorted[1+Math.floor(rnd()*(sorted.length-2))];
     if(a&&b&&a!==b) roadTo(a,b);
   }
-  // V19: Fluesse und Kanuele statt fester Spalten: senkrecht oder quer, mit Maeandern
+  // V20: Fluesse und Baeche. side: 0 = beide Kanten zufaellig, 1 = von Kante 0, 2 = von der Gegenkante
   const RIVERS=[];
-  const addRiver=function(vert,ampMax){
+  const addRiver=function(vert,ampMax,partial,side){
     const w=1+Math.floor(rnd()*2);
     const amp=Math.floor(rnd()*(ampMax+1));
     const freq=0.5+rnd()*1.3, ph=rnd()*6.283;
     const base=vert?(10+Math.floor(rnd()*(MW-20))):(6+Math.floor(rnd()*(MH-12)));
-    const c=[], L=vert?MH:MW;
-    for(let i=0;i<L;i++) c.push(Math.round(base+amp*Math.sin((i/L)*freq*6.283+ph)));
-    RIVERS.push({vert:!!vert,w:w,c:c,kanal:false});
+    const L=vert?MH:MW;
+    let i0=0, i1=L-1;
+    if(partial){
+      const len=Math.floor(L*(0.45+0.35*rnd()));
+      const swap=(side===2)||((side!==1)&&(rnd()<0.5));
+      if(swap){ i0=Math.max(0,L-1-len); i1=L-1; } else { i0=0; i1=Math.min(L-1,len); }
+    }
+    const c=[];
+    for(let i=0;i<L;i++) c.push((i>=i0&&i<=i1)?Math.round(base+amp*Math.sin((i/L)*freq*6.283+ph)):-9999);
+    RIVERS.push({vert:!!vert,w:w,c:c,i0:i0,i1:i1,partial:!!partial,kanal:false});
   };
   if(mtyp==='polder'){ // grade Kanuele, aber nie direkt durch Ort-Reihen
     const tY=TOWNS.map(function(t){ return t.y; }), tX=TOWNS.map(function(t){ return t.x; });
     const free=function(v,arr){ for(const q of arr){ if(Math.abs(q-v)<3) return false; } return true; };
-    const canal=function(vert,pos){ const c=[], L=vert?MH:MW; for(let i=0;i<L;i++) c.push(pos); RIVERS.push({vert:!!vert,w:1,c:c,kanal:true}); };
+    const canal=function(vert,pos){ const c=[], L=vert?MH:MW; for(let i=0;i<L;i++) c.push(pos); RIVERS.push({vert:!!vert,w:1,c:c,i0:0,i1:L-1,partial:false,kanal:true}); };
     let nH=2+Math.floor(rnd()*2), nV=2+Math.floor(rnd()*2), guard=0;
     while(nH>0&&guard<200){ const yy=4+Math.floor(rnd()*(MH-8)); guard++; if(free(yy,tY)){ canal(false,yy); nH--; } }
     guard=0;
     while(nV>0&&guard<200){ const xx=6+Math.floor(rnd()*(MW-12)); guard++; if(free(xx,tX)){ canal(true,xx); nV--; } }
   }
-  else if(mtyp==='fluss'){ addRiver(true,7); if(rnd()<0.7) addRiver(true,7); else addRiver(false,5); }
-  else if(mtyp==='seen'){ if(rnd()<0.6) addRiver(rnd()<0.5,6); }
-  else if(mtyp==='wald'){ if(rnd()<0.5) addRiver(rnd()<0.5,5); }
-  else if(mtyp==='berg'){ if(rnd()<0.5) addRiver(rnd()<0.5,5); }
-  else if(mtyp==='steppe'){ if(rnd()<0.3) addRiver(rnd()<0.5,4); }
-  else if(mtyp==='kueste'){ addRiver(rnd()<0.5,5); }
-  // Wasser legen: wo eine Strasse kreuzt, entsteht eine Bruecke
+  else if(mtyp==='fluss'){
+    if(noBridges){ addRiver(true,7,true,0); if(rnd()<0.5) addRiver(rnd()<0.4,5,true,0); } // Bachlandschaft ohne Bruecken
+    else { addRiver(true,7); if(rnd()<0.7) addRiver(true,7); else addRiver(false,5); }
+  }
+  else if(mtyp==='seen'){ if(rnd()<0.75) addRiver(rnd()<0.4,5,noBridges,0); }
+  else if(mtyp==='wald'){ if(rnd()<0.6) addRiver(rnd()<0.5,5,noBridges,0); }
+  else if(mtyp==='berg'){ if(rnd()<0.6) addRiver(rnd()<0.5,5,noBridges,0); }
+  else if(mtyp==='steppe'){ if(rnd()<0.4) addRiver(rnd()<0.5,4,noBridges,0); }
+  else if(mtyp==='kueste'){ addRiver(true,5,noBridges,seaTop?1:2); } // vom Meer ins Land
+  else if(mtyp==='heidemoor'){ addRiver(rnd()<0.5,4,true,0); if(rnd()<0.5) addRiver(rnd()<0.4,4,true,0); }
+  // Wasser legen: nur auf bruecken-reichen Karten werden Strassen-Kreuzungen zu Bruecken
   for(const rr of RIVERS){
-    const L=rr.vert?MH:MW;
-    for(let i=0;i<L;i++) for(let k=0;k<rr.w;k++){
+    for(let i=rr.i0;i<=rr.i1;i++) for(let k=0;k<rr.w;k++){
       const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k;
-      put(x,y, at(x,y)===TC.ROAD?TC.BRIDGE:TC.WATER);
+      put(x,y, (!noBridges&&at(x,y)===TC.ROAD)?TC.BRIDGE:TC.WATER);
+    }
+    if(rr.partial){ // V20: der Bach versickert in einem kleinen See oder Moor
+      const ex=rr.vert?rr.c[rr.i1]:rr.i1, ey=rr.vert?rr.i1:rr.c[rr.i1];
+      blob(ex,ey,1.8+rnd()*1.4,TC.WATER);
     }
   }
-  // V19: zusaetzliche Bruecken an Zufallsstellen (Polder: dichte Bruecken-Gitter)
-  for(const rr of RIVERS){
-    const L=rr.vert?MH:MW;
-    const n=rr.kanal?(2+Math.floor(L/7)):(2+Math.floor(rnd()*3));
-    for(let b=0;b<n;b++){
-      const i=rr.kanal?(3+b*Math.max(4,Math.floor((L-6)/n))+Math.floor(rnd()*3)):(2+Math.floor(rnd()*(L-4)));
-      if(i<1||i>=L-1) continue;
-      for(let k=0;k<rr.w;k++){ const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k; put(x,y,TC.BRIDGE); }
+  // zusaetzliche Bruecken an Zufallsstellen (Polder: dichte Bruecken-Gitter)
+  if(!noBridges){
+    for(const rr of RIVERS){
+      const L=rr.vert?MH:MW;
+      const n=rr.kanal?(2+Math.floor(L/7)):(2+Math.floor(rnd()*3));
+      for(let b=0;b<n;b++){
+        const i=rr.kanal?(3+b*Math.max(4,Math.floor((L-6)/n))+Math.floor(rnd()*3)):(2+Math.floor(rnd()*(L-4)));
+        if(i<1||i>=L-1) continue;
+        for(let k=0;k<rr.w;k++){ const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k; put(x,y,TC.BRIDGE); }
+      }
     }
   }
   // Gelaende-Streuung je Kartentyp (blob ueberschreibt nur Wiese, Wasser und Strassen bleiben)
@@ -279,6 +300,7 @@ function genMapTry(seed,mtyp){
   else if(mtyp==='steppe'){ scatter(3,TC.FOREST,1.2,2.0); scatter(2,TC.HILL,1.2,2.0); }
   else if(mtyp==='kueste'){ scatter(7,TC.FOREST,1.8,3.4); scatter(4,TC.HILL,1.6,2.6); scatter(4,TC.WATER,1.4,2.6); }
   else if(mtyp==='polder'){ scatter(5,TC.FOREST,1.2,2.0); }
+  else if(mtyp==='heidemoor'){ scatter(6,TC.WATER,1.6,3.4); scatter(6,TC.FOREST,1.2,2.2); scatter(2,TC.HILL,1.4,2.0); } // V20: Moor-Flecken und Heidegestruelp
   else { /* fluss */ scatter(9,TC.FOREST,1.8,3.6); scatter(6,TC.HILL,1.6,2.8); }
   // V19: Ort-Freiraeumung: 5x5 um jeden Ort, Aufmarsch-Zone um die Hauptquartiere
   const clear=function(x,y){ const t2=at(x,y); if(t2===TC.WATER||t2===TC.BRIDGE) return; put(x,y,TC.GRASS); };
@@ -1197,6 +1219,25 @@ function buildTerrain(){
       c.strokeStyle='rgba(210,196,150,0.30)'; c.lineWidth=1.2;
       c.beginPath(); c.ellipse(cx2,cy2,r2*1.1,r2*0.8,0,3.4,5.9); c.stroke();
       if(cr()<0.35){ c.fillStyle='rgba(28,24,18,0.30)'; c.beginPath(); c.ellipse(cx2+r2+4,cy2+3,r2*0.8,r2*0.5,0.5,0,7); c.fill(); }
+    }
+  }
+  // V20: ausgebrannte Panzer-Wracks aus den Kaempfen der Vorwochen
+  {
+    const wr=mulberry32(((S.seed||11)*57+11)>>>0);
+    const nW=2+Math.floor(wr()*3);
+    for(let i=0;i<nW;i++){
+      let gx=Math.floor(wr()*MW), gy=Math.floor(wr()*MH), guard=0;
+      while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS) break; gx=Math.floor(wr()*MW); gy=Math.floor(wr()*MH); guard++; }
+      const wx=gx*TILE+8+wr()*14, wy=gy*TILE+8+wr()*14, rot=wr()*3.14;
+      c.save(); c.translate(wx,wy); c.rotate(rot);
+      c.fillStyle='rgba(20,18,14,0.30)'; c.beginPath(); c.ellipse(2,5,21,10,0.2,0,7); c.fill(); // Brandschatten
+      c.fillStyle='#3a352c'; c.fillRect(-13,-8,26,16); // verbrannter Rumpf
+      c.fillStyle='rgba(0,0,0,0.35)'; c.fillRect(-13,-2,26,4);
+      c.fillStyle='#464035'; c.fillRect(-6,-11,12,10); // abgewinkelter Turm
+      c.strokeStyle='#2e2a22'; c.lineWidth=2.4; c.beginPath(); c.moveTo(2,-6); c.lineTo(19,-14); c.stroke(); // gebogenes Rohr
+      c.fillStyle='#262219'; c.fillRect(-13,-9,26,2);
+      c.restore();
+      c.fillStyle='rgba(30,26,20,0.22)'; c.beginPath(); c.ellipse(wx+5,wy+3,26,13,0,0,7); c.fill(); // Oelfleck
     }
   }
   for(const t of S.towns) drawTownStatic(c,t);
@@ -2678,6 +2719,7 @@ $('btnTheaterBack').onclick=function(){ $('scrTheater').classList.add('hide'); g
 function carShow(){
   if(!CAR) CAR=carLoad(THEATER.key);
   if(CAR&&CAR.final){ CAR=null; }
+  if(CAR){ CAR.anims=[]; CAR.pending=null; } // V20: Animation ueberlebt kein Neu-Laden
   if(!CAR) carNew();
   if(CAR.tkey){ const t=theaterById(CAR.tkey); if(t) THEATER=t; }
   groupOff(); SEL=[]; if(PLACING) PLACING=false;
@@ -2842,11 +2884,41 @@ function carStep(from,target){
   }
   return null;
 }
+// ==== V20: Wehrmacht-Zuege live auf der Strategie-Karte (keine Pfeile mehr) ====
+let carClock=0; // laufende Uhr der Strategie-Karte in Millisekunden
+const CARANIM_STAG=420, CARANIM_DUR=900; // Versatz je Division, Dauer je Zug
+function carAnimPos(d){ // Zeichen-Position: waehrend des Zugs zwischen Alt- und Neuzelle
+  if(!CAR||!CAR.anims) return d;
+  for(const a of CAR.anims){
+    if(a.id!==d.id) continue;
+    const e=clamp((carClock-a.t0)/CARANIM_DUR,0,1);
+    if(e<=0) return {x:a.fx,y:a.fy};
+    if(e>=1) return d;
+    const s=e*e*(3-2*e); // sanft anlaufen und abbremsen
+    return {x:a.fx+(a.tx-a.fx)*s, y:a.fy+(a.ty-a.fy)*s};
+  }
+  return d;
+}
+function carAnimTick(){ // pro Frame: Animation weiterschalten und Auftrag ausloesen
+  if(!CAR||!CAR.pending||!CAR.anims||!CAR.anims.length) return;
+  if(document.getElementById('scrCareer').classList.contains('hide')){ const f=CAR.pending; CAR.pending=null; CAR.anims=[]; f(); return; } // Bildschirm verlassen: sofort weiter ohne Animation
+  drawCareer();
+  let last=0;
+  for(const a of CAR.anims){ last=Math.max(last,a.t0+CARANIM_DUR); }
+  if(carClock>=last){ const f=CAR.pending; CAR.pending=null; CAR.anims=[]; f(); }
+}
+function carAnimFinish(){ // Tests und Absprung: Uhr ans Ende der Bewegung stellen
+  if(!CAR||!CAR.anims||!CAR.anims.length) return;
+  let last=0;
+  for(const a of CAR.anims){ last=Math.max(last,a.t0+CARANIM_DUR); }
+  carClock=Math.max(carClock,last+1);
+}
 function carEnemyPhase(){
   CAR.queue=[];
-  CAR.movesE=[]; // V18j: Zuege der Wehrmacht sichtbar machen (Pfeile auf der Karte)
+  CAR.anims=[]; // V20: Zuege der Wehrmacht laufen sichtbar ueber die Karte
   const es=CAR.divs.filter(function(d){ return d.side==='e'; });
   const ps=CAR.divs.filter(function(d){ return d.side==='p'; });
+  let ai=0;
   for(const ed of es){
     let best=null, bd=1e9;
     for(const pd of ps){
@@ -2856,11 +2928,16 @@ function carEnemyPhase(){
     if(!best) continue;
     if(Math.max(Math.abs(best.x-ed.x),Math.abs(best.y-ed.y))===1){ CAR.queue.push({att:ed,def:best}); continue; } // V18j: angegriffen wird auch schraeg
     const st=carStep(ed,best);
-    if(st){ CAR.movesE.push({name:ed.name,fx:ed.x,fy:ed.y,tx:st.x,ty:st.y}); ed.x=st.x; ed.y=st.y; CAR.own[st.x+','+st.y]='e'; } // V18j: Zug merken
+    if(st){
+      CAR.anims.push({id:ed.id,name:ed.name,fx:ed.x,fy:ed.y,tx:st.x,ty:st.y,t0:carClock+120+ai*CARANIM_STAG}); // V20: jeder Zug einzeln sichtbar
+      ai++;
+      ed.x=st.x; ed.y=st.y; CAR.own[st.x+','+st.y]='e';
+    }
   }
-  if(CAR.movesE.length){ carCInfo('Wehrmacht marschiert: '+CAR.movesE.map(function(m){ return m.name; }).join(', ')+'.'); } // V18j: Bewegungen melden
+  if(CAR.anims.length){ carCInfo('Wehrmacht marschiert: '+CAR.anims.map(function(a){ return a.name; }).join(', ')+'.'); }
   carSave();
-  if(CAR.queue.length){ carNext(); } else { carPhaseDone(); }
+  CAR.pending=(CAR.queue.length)?carNext:carPhaseDone; // V20: erst zusehen, dann Kaempfe und Rundenabschluss
+  if(!CAR.anims.length){ CAR.pending(); } else { drawCareer(); }
 }
 function carNext(){
   while(CAR&&CAR.queue&&CAR.queue.length){
@@ -3498,7 +3575,7 @@ function drawCareer(){
   }
   // Divisionen: runde Schilde mit Schatten, Seitenstreifen, Sternen und Staerke
   for(const d of CAR.divs){
-    const px=d.x*cs, py=d.y*cs;
+    const ap=carAnimPos(d), px=ap.x*cs, py=ap.y*cs; // V20: waehrend des Wehrmacht-Zugs sieht man den Weg
     c.save();
     if(d.side==='p'&&d.moved) c.globalAlpha=0.5;
     c.fillStyle='rgba(10,12,8,0.35)';
@@ -3521,21 +3598,7 @@ function drawCareer(){
     if(CAR.sel===d.id){ c.strokeStyle='#e8b46a'; c.lineWidth=2.5; c.strokeRect(px+3,py+4,cs-10,cs-10); }
     c.restore();
   }
-  // V18j: rote Pfeile zeigen die Zuege der Wehrmacht aus der letzten Runde
-  if(CAR.movesE&&CAR.movesE.length){
-    for(const mv of CAR.movesE){
-      const ax=mv.fx*cs+cs/2, ay=mv.fy*cs+cs/2, bx=mv.tx*cs+cs/2, by=mv.ty*cs+cs/2;
-      c.strokeStyle='rgba(214,96,70,0.9)'; c.lineWidth=3.5;
-      c.beginPath(); c.moveTo(ax,ay); c.lineTo(bx,by); c.stroke();
-      const ang=Math.atan2(by-ay,bx-ax);
-      c.fillStyle='rgba(214,96,70,0.95)';
-      c.beginPath(); c.moveTo(bx,by);
-      c.lineTo(bx-11*Math.cos(ang-0.42),by-11*Math.sin(ang-0.42));
-      c.lineTo(bx-11*Math.cos(ang+0.42),by-11*Math.sin(ang+0.42));
-      c.closePath(); c.fill();
-      c.beginPath(); c.arc(ax,ay,5,0,7); c.fillStyle='rgba(214,96,70,0.55)'; c.fill();
-    }
-  }
+  c.setTransform(1,0,0,1,0,0);
   c.setTransform(1,0,0,1,0,0);
   // Rand-Vignette der ganzen Karte
   const vg=c.createRadialGradient(CSW/2,CSH/2,CSH*0.55,CSW/2,CSH/2,CSW*0.72);
@@ -3673,7 +3736,7 @@ window.addEventListener('blur',function(){ for(const k in carPtrs) delete carPtr
 $('carZin').onclick=function(){ if(!CAR) return; carZoomAt(CSW/2,CSH/2,1.35); drawCareer(); };
 $('carZout').onclick=function(){ if(!CAR) return; carZoomAt(CSW/2,CSH/2,1/1.35); drawCareer(); };
 $('carEnd').onclick=function(){
-  if(!CAR||CAREER||CAR.final) return;
+  if(!CAR||CAREER||CAR.final||CAR.pending) return; // V20: keine zweite Runde waehrend die Wehrmacht zieht
   CAR.sel=null;
   carCInfo('Die Wehrmacht zieht …');
   carEnemyPhase();
@@ -3862,6 +3925,8 @@ function gameLoop(t){
       gameLoopOverShown=S.over; showEnd();
     }
   }
+  carClock=Math.max(carClock,now); // V20: Uhr der Strategie-Karte
+  carAnimTick(); // V20: sichtbare Wehrmacht-Zuege weiterschalten
   pioTick(); // V18: Pionier an der Baustelle angelangt?
   updateHUD();
 }

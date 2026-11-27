@@ -1,8 +1,7 @@
 'use strict';
 // ============================================================
-// career_tail.js: V19-Testsuite fuer KRIEGSKUNST 1944
-// (iPad-Querbild + prozedurale Karten + Gefechts-Grafik + Regression V18f/g/h/i/j)
-// ============================================================
+// career_tail.js: V20-Testsuite fuer KRIEGSKUNST 1944
+// (Bruecken-Vielfalt + live sichtbare Wehrmacht-Zuege + Heide/Moor + Regression)
 function loopG(a,b){ for(let t=a;t<=b;t++){ gameLoop(t); } }
 function findFile(cands){ for(const p of cands){ try{ if(fs.existsSync(p)) return p; }catch(e){} } return null; }
 function divByName(n){ return CAR.divs.find(function(d){ return d.name===n; }); }
@@ -18,9 +17,9 @@ if(CANVAS_PATH&&GAME_PATH){
   const cvx=fs.readFileSync(CANVAS_PATH,'utf8');
   const gj=fs.readFileSync(GAME_PATH,'utf8');
   ok(cvx.startsWith('---\n'),'CANVAS.md beginnt mit Frontmatter');
-  ok(cvx.indexOf('KRIEGSKUNST 1944 · VERSION 27.11.2026 · V19')>=0,'Versionssiegel vorhanden');
-  ok(count(cvx,'· V19')===1,"Siegel '· V19' genau 1x");
-  ok(count(cvx,'· V18')===0,"kein '· V18' Rest");
+  ok(cvx.indexOf('KRIEGSKUNST 1944 · VERSION 28.11.2026 · V20')>=0,'Versionssiegel vorhanden');
+  ok(count(cvx,'· V20')===1,"Siegel '· V20' genau 1x");
+  ok(count(cvx,'· V19')===0,"kein '· V19' Rest");
   ok(cvx.indexOf('overflow-y:auto; -webkit-overflow-scrolling:touch')>=0,'iPad-Fix: Overlays scrollen (Quer-Modus)');
   ok(cvx.indexOf('.ovl>.card{ margin:auto; }')>=0,'iPad-Fix: Karte bleibt mittig, nichts wird abgeklipst');
   ok(cvx.indexOf('max-height:max(200px, calc(100vh - 420px))')>=0,'iPad-Fix: Strategie-Karte passt in die Bildschirmhoehe');
@@ -29,9 +28,11 @@ if(CANVAS_PATH&&GAME_PATH){
   ok(count(cvx,'<script>')===2&&count(cvx,'</script>')===2,'2 Script-Bloecke');
   ok(cvx.endsWith('</html>\n'),'endet mit </html>');
   ok(Buffer.byteLength(cvx,'utf8')<1048576,'kleiner 1 MB');
-  ok(count(cvx,'CAR.movesE')===7,"'CAR.movesE' 7x");
-  ok(count(cvx,'rote Pfeile')===2,"'rote Pfeile' 2x");
-  ok(count(cvx,'Rote Pfeile')===1,"'Rote Pfeile' 1x");
+  ok(count(cvx,'CAR.movesE')===0,"'CAR.movesE' komplett entfernt");
+  ok(count(cvx,'rote Pfeile')===0&&count(cvx,'Rote Pfeile')===0,"keine Pfeil-Texte mehr");
+  ok(count(cvx,'CAR.anims')===16&&count(cvx,'CARANIM_DUR')===4&&count(cvx,'CARANIM_STAG')===2,'Bewegungs-Animation im Spiel-Code (CAR.anims 14x)');
+  ok(count(cvx,'carAnimTick')===2&&count(cvx,'carAnimFinish')===1,'Animations-Ticker in gameLoop und Test-Helfer vorhanden');
+  ok(count(cvx,'live vor Augen')===1&&count(cvx,'erst danach beginnen die Gefechte')===1,'Texte: Wehrmacht zieht sichtbar, Gefechte kommen danach');
   ok(count(cvx,' · RANG: ')===3,"' · RANG: ' 3x (Titel, Karriere-Knopf, Einsatz-Knopf)");
   ok(count(cvx,'Städte: dir')===0,"Tippfehler 'Städte: dir' beseitigt");
   ok(count(cvx,'Brigadeggeneral')===0,"kein doppeltes g im hoechsten Rang");
@@ -178,35 +179,38 @@ ok(CAR.lostP===1,'Verlust-Zaehler CAR.lostP auf 1');
 ok(ari.str===Math.max(25,Math.round(100*eNow/e0)),'Verteidiger-Staerke nach Verhaeltnis');
 ok(lastInfo().indexOf('Gefecht verloren')>=0,'Meldung: Gefecht verloren');
 
-// ==== 8. Wehrmacht-Zuege sichtbar (V18j: movesE + Pfeile) ====
+// ==== 8. Wehrmacht-Zuege live sichtbar (V20: Animation statt Pfeile) ====
 section('Sichtbare Wehrmacht-Bewegungen');
 THEATER=THEATERS[0]; CAR=null; carNew();
 CAR.divs=CAR.divs.filter(function(d){ return d.side==='p'||d.name==='15. Panzer'; });
 const fpm2=divByName('15. Panzer');
 ok(fpm2.x===9&&fpm2.y===3,'15. Panzer allein auf der Karte bei (9,3)');
 infoLog.length=0;
+carClock=0;
 carEnemyPhase();
-ok(CAR.movesE.length===1,'ein Wehrmacht-Zug gemerkt');
-const mv=CAR.movesE[0];
-ok(mv.name==='15. Panzer'&&mv.fx===9&&mv.fy===3,'Zug-Herkunft stimmt');
-ok(Math.max(Math.abs(mv.tx-9),Math.abs(mv.ty-3))===1&&cPass(mv.tx,mv.ty),'Ziel ist ein freies Nachbartfeld');
-ok(fpm2.x===mv.tx&&fpm2.y===mv.ty,'Division steht auf dem Ziel');
-ok(CAR.own[mv.tx+','+mv.ty]==='e','Feld auf der Karte ist deutsch');
-ok(infoLog.some(function(m){ return m.indexOf('Wehrmacht marschiert: 15. Panzer')===0; }),'Meldung: Wehrmacht marschiert (Verstaerkungs-Meldungen duerfen spaeter kommen)');
-ok(CAR.round===2,'Runde weitergezaehlt');
+ok(CAR.anims.length===1,'ein Wehrmacht-Zug als Animation gemerkt');
+const an=CAR.anims[0];
+ok(an.name==='15. Panzer'&&an.fx===9&&an.fy===3,'Animation kennt die Herkunftszelle');
+ok(Math.max(Math.abs(an.tx-9),Math.abs(an.ty-3))===1&&cPass(an.tx,an.ty),'Ziel ist ein freies Nachbartfeld');
+ok(fpm2.x===an.tx&&fpm2.y===an.ty,'Division steht logisch schon auf dem Ziel');
+ok(CAR.own[an.tx+','+an.ty]==='e','Feld auf der Karte ist deutsch');
+ok(infoLog.some(function(m){ return m.indexOf('Wehrmacht marschiert: 15. Panzer')===0; }),'Meldung: Wehrmacht marschiert');
+ok(typeof CAR.pending==='function'&&CAR.round===1,'Rundenabschluss wartet, bis der Zug sichtbar war');
 carZoom=1; carPanX=0; carPanY=0;
 const cctx=TAGS.carCv._ctx;
-const opStart=cctx._ops.length;
+carClock=0; drawCareer();
+const amAnfang=cctx._texts.some(function(T){ return T[0]==='15. Panzer'&&Math.abs(T[1]-(9*64+33))<0.01&&Math.abs(T[2]-(3*64+28))<0.01; });
+ok(amAnfang,'zu Beginn der Animation zeichnet die Division auf dem ALTEN Feld');
+carClock=an.t0+CARANIM_DUR/2; drawCareer();
+const midX=(9+an.tx)/2, midY=(3+an.ty)/2;
+const beiDerHaelfte=cctx._texts.some(function(T){ return T[0]==='15. Panzer'&&Math.abs(T[1]-(midX*64+33))<0.01&&Math.abs(T[2]-(midY*64+28))<0.01; });
+ok(beiDerHaelfte,'mitten im Zug steht die Division ZWISCHEN den Feldern');
+carAnimFinish();
+loopG(500,510);
+ok(CAR.round===2&&!CAR.anims.length&&CAR.pending===null,'nach der sichtbaren Bewegung zaehlt die Runde weiter');
 drawCareer();
-let arrow=false, startDot=false;
-for(let i=opStart;i<cctx._ops.length-1;i++){
-  const o=cctx._ops[i], o2=cctx._ops[i+1];
-  if(o[0]==='moveTo'&&o[1]===mv.fx*64+32&&o[2]===mv.fy*64+32&&
-     o2[0]==='lineTo'&&o2[1]===mv.tx*64+32&&o2[2]===mv.ty*64+32) arrow=true;
-  if(o[0]==='arc'&&o[1]===mv.fx*64+32&&o[2]===mv.fy*64+32&&o[3]===5) startDot=true;
-}
-ok(arrow,'roter Pfeil vom alten zum neuen Feld gezeichnet');
-ok(startDot,'Start-Kreis des Pfeils gezeichnet');
+const amEnde=cctx._texts.some(function(T){ return T[0]==='15. Panzer'&&Math.abs(T[1]-(an.tx*64+33))<0.01&&Math.abs(T[2]-(an.ty*64+28))<0.01; });
+ok(amEnde,'nach dem Zug zeichnet die Division auf dem NEUEN Feld');
 
 // ==== 9. Schraeger Feind-Angriff aus der Warteschlange ====
 section('Schraeger Angriff der Wehrmacht');
@@ -322,14 +326,17 @@ try{
   THEATER=THEATERS[0]; CAR=null; carNew();
   CAR.divs=CAR.divs.filter(function(d){ return d.side==='p'||d.name==='15. Panzer'; });
   carEnemyPhase();
-  ok(CAR.movesE.length>=1&&CAR.round===2,'Wehrmacht-Runde im Rauch-Test');
+  ok(CAR.anims.length>=1&&typeof CAR.pending==='function','Wehrmacht-Runde im Rauch-Test wartet auf die sichtbare Bewegung');
+  carAnimFinish();
+  loopG(11000,11020);
+  ok(CAR.round===2&&!CAR.pending,'nach der Bewegung ist die Runde abgeschlossen');
   drawCareer();
   ok(true,'Strategie-Karte zeichnet ohne Fehler');
 }catch(e){ smokeErr=e; ok(false,'Rauch-Test: '+ (smokeErr&&smokeErr.message)); }
 
-// ==== 13. V19: Prozedurale Karten und zwei neue Kartentypen ====
-section('V19: Karten-Vielfalt');
-ok(MAPKEYS.length===7&&MAPKEYS.indexOf('kueste')>=0&&MAPKEYS.indexOf('polder')>=0,'7 Kartentypen mit Kuestenland und Polderland');
+// ==== 13. V19/V20: Prozedurale Karten, Bruecken-Vielfalt, Heide und Moor ====
+section('V20: Karten-Vielfalt');
+ok(MAPKEYS.length===8&&MAPKEYS.indexOf('kueste')>=0&&MAPKEYS.indexOf('polder')>=0&&MAPKEYS.indexOf('heidemoor')>=0,'8 Kartentypen mit Kueste, Polder und Heide/Moor');
 let conAll=true;
 for(const ty of MAPKEYS){
   for(const sd of [11,777,31337]){
@@ -337,7 +344,23 @@ for(const ty of MAPKEYS){
     if(!mapConnects(mm)) conAll=false;
   }
 }
-ok(conAll,'alle 7 Kartentypen mit je 3 Seeds begehbar (Fuss und Fahrzeug)');
+ok(conAll,'alle 8 Kartentypen mit je 3 Seeds begehbar (Fuss und Fahrzeug)');
+let brFound=0, noBrFound=0;
+for(let sd2=1;sd2<80;sd2++){
+  const mm2=genMap(sd2,'fluss');
+  let b2=0; for(let i=0;i<mm2.length;i++){ if(mm2[i]===TC.BRIDGE) b2++; }
+  if(b2===0) noBrFound++; else if(b2>=3) brFound++;
+}
+ok(noBrFound>=1,'Flusskarten ohne Bruecken gibt es ('+noBrFound+' von 79 Karten)');
+ok(brFound>=1,'Flusskarten mit Bruecken gibt es ('+brFound+' von 79 Karten)');
+let moorNoBr=true, moorWater=0;
+for(const sd3 of [11,777,31337]){
+  const hm=genMap(sd3,'heidemoor');
+  let hb=0, hw=0; for(let i=0;i<hm.length;i++){ if(hm[i]===TC.BRIDGE) hb++; if(hm[i]===TC.WATER) hw++; }
+  if(hb>0) moorNoBr=false; moorWater+=hw;
+}
+ok(moorNoBr,'Heide und Moor hat niemals Bruecken');
+ok(moorWater>=3*MW,'Heide und Moor ist voller Baeche und Moor ('+moorWater+' Wasser-Kacheln)');
 ok(TOWNS.length===11&&TOWNS[0].hq===true&&TOWNS[10].hq===true,'11 Orte, Hauptquartiere bleiben Index 0 und 10');
 const townsOf=function(){ return TOWNS.map(function(t){ return t.x+','+t.y; }).join(';'); };
 const waterProfile=function(mm){ let s=''; for(let x=0;x<MW;x++){ let w=0; for(let y=0;y<MH;y++){ if(mm[y*MW+x]===TC.WATER) w++; } s+=w+'.'; } return s; };
@@ -353,7 +376,7 @@ let seaN=0; for(let x=0;x<MW;x++){ for(const yy of [0,1,2,MH-3,MH-2,MH-1]){ if(k
 ok(seaN>=MW,'Kuestenland hat ein Meeresband ('+seaN+' Wasser-Kacheln an den Raendern)');
 
 // ==== 14. V19: Rauch-Test jedes Kartentyps im Gefecht ====
-section('V19: Rauch-Test je Kartentyp');
+section('V20: Rauch-Test je Kartentyp');
 for(const ty of MAPKEYS){
   try{
     curMap={ type:ty, seed:101+MAPKEYS.indexOf(ty)*57 };
