@@ -113,8 +113,8 @@
     border:none; border-radius:12px; cursor:pointer; box-shadow:0 6px 24px rgba(232,180,106,0.35); transition:transform .15s ease, box-shadow .2s ease; }
   .bigbtn:hover{ transform:translateY(-2px); box-shadow:0 10px 30px rgba(232,180,106,0.5); }
   #stats{ display:grid; grid-template-columns:1fr 1fr; gap:5px 18px; margin-top:6px; font-size:13.5px; }
-  /* V21e: iPad und grosse Bildschirme: Menues, Texte und Karten in voller Groesse */
-  @media (min-width:900px){
+  /* V21e/V21f: iPad und grosse Bildschirme: Menues, Texte und Karten in voller Groesse (768 px deckt iPad-Hochformat ab) */
+  @media (min-width:768px){
     .card{ max-width:900px; padding:30px 36px; }
     .card h1{ font-size:34px; }
     .card .sub{ font-size:15px; }
@@ -135,9 +135,8 @@
     .thr .nums{ font-size:13.5px; }
     #carZoomBtns button{ padding:9px 24px; font-size:18px; }
     #carInfo{ font-size:14px; }
-    /* Strategie-Karte: so breit wie der Platz es hergibt, Hoehe passend zum Rest der Seite */
-    #carCv{ width:min(100%, calc((100vh - 320px) * 1.375)); height:auto;
-      width:min(100%, calc((100dvh - 320px) * 1.375)); max-height:none; }
+    /* Strategie-Karte: doppelte Pixelzahl (carSfInit) fuellt den Rahmen, bewaehrte proportionale Grenzen mit weniger Reserve */
+    #carCv{ max-height:max(200px, calc(100vh - 300px)); max-height:max(200px, calc(100dvh - 300px)); }
     /* Gefecht: groessere Leisten, Chips und Minimap */
     #top{ font-size:15px; gap:10px; padding:9px 14px; }
     .chip{ font-size:14px; padding:4px 12px; }
@@ -3254,7 +3253,7 @@ function carShow(){
   $('scrTheater').classList.add('hide');
   $('top').style.display='none'; $('bottom').style.display='none';
   CAR.sel=null;
-  carZoom=1; carPanX=0; carPanY=0;
+  carZoom=carStartZoom(); carPanX=0; carPanY=0; // V21f: grosse Bildschirme starten herangezoomt, Pan/Zoom wirken sofort
   $('carTitle').textContent='KARRIERE: '+THEATER.name+' '+THEATER.tlabel+' · RANG: '+rankNow().toUpperCase(); // V18g: Rang im Titel
   $('scrCareer').classList.remove('hide');
   started=false; if(S) S.pause=true;
@@ -3539,10 +3538,14 @@ function EReinName(){ const n=CAR.seq||0; return THEATER.eRein[(Math.round(CAR.r
 // ==== Strategie-Karte zeichnen ====
 const carCtx=document.getElementById('carCv').getContext('2d');
 // V21e: iPad und grosse Bildschirme: Strategie-Karte doppelt aufloesen (bleibt scharf im grossen Format)
-function carSF(){ return ((window.innerWidth||0)>=900?2:1); }
+// V21f: Schwellwert 768 deckt auch iPad-Hochformat ab (834 px breit)
+function carSF(){ return ((window.innerWidth||0)>=768?2:1); }
 function carSfInit(){ const f=carSF(); const el=document.getElementById('carCv'); el.width=CW*64*f; el.height=CH*64*f; }
+// V21f: Auf grossen Bildschirmen startet die Karte HERANZOOMT (1.45): Verschieben und Zoom in BEIDE Richtungen
+// wirken sofort. Bei Stufe 1 waere die ganze Karte sichtbar, Pan waere geklemmt und Rauszoomen ein No-Op.
+function carStartZoom(){ return ((window.innerWidth||0)>=768?1.45:1); }
 carSfInit();
-let carZoom=1, carPanX=0, carPanY=0;
+let carZoom=carStartZoom(), carPanX=0, carPanY=0;
 function carClampPan(){
   const w=CSW*carZoom, h=CSH*carZoom;
   carPanX=Math.min(0,Math.max(CSW-w,carPanX));
@@ -4444,7 +4447,7 @@ function newBattle(facKey,diffKey,dirKey){
   if(dirKey==='sued'||dirKey==='nord'){ rotateWorld(S,dirKey); } // V18c: Angriffsrichtung drehen
   S.stat={p0:fighting(S,'p').length}; // V18f: Startbestand vor jeder Produktion (fuer Sterne-Bewertung)
   S.bonus=bonusPick(curMap.seed);    // V18f: 3 Bonus-Ziele je Gefecht
-  SEL=[]; zoom=(vwpx()>=900?0.78:0.62); // V21e: iPad und grosse Bildschirme starten naeher dran
+  SEL=[]; zoom=(vwpx()>=768?0.78:0.62); // V21e/V21f: iPad (auch hochkant) startet naeher dran
   buildBuildBtns(); // Kniffe zeigen die Modellnamen der gewaehlten Armee
   const t=S.towns[0];
   cam.x=t.x*TILE-vwpx()/zoom/2; cam.y=t.y*TILE-vhpx()/zoom/2;
