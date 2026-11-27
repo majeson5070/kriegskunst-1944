@@ -2792,6 +2792,7 @@ function goHomeMenu(){
   $('top').style.display='none'; $('btnTopOpen').style.display='none'; $('bottom').style.display='none';
   $('ovEnd').classList.add('hide'); $('ovHelp').classList.add('hide');
   started=false;
+  if(S&&S.weather&&S.weather!=='klar'){ S.weather='klar'; buildTerrain(); } // V21b: Menue-Hintergrund immer taghell, Wetter nur im Gefecht
   updateBtnCareerTxt(); // V18g: Rang im Karriere-Knopf nach Feldzug-Ende aktualisieren
   updateBtnStartTxt(); // V18i: Einsatz-Rang am Einzelschlacht-Knopf aktualisieren
 }
