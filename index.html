@@ -56,7 +56,11 @@
   #buiClose{ padding:2px 10px; font-size:14px; line-height:1.2; }
   /* Karriere-Modus: Strategie-Karte Normandie */
   #carCv{ display:block; border-radius:12px; border:1px solid var(--line);
-    background:#151b12; touch-action:none; width:100%; height:auto; margin-top:6px; }
+    background:#151b12; touch-action:none; width:auto; height:auto; max-width:100%; margin:6px auto 0 auto;
+    max-height:max(200px, calc(100vh - 420px)); max-height:max(200px, calc(100dvh - 420px)); }
+  #carMore{ display:flex; gap:8px; margin-top:10px; }
+  #carMore .bigbtn{ flex:1 1 0; min-width:0; margin-top:0; padding:11px 6px; font-size:12.5px;
+    background:linear-gradient(180deg,#9aa3ad,#6a7580); color:#12150f; }
   #carZoomBtns{ display:flex; gap:8px; margin-top:6px; }
   #carZoomBtns button{ padding:7px 18px; font-size:16px; border-radius:12px; border:1px solid var(--line);
     background:rgba(255,255,255,0.07); color:var(--ink); }
@@ -81,10 +85,12 @@
   #buildBtns button{ display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 9px; font-size:12px; line-height:1.25; }
   #buildBtns button small{ font-size:10.5px; color:var(--dim); }
   .btn.dis{ opacity:0.42; }
-  .ovl{ position:absolute; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
+  .ovl{ position:absolute; inset:0; z-index:20; display:flex; align-items:flex-start; justify-content:center;
+    overflow-y:auto; -webkit-overflow-scrolling:touch;
     background:radial-gradient(ellipse at center, rgba(10,12,9,0.6) 0%, rgba(6,7,5,0.93) 100%); }
   .ovl.hide{ display:none; }
-  .card{ max-width:680px; width:calc(100% - 36px); max-height:calc(100vh - 60px); overflow-y:auto; padding:24px 28px; }
+  .ovl>.card{ margin:auto; }
+  .card{ max-width:680px; width:calc(100% - 36px); padding:24px 28px; }
   .card h1{ margin:0 0 2px; font-size:28px; letter-spacing:0.10em; color:var(--amber);
     text-shadow:0 2px 22px rgba(232,180,106,0.35); }
   .card .sub{ color:var(--dim); font-size:13.5px; margin-bottom:14px; }
@@ -213,7 +219,7 @@
         <li><b>1945 Berlin:</b> Rund 2,3 Millionen sowjetische Soldaten mit über 6.000 Panzern nehmen die Stadt bis zum 2. Mai 1945. Etwa 766.000 Verteidiger, darunter Volkssturm, stehen gegen sie.</li>
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
-      <div class="seal">KRIEGSKUNST 1944 · VERSION 25.11.2026 · V18</div>
+      <div class="seal">KRIEGSKUNST 1944 · VERSION 27.11.2026 · V19</div>
     </div>
   </div>
 
@@ -252,9 +258,11 @@
       <div id="carZoomBtns"><button id="carZout">− Kleiner</button><button id="carZin">+ Größer</button></div>
       <div class="sub" id="carInfo">Division antippen, dann ein Nachbarfeld antippen (gerade oder schräg): leer bedeutet Vormarsch, deutsche Division bedeutet Gefecht. Ein Zug pro Division und Runde. Rote Pfeile zeigen, wohin die Wehrmacht in der letzten Runde marschiert ist. Mit zwei Fingern zoomen, mit einem Finger ziehen verschiebt die Karte.</div>
       <button class="bigbtn" id="carEnd">RUNDE BEENDEN: WEHRMACHT ZIEHT</button>
-      <button class="bigbtn" id="carNew" style="margin-top:10px;background:linear-gradient(180deg,#9aa3ad,#6a7580);color:#12150f">FELDZUG NEU STARTEN</button>
-      <button class="bigbtn" id="carHard" style="margin-top:10px;background:linear-gradient(180deg,#9aa3ad,#6a7580);color:#12150f">⚡ SCHWERE VARIANTE: ZEITLIMIT</button>
-      <button class="bigbtn" id="carMenu" style="margin-top:10px;background:linear-gradient(180deg,#9aa3ad,#6a7580);color:#12150f">HAUPTMENÜ</button>
+      <div id="carMore">
+        <button class="bigbtn" id="carNew">FELDZUG NEU STARTEN</button>
+        <button class="bigbtn" id="carHard">⚡ SCHWERE VARIANTE</button>
+        <button class="bigbtn" id="carMenu">HAUPTMENÜ</button>
+      </div>
     </div>
   </div>
 
@@ -386,7 +394,12 @@ const TER=[
   {name:'Bruecke', spd:1.00, def:-0.05,block:false, noVeh:false},
   {name:'Strasse', spd:1.35, def:-0.08,block:false, noVeh:false}
 ];
-const TOWNS=[
+// V19: Die Orte liegen nicht mehr fest. makeTowns() wuerfelt sie je Karte neu.
+// Index 0 ist immer das eigene Hauptquartier, Index 10 immer das Wehrmacht-HQ (GARR-Besatzung zaehlt darauf).
+const TOWNPOOL=['Colombelle','Saint-Aubin','Dournon','Ferme du Bois','Vieux-Pré','Colline','Bayewald',
+  'Weidenburg','Steinbach','Roncevaux','Montclair','Aubeterre','Brévannes','Fleurival','Longvillers',
+  'Steinhain','Wolfsfeld','Hochwald','Grevenbruch','Mühlenbeck','Rothenfels','Eichbourg','Kaltbach','Dünental'];
+let TOWNS=[
   {x:6,  y:25, name:'Brückenkopf West', owner:'p', hq:true },
   {x:13, y:13, name:'Colombelle',       owner:'e'},
   {x:13, y:37, name:'Saint-Aubin',      owner:'e'},
@@ -399,6 +412,31 @@ const TOWNS=[
   {x:68, y:36, name:'Steinbach',        owner:'e'},
   {x:82, y:25, name:'Wehrmacht-HQ',     owner:'e', hq:true }
 ];
+function makeTowns(seed,mtyp){ // V19: 11 Orte pro Karte neu wuerfeln (deterministisch je Seed)
+  const rnd=mulberry32(((seed||11)^0x9e37)>>>0);
+  const coast=(mtyp==='kueste'); // Kueste: Meer oben oder unten, Orte bleiben im Mittelband
+  const yMin=coast?12:4, yMax=coast?(MH-12):(MH-4);
+  const midY=function(){ return yMin+Math.floor(rnd()*(yMax-yMin+1)); };
+  const west={x:4+Math.floor(rnd()*4), y:midY(), name:'Brückenkopf West', owner:'p', hq:true};
+  const east={x:MW-8+Math.floor(rnd()*4), y:midY(), name:'Wehrmacht-HQ', owner:'e', hq:true};
+  const towns=[west];
+  const names=TOWNPOOL.slice();
+  for(let i=0;i<9;i++){ // 9 Mittelstaedte in Bannern von West nach Ost
+    const band=(MW-26)/9;
+    let bx,by,guard=0,good=false;
+    while(guard<80&&!good){
+      bx=Math.floor(11+band*(i+0.5)+(rnd()-0.5)*band*0.8);
+      by=midY(); good=true;
+      for(const t of towns.concat([east])){ if(Math.abs(t.x-bx)<5&&Math.abs(t.y-by)<5){ good=false; break; } }
+      if(!good) guard++;
+    }
+    if(!good){ bx=Math.floor(11+band*(i+0.5)); by=(yMin+yMax)>>1; } // Notfall: Band-Mitte
+    const ni=Math.floor(rnd()*names.length);
+    towns.push({x:bx, y:by, name:names.splice(ni,1)[0]||('Dorf '+(i+1)), owner:'e'});
+  }
+  towns.push(east);
+  return towns;
+}
 const KINDS={
   inf:{key:'inf', name:'Schützentrupp', pl:4, hp:130, dmg:16, rg:38,  sp:46, cd:1.1, rng:false, sight:6},
   mg:{key:'mg',  name:'MG-Team',       pl:3, hp:72,  dmg:9,  rg:160, sp:42, cd:2.2, rng:true, sight:6},
@@ -504,7 +542,9 @@ const MAPTYPES=[
   {key:'seen',  name:'Seenplatte',  desc:'Zusaetzliche Seen und Engstellen. Vorsichtig am Ufer.'},
   {key:'wald',  name:'Dichtes Waldland', desc:'Viel Deckung, kein freies Schussfeld.'},
   {key:'berg',  name:'Bergland',    desc:'Hoehenzuege und Passe. Wer oben steht, gewinnt.'},
-  {key:'steppe',name:'Offene Steppe', desc:'Kaum Deckung, schnelle Panzervorstoesse.'}
+  {key:'steppe',name:'Offene Steppe', desc:'Kaum Deckung, schnelle Panzervorstoesse.'},
+  {key:'kueste',name:'Küstenland', desc:'Meer, Strand und Landungsboote. Wer den Strand haelt, haelt den Nachschub.'}, // V19
+  {key:'polder',name:'Polderland',  desc:'Grade Kanuele und viele Bruecken. Schnelle Wege, wenig Deckung.'} // V19
 ];
 function mapNameF(mtyp){ for(const t of MAPTYPES){ if(t.key===mtyp) return t.name; } return MAPTYPES[0].name; }
 // Pruefung: Jeder Ort muss vom Hauptquartier aus erreichbar sein (Fuss UND Fahrzeug)
@@ -546,53 +586,108 @@ function genMapTry(seed,mtyp){
       }
   };
   const rpos=function(){ return [3+Math.floor(rnd()*(MW-6)), 3+Math.floor(rnd()*(MH-6))]; };
-  const scatter=function(count,t,rmin,rmax,awayFromRivers){
-    for(let i=0;i<count;i++){
-      let p=rpos(), guard=0;
-      while(awayFromRivers&&guard<40&&(Math.abs(p[0]-30)<7||Math.abs(p[0]-31)<7||Math.abs(p[0]-56)<7||Math.abs(p[0]-57)<7)){ p=rpos(); guard++; }
-      blob(p[0],p[1],rmin+rnd()*(rmax-rmin),t);
-    }
+  const scatter=function(count,t,rmin,rmax){
+    for(let i=0;i<count;i++){ const p=rpos(); blob(p[0],p[1],rmin+rnd()*(rmax-rmin),t); }
   };
-  if(mtyp==='seen'){ scatter(9,TC.WATER,1.8,4.6,true); scatter(6,TC.FOREST,1.6,2.8,true); }
-  else if(mtyp==='wald'){ scatter(14,TC.FOREST,2.2,4.6,false); scatter(3,TC.HILL,1.6,2.4,true); }
-  else if(mtyp==='berg'){ scatter(13,TC.HILL,2.2,4.6,false); scatter(4,TC.FOREST,1.6,2.6,true); }
-  else if(mtyp==='steppe'){ scatter(3,TC.FOREST,1.2,2.0,false); scatter(2,TC.HILL,1.2,2.0,false); }
-  else { /* fluss */
-    const woods=[[17,8,3.2],[22,31,2.6],[44,20,3.4],[44,34,2.8],[62,22,3.0],[63,43,2.8],[74,10,2.6],[75,40,3.2],
-                 [10,44,2.4],[27,45,2.6],[48,5,2.4],[70,44,2.2],[33,4,2.2],[58,8,2.2],[8,16,2.2],[80,45,2.4],[52,32,2.2],[19,5,2.0]];
-    for(const w of woods) blob(w[0],w[1],w[2],TC.FOREST);
-    const hills=[[18,18,2.2],[41,8,2.2],[47,29,2.0],[64,18,2.2],[62,32,2.2],[14,28,2.0],[75,33,2.2],[52,12,2.2],[28,36,2.0],[72,22,2.0]];
-    for(const h of hills) blob(h[0],h[1],h[2],TC.HILL);
+  // V19: Kueste: Meeresband oben oder unten mit welliger Kuestenlinie
+  const sea=(mtyp==='kueste'), seaTop=sea?rnd()<0.5:false;
+  if(sea){
+    const sw=2+Math.floor(rnd()*2), ph=rnd()*6.283;
+    for(let x=0;x<MW;x++){
+      const d=Math.max(0,Math.round(sw+1.6*Math.sin(x*0.17+ph)+rnd()*1.2));
+      for(let y=0;y<d;y++) put(x,(seaTop?y:(MH-1-y)),TC.WATER);
+    }
   }
-  for(const t of TOWNS)
-    for(let y=t.y-2;y<=t.y+2;y++) for(let x=t.x-2;x<=t.x+2;x++) put(x,y,TC.GRASS);
-  for(let y=21;y<=29;y++) for(let x=2;x<=10;x++)  put(x,y,TC.GRASS);
-  for(let y=21;y<=29;y++) for(let x=77;x<=86;x++) put(x,y,TC.GRASS);
-  for(let x=3;x<=84;x++) put(x,25,TC.ROAD);
-  for(let y=13;y<=37;y++) put(13,y,TC.ROAD);
-  for(let y=12;y<=39;y++) put(38,y,TC.ROAD);
-  for(let y=14;y<=36;y++) put(68,y,TC.ROAD);
-  for(let y=20;y<=30;y++) put(6,y,TC.ROAD);
-  for(let y=20;y<=30;y++) put(82,y,TC.ROAD);
-  for(let y=24;y<=26;y++){ put(24,y,TC.ROAD); put(50,y,TC.ROAD); }
-  for(let y=0;y<MH;y++){ put(30,y,TC.WATER); put(31,y,TC.WATER); put(56,y,TC.WATER); put(57,y,TC.WATER); }
-  for(const r of [12,25,38]){ put(30,r,TC.BRIDGE); put(31,r,TC.BRIDGE); }
-  for(const r of [10,25,40]){ put(56,r,TC.BRIDGE); put(57,r,TC.BRIDGE); }
+  // V19: Strassen: L-foermige Verbindungen von West nach Ost durch alle Orte, plus Querverbindung
+  const sorted=TOWNS.slice().sort(function(a,b){ return a.x-b.x; });
+  const roadTo=function(from,t){
+    const my=rnd()<0.5?from.y:t.y;
+    for(let x=Math.min(from.x,t.x);x<=Math.max(from.x,t.x);x++) put(x,my,TC.ROAD);
+    for(let y=Math.min(my,t.y);y<=Math.max(my,t.y);y++) put(t.x,y,TC.ROAD);
+  };
+  let pv=sorted[0];
+  for(let i=1;i<sorted.length;i++){ roadTo(pv,sorted[i]); pv=sorted[i]; }
+  { // eine zufaellige Querverbindung fuer Umleitungen
+    const a=sorted[1+Math.floor(rnd()*(sorted.length-2))], b=sorted[1+Math.floor(rnd()*(sorted.length-2))];
+    if(a&&b&&a!==b) roadTo(a,b);
+  }
+  // V19: Fluesse und Kanuele statt fester Spalten: senkrecht oder quer, mit Maeandern
+  const RIVERS=[];
+  const addRiver=function(vert,ampMax){
+    const w=1+Math.floor(rnd()*2);
+    const amp=Math.floor(rnd()*(ampMax+1));
+    const freq=0.5+rnd()*1.3, ph=rnd()*6.283;
+    const base=vert?(10+Math.floor(rnd()*(MW-20))):(6+Math.floor(rnd()*(MH-12)));
+    const c=[], L=vert?MH:MW;
+    for(let i=0;i<L;i++) c.push(Math.round(base+amp*Math.sin((i/L)*freq*6.283+ph)));
+    RIVERS.push({vert:!!vert,w:w,c:c,kanal:false});
+  };
+  if(mtyp==='polder'){ // grade Kanuele, aber nie direkt durch Ort-Reihen
+    const tY=TOWNS.map(function(t){ return t.y; }), tX=TOWNS.map(function(t){ return t.x; });
+    const free=function(v,arr){ for(const q of arr){ if(Math.abs(q-v)<3) return false; } return true; };
+    const canal=function(vert,pos){ const c=[], L=vert?MH:MW; for(let i=0;i<L;i++) c.push(pos); RIVERS.push({vert:!!vert,w:1,c:c,kanal:true}); };
+    let nH=2+Math.floor(rnd()*2), nV=2+Math.floor(rnd()*2), guard=0;
+    while(nH>0&&guard<200){ const yy=4+Math.floor(rnd()*(MH-8)); guard++; if(free(yy,tY)){ canal(false,yy); nH--; } }
+    guard=0;
+    while(nV>0&&guard<200){ const xx=6+Math.floor(rnd()*(MW-12)); guard++; if(free(xx,tX)){ canal(true,xx); nV--; } }
+  }
+  else if(mtyp==='fluss'){ addRiver(true,7); if(rnd()<0.7) addRiver(true,7); else addRiver(false,5); }
+  else if(mtyp==='seen'){ if(rnd()<0.6) addRiver(rnd()<0.5,6); }
+  else if(mtyp==='wald'){ if(rnd()<0.5) addRiver(rnd()<0.5,5); }
+  else if(mtyp==='berg'){ if(rnd()<0.5) addRiver(rnd()<0.5,5); }
+  else if(mtyp==='steppe'){ if(rnd()<0.3) addRiver(rnd()<0.5,4); }
+  else if(mtyp==='kueste'){ addRiver(rnd()<0.5,5); }
+  // Wasser legen: wo eine Strasse kreuzt, entsteht eine Bruecke
+  for(const rr of RIVERS){
+    const L=rr.vert?MH:MW;
+    for(let i=0;i<L;i++) for(let k=0;k<rr.w;k++){
+      const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k;
+      put(x,y, at(x,y)===TC.ROAD?TC.BRIDGE:TC.WATER);
+    }
+  }
+  // V19: zusaetzliche Bruecken an Zufallsstellen (Polder: dichte Bruecken-Gitter)
+  for(const rr of RIVERS){
+    const L=rr.vert?MH:MW;
+    const n=rr.kanal?(2+Math.floor(L/7)):(2+Math.floor(rnd()*3));
+    for(let b=0;b<n;b++){
+      const i=rr.kanal?(3+b*Math.max(4,Math.floor((L-6)/n))+Math.floor(rnd()*3)):(2+Math.floor(rnd()*(L-4)));
+      if(i<1||i>=L-1) continue;
+      for(let k=0;k<rr.w;k++){ const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k; put(x,y,TC.BRIDGE); }
+    }
+  }
+  // Gelaende-Streuung je Kartentyp (blob ueberschreibt nur Wiese, Wasser und Strassen bleiben)
+  if(mtyp==='seen'){ scatter(9,TC.WATER,1.8,4.6); scatter(6,TC.FOREST,1.6,2.8); }
+  else if(mtyp==='wald'){ scatter(14,TC.FOREST,2.2,4.6); scatter(3,TC.HILL,1.6,2.4); }
+  else if(mtyp==='berg'){ scatter(13,TC.HILL,2.2,4.6); scatter(4,TC.FOREST,1.6,2.6); }
+  else if(mtyp==='steppe'){ scatter(3,TC.FOREST,1.2,2.0); scatter(2,TC.HILL,1.2,2.0); }
+  else if(mtyp==='kueste'){ scatter(7,TC.FOREST,1.8,3.4); scatter(4,TC.HILL,1.6,2.6); scatter(4,TC.WATER,1.4,2.6); }
+  else if(mtyp==='polder'){ scatter(5,TC.FOREST,1.2,2.0); }
+  else { /* fluss */ scatter(9,TC.FOREST,1.8,3.6); scatter(6,TC.HILL,1.6,2.8); }
+  // V19: Ort-Freiraeumung: 5x5 um jeden Ort, Aufmarsch-Zone um die Hauptquartiere
+  const clear=function(x,y){ const t2=at(x,y); if(t2===TC.WATER||t2===TC.BRIDGE) return; put(x,y,TC.GRASS); };
+  for(const t of TOWNS){
+    for(let y=t.y-2;y<=t.y+2;y++) for(let x=t.x-2;x<=t.x+2;x++) clear(x,y);
+    put(t.x,t.y,TC.GRASS); // der Ort selbst ist immer begehbar
+    if(t.hq){ for(let y=t.y-4;y<=t.y+4;y++) for(let x=t.x-6;x<=t.x+6;x++) clear(x,y); }
+  }
   return m;
 }
 function genMap(seed,mtyp){
+  const sd=seed||11;
   let candidate=null;
   for(let tries=0;tries<80;tries++){
-    const m=genMapTry((seed||11)+tries*131,mtyp);
+    TOWNS=makeTowns(sd+tries*131,mtyp); // V19: Orte gehoeren zur Karte, gleicher Wurf wie das Gelaende
+    const m=genMapTry(sd+tries*131,mtyp);
     if(mapConnects(m)){ candidate=m; break; }
   }
-  if(!candidate){ // Garantie-Fallback: Klassiker ohne Zufalls-Extras
+  if(!candidate){ // Garantie-Fallback: klassisches Flussland ohne Zufalls-Extras
+    TOWNS=makeTowns(11,'fluss');
     const save=genMapTry(11,'fluss');
-    candidate=mapConnects(save)?save:genMapTry(11,'steppe');
+    if(mapConnects(save)) candidate=save;
+    else { TOWNS=makeTowns(11,'steppe'); candidate=genMapTry(11,'steppe'); }
   }
   return candidate;
 }
-
 function stateFromSeed(seed,mtyp){
   return { seed:(seed||11), mapType:(mtyp||'fluss'), map:genMap(seed||11,mtyp||'fluss'),
     towns:TOWNS.map(function(t){ return {x:t.x,y:t.y,name:t.name,hq:!!t.hq,owner:t.owner,cap:100}; }),
@@ -1406,6 +1501,25 @@ function buildTerrain(){
         c.fillStyle=P.water; c.fillRect(wx,wy,TILE,TILE);
         c.fillStyle=P.foam;
         for(let i=0;i<3;i++){ const yy=wy+4+rnd()*(TILE-8); c.fillRect(wx+2,yy,TILE-4,1.6); }
+        // V19: Uferzone: Sandrand und Schilf am angrenzenden Land
+        const bank=function(x,y,horizontal,side){
+          c.fillStyle='rgba(150,132,84,0.28)';
+          if(horizontal){ c.fillRect(x,side<0?y:y+TILE-3,TILE,3); }
+          else { c.fillRect(side<0?x:x+TILE-3,y,3,TILE); }
+          c.strokeStyle='rgba(84,102,48,0.55)'; c.lineWidth=1;
+          for(let r2=0;r2<3;r2++){
+            const rx=x+4+rnd()*(TILE-8), ry=y+4+rnd()*(TILE-8);
+            c.beginPath();
+            if(horizontal){ if(side<0){ c.moveTo(rx,y+3); c.lineTo(rx+1,y-2); } else { c.moveTo(rx,y+TILE-3); c.lineTo(rx+1,y+TILE+2); } }
+            else { if(side<0){ c.moveTo(x+3,ry); c.lineTo(x-2,ry+1); } else { c.moveTo(x+TILE-3,ry); c.lineTo(x+TILE+2,ry+1); } }
+            c.stroke();
+          }
+        };
+        const land=function(xx,yy){ const t2=(xx>=0&&yy>=0&&xx<MW&&yy<MH)?S.map[yy*MW+xx]:TC.WATER; return t2!==TC.WATER; };
+        if(land(x,y-1)) bank(wx,wy,true,-1);
+        if(land(x,y+1)) bank(wx,wy,true,1);
+        if(land(x-1,y)) bank(wx,wy,false,-1);
+        if(land(x+1,y)) bank(wx,wy,false,1);
       }
     } else if(t===TC.BRIDGE){
       c.fillStyle=P.snow?'#b9d3dd':P.water; c.fillRect(wx,wy,TILE,TILE);
@@ -1413,6 +1527,8 @@ function buildTerrain(){
       c.strokeStyle='rgba(45,30,18,0.5)'; c.lineWidth=1;
       for(let i=0;i<4;i++){ c.beginPath(); c.moveTo(wx+4+i*8,wy+3); c.lineTo(wx+4+i*8,wy+TILE-3); c.stroke(); }
       c.fillStyle='#5f4630'; c.fillRect(wx,wy,TILE,3); c.fillRect(wx,wy+TILE-3,TILE,3);
+      c.fillStyle='#7a5c3e'; // V19: Gelaender-Pfosten
+      for(let i=0;i<4;i++){ c.fillRect(wx+3+i*8,wy,2.4,4); c.fillRect(wx+3+i*8,wy+TILE-4,2.4,4); }
       if(P.snow){ // V17: Schneekappe auf dem Bruecken-Deck, Eiszapfen unten
         c.fillStyle='rgba(240,247,249,0.9)'; c.fillRect(wx,wy+3,TILE,4); c.fillRect(wx+2,wy+TILE-6,TILE-4,3);
         c.fillStyle='rgba(198,222,230,0.9)';
@@ -1423,11 +1539,60 @@ function buildTerrain(){
       c.fillStyle=P.road; c.fillRect(wx,wy,TILE,TILE);
       c.fillStyle=P.rN;
       for(let i=0;i<4;i++) c.fillRect(wx+rnd()*TILE,wy+rnd()*TILE,3,2);
+      // V19: verschlissene Strasse: Randsteine, Fahrrillen, Schlagloecher
+      c.fillStyle='rgba(54,44,26,0.16)';
+      c.fillRect(wx,wy,TILE,2); c.fillRect(wx,wy+TILE-2,TILE,2);
+      c.fillRect(wx+TILE*0.3,wy+2,1.6,TILE-4); c.fillRect(wx+TILE*0.62,wy+2,1.6,TILE-4);
+      if(rnd()<0.3){ c.fillStyle='rgba(40,32,20,0.28)'; c.beginPath(); c.ellipse(wx+rnd()*TILE,wy+rnd()*TILE,3.5,2.2,rnd()*3,0,7); c.fill(); }
     } else {
       if(rnd()<0.5){ c.fillStyle=rnd()<0.5?P.pA:P.pB; c.fillRect(wx,wy,TILE,TILE); }
+      // V19: Normannie-Feldflur: Parzellen mit Pflugstreifen und Heckenrauch
+      if(!P.snow){
+        const fz=rnd();
+        if(fz<0.20){ // Feldparzelle mit Pflugstreifen
+          c.strokeStyle='rgba(58,68,34,0.22)'; c.lineWidth=1;
+          c.strokeRect(wx+1.5,wy+1.5,TILE-3,TILE-3);
+          c.fillStyle=rnd()<0.5?'rgba(122,116,60,0.10)':'rgba(86,102,48,0.10)';
+          c.fillRect(wx+2,wy+2,TILE-4,TILE-4);
+          const vert=rnd()<0.5;
+          c.strokeStyle='rgba(60,64,30,0.16)';
+          for(let l=6;l<TILE-3;l+=6){ c.beginPath();
+            if(vert){ c.moveTo(wx+l,wy+3); c.lineTo(wx+l,wy+TILE-3); } else { c.moveTo(wx+3,wy+l); c.lineTo(wx+TILE-3,wy+l); }
+            c.stroke(); }
+        } else if(fz<0.27){ // Knickhecke am Feldrand
+          c.fillStyle='#3d5426'; c.fillRect(wx,wy,TILE,4);
+          c.fillStyle='rgba(96,122,60,0.8)'; c.fillRect(wx,wy+1,TILE,2);
+          if(rnd()<0.5){ c.fillStyle='#3d5426'; c.fillRect(wx,wy,4,TILE); }
+        }
+      }
+    }
+  }
+  // V19: Einschusskrater vom vorangegangenen Bombardement
+  {
+    const cr=mulberry32(((S.seed||11)*97+5)>>>0);
+    const nCr=8+Math.floor(cr()*9);
+    for(let i=0;i<nCr;i++){
+      let gx=Math.floor(cr()*MW), gy=Math.floor(cr()*MH), guard=0;
+      while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS||tt===TC.ROAD) break; gx=Math.floor(cr()*MW); gy=Math.floor(cr()*MH); guard++; }
+      const cx2=gx*TILE+8+cr()*16, cy2=gy*TILE+8+cr()*16, r2=4+cr()*6;
+      c.fillStyle='rgba(38,32,22,0.55)'; c.beginPath(); c.ellipse(cx2,cy2,r2,r2*0.72,cr()*3,0,7); c.fill();
+      c.fillStyle='rgba(24,20,14,0.5)'; c.beginPath(); c.ellipse(cx2,cy2,r2*0.5,r2*0.34,0,0,7); c.fill();
+      c.strokeStyle='rgba(210,196,150,0.30)'; c.lineWidth=1.2;
+      c.beginPath(); c.ellipse(cx2,cy2,r2*1.1,r2*0.8,0,3.4,5.9); c.stroke();
+      if(cr()<0.35){ c.fillStyle='rgba(28,24,18,0.30)'; c.beginPath(); c.ellipse(cx2+r2+4,cy2+3,r2*0.8,r2*0.5,0.5,0,7); c.fill(); }
     }
   }
   for(const t of S.towns) drawTownStatic(c,t);
+  // V19: Wetter-Stimmung je Karten-Nummer: klar, Daemmerung, bedeckt, Herbst
+  {
+    const md=mulberry32(((S.seed||11)*2654435761)>>>0)()%4;
+    if(md===1){ // Abenddaemmerung: kuehles Blau plus warmes Restlicht am Horizont
+      c.fillStyle='rgba(64,74,108,0.15)'; c.fillRect(0,0,WW,WH);
+      const wg=c.createLinearGradient(0,0,0,WH*0.4); wg.addColorStop(0,'rgba(214,150,96,0.13)'); wg.addColorStop(1,'rgba(214,150,96,0)');
+      c.fillStyle=wg; c.fillRect(0,0,WW,WH*0.4);
+    } else if(md===2){ c.fillStyle='rgba(96,100,104,0.10)'; c.fillRect(0,0,WW,WH); } // bedeckter Himmel
+    else if(md===3){ c.fillStyle='rgba(186,126,44,0.08)'; c.fillRect(0,0,WW,WH); } // Herbstlicht
+  }
   terrMini=document.createElement('canvas'); terrMini.width=220; terrMini.height=125;
   const m=terrMini.getContext('2d');
   m.drawImage(terrC,0,0,220,125);
@@ -1461,6 +1626,10 @@ function drawTownStatic(c,t){
       c.fillStyle=rg;
       c.beginPath(); c.moveTo(hx-3,hy); c.lineTo(hx+w/2,hy-9); c.lineTo(hx+w+3,hy); c.closePath(); c.fill();
       c.fillStyle='rgba(255,220,150,0.5)'; c.fillRect(hx+w*0.3,hy+4,4,5);
+      // V19: Truember und Brandflecken um das Haus
+      c.fillStyle='rgba(90,84,72,0.6)';
+      for(let r2=0;r2<3;r2++){ c.fillRect(hx-4+rnd()*(w+8),hy+hh-1+rnd()*4,2.5,2); }
+      if(rnd()<0.4){ c.fillStyle='rgba(30,26,20,0.30)'; c.beginPath(); c.ellipse(hx+w*0.5,hy+hh+3,w*0.7,4,0,0,7); c.fill(); }
     }
   }
   if(t.hq){ c.fillStyle='#8d6b4f'; c.fillRect(cx-12,cy-8,24,16); c.fillStyle='#6e4f35'; c.fillRect(cx-15,cy-13,30,6); }
@@ -2787,16 +2956,15 @@ function carDivById(id){ if(!CAR) return null;
   for(const d of CAR.divs){ if(d.id===id) return d; } return null; }
 function carMapType(x,y){
   const t=cT(x,y), c=cCityAt(x,y), o=(THEATER&&THEATER.types)||{};
-  if(c&&c.bridge) return 'fluss';
-  if(c&&c.port) return 'seen';
+  if(c&&c.bridge) return ((c.x+c.y)&1)?'polder':'fluss'; // V19: Bruecken-Staedte wechseln Flussland/Polder
+  if(c&&c.port) return ((c.x+c.y)&1)?'kueste':'seen';   // V19: Hafen-Staedte wechseln Kueste/Seen
   if(c) return 'steppe';
   if(o[t]) return o[t];
   if(t==='b') return 'wald';
-  if(cIsBeach(t)) return 'seen';
+  if(cIsBeach(t)) return ((x*3+y*7)&1)?'kueste':'seen'; // V19: Strandfelder abwechselnd Kueste
   if(cT(x,y-1)==='~'&&t==='.') return 'seen';
   return 'steppe';
-}
-// ==== V18g: Karriere-Karten-Belohnungen (Stadt-Bonus, Rang, Orden) ====
+}// ==== V18g: Karriere-Karten-Belohnungen (Stadt-Bonus, Rang, Orden) ====
 const RANKS=['Leutnant','Hauptmann','Major','Oberstleutnant','Oberst','Brigadegeneral'];
 const RANKTH=[0,2,4,7,11,16]; // V18h: noetige Feldzug-Siege je Rang: die ersten beiden Ränge je 2 Siege, dann laenger
 const HARDR=15; // V18h: Zeitlimit der schweren Variante in Runden
