@@ -498,4 +498,37 @@ try{ gameLoop(500); }catch(e3){ wrapThrew=true; }
 ok(ERRTXT21==='DIAG-TESTFEHLER'&&!wrapThrew,'gameLoop-Faenge zeigen echte Fehlermeldungen');
 updateHUD=updHUD0;
 
+// ==== 16. V21e: iPad und grosse Bildschirme ====
+section('V21e: iPad-Groessen');
+ok(carSF()===1,'Schmaler Bildschirm (390): Aufloesungs-Faktor 1, alles wie vorher');
+const oW21e=window.innerWidth;
+window.innerWidth=1194;
+ok(carSF()===2,'iPad-Breite (1194): Aufloesungs-Faktor 2 fuer die Strategie-Karte');
+carSfInit();
+ok(TAGS.carCv.width===1408&&TAGS.carCv.height===1024,'Strategie-Karte im iPad-Mass: 1408 x 1024 Pixel');
+sizeEl(TAGS.carCv,1408,1024);
+carZoom=1; carPanX=0; carPanY=0;
+const opsA21=TAGS.carCv._ctx._ops.length;
+drawCareer();
+const stA21=TAGS.carCv._ctx._ops.slice(opsA21).filter(function(o){ return o[0]==='setTransform'; });
+ok(stA21.length>=2&&stA21[0][1]===2,'drawCareer zeichnet auf dem iPad mit Faktor 2');
+window.innerWidth=oW21e;
+carSfInit();
+ok(TAGS.carCv.width===704&&TAGS.carCv.height===512,'Schmaler Bildschirm: zurueck auf 704 x 512');
+sizeEl(TAGS.carCv,704,512);
+carZoom=1; carPanX=0; carPanY=0;
+const opsB21=TAGS.carCv._ctx._ops.length;
+drawCareer();
+const stB21=TAGS.carCv._ctx._ops.slice(opsB21).filter(function(o){ return o[0]==='setTransform'; });
+ok(stB21.length>=2&&stB21.every(function(o){ return o[1]===1; }),'Schmaler Bildschirm: Faktor 1, Zeichnung logisch unveraendert');
+sizeEl(TAGS.cv,1194,810);
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+ok(zoom===0.78,'iPad-Gefecht startet staerker heran (Zoom 0.78 statt 0.62)');
+sizeEl(TAGS.cv,390,700);
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+ok(zoom===0.62,'Handy-Gefecht bleibt bei Zoom 0.62');
+const css21=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(css21.indexOf('@media (min-width:900px)')>0,'CSS: grosse Bildschirme (iPad) haben eigene Regeln');
+ok(count(css21,'max-width:1020px')===2,'Feldzugs-Karten liegen im 1020-px-Rahmen (Karriere + Schauplaetze)');
+
 done();

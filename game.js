@@ -3111,6 +3111,10 @@ function carPhaseDone(){
 function EReinName(){ const n=CAR.seq||0; return THEATER.eRein[(Math.round(CAR.round/(THEATER.eReinR||2))-1+n)%THEATER.eRein.length]; }
 // ==== Strategie-Karte zeichnen ====
 const carCtx=document.getElementById('carCv').getContext('2d');
+// V21e: iPad und grosse Bildschirme: Strategie-Karte doppelt aufloesen (bleibt scharf im grossen Format)
+function carSF(){ return ((window.innerWidth||0)>=900?2:1); }
+function carSfInit(){ const f=carSF(); const el=document.getElementById('carCv'); el.width=CW*64*f; el.height=CH*64*f; }
+carSfInit();
 let carZoom=1, carPanX=0, carPanY=0;
 function carClampPan(){
   const w=CSW*carZoom, h=CSH*carZoom;
@@ -3596,11 +3600,11 @@ function carBake(){
 }
 function drawCareer(){
   const bg=carBake();
-  const c=carCtx, cs=64;
-  c.setTransform(1,0,0,1,0,0);
+  const c=carCtx, cs=64, sf21e=carSF(); // V21e: Aufloesungs-Faktor fuer grosse Bildschirme
+  c.setTransform(sf21e,0,0,sf21e,0,0);
   c.clearRect(0,0,CSW,CSH);
   if(!CAR){ c.drawImage(bg,0,0); return; }
-  c.setTransform(carZoom,0,0,carZoom,carPanX,carPanY);
+  c.setTransform(carZoom*sf21e,0,0,carZoom*sf21e,carPanX*sf21e,carPanY*sf21e);
   c.drawImage(bg,0,0);
   // 6) Gebiets-Farben weicher ueber die Textur legen
   for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
@@ -3726,8 +3730,7 @@ function drawCareer(){
     if(CAR.sel===d.id){ c.strokeStyle='#e8b46a'; c.lineWidth=2.5; c.strokeRect(px+3,py+4,cs-10,cs-10); }
     c.restore();
   }
-  c.setTransform(1,0,0,1,0,0);
-  c.setTransform(1,0,0,1,0,0);
+  c.setTransform(sf21e,0,0,sf21e,0,0); // V21e: Rand-Vignette und Schilder fuellen die ganze Karte aus
   // Rand-Vignette der ganzen Karte
   const vg=c.createRadialGradient(CSW/2,CSH/2,CSH*0.55,CSW/2,CSH/2,CSW*0.72);
   vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(5,8,12,0.30)');
@@ -4014,7 +4017,7 @@ function newBattle(facKey,diffKey,dirKey){
   if(dirKey==='sued'||dirKey==='nord'){ rotateWorld(S,dirKey); } // V18c: Angriffsrichtung drehen
   S.stat={p0:fighting(S,'p').length}; // V18f: Startbestand vor jeder Produktion (fuer Sterne-Bewertung)
   S.bonus=bonusPick(curMap.seed);    // V18f: 3 Bonus-Ziele je Gefecht
-  SEL=[]; zoom=0.62;
+  SEL=[]; zoom=(vwpx()>=900?0.78:0.62); // V21e: iPad und grosse Bildschirme starten naeher dran
   buildBuildBtns(); // Kniffe zeigen die Modellnamen der gewaehlten Armee
   const t=S.towns[0];
   cam.x=t.x*TILE-vwpx()/zoom/2; cam.y=t.y*TILE-vhpx()/zoom/2;
