@@ -4279,8 +4279,8 @@ $('btnCareer').onclick=function(){
 };
 // Hauptmenü aufbauen
 const memStore={};
-function storeGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return (k in memStore)?memStore[k]:null; } }
-function storeSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){ memStore[k]=String(v); } }
+function storeGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ try{ return (k in memStore)?memStore[k]:null; }catch(e2){ return null; } } } // V21d: gesperrter Speicher darf niemals werfen
+function storeSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){ try{ memStore[k]=String(v); }catch(e2){} } } // V21d
 (function(){ // gemerkten Kartentyp laden (mit Ersatz-Speicher)
   const t=storeGet('k1944-maptype'), s=storeGet('k1944-mapseed');
   const type=(t&&MAPKEYS.indexOf(t)>=0)?t:'fluss';
