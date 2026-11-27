@@ -113,6 +113,41 @@
     border:none; border-radius:12px; cursor:pointer; box-shadow:0 6px 24px rgba(232,180,106,0.35); transition:transform .15s ease, box-shadow .2s ease; }
   .bigbtn:hover{ transform:translateY(-2px); box-shadow:0 10px 30px rgba(232,180,106,0.5); }
   #stats{ display:grid; grid-template-columns:1fr 1fr; gap:5px 18px; margin-top:6px; font-size:13.5px; }
+  /* V21e: iPad und grosse Bildschirme: Menues, Texte und Karten in voller Groesse */
+  @media (min-width:900px){
+    .card{ max-width:900px; padding:30px 36px; }
+    .card h1{ font-size:34px; }
+    .card .sub{ font-size:15px; }
+    .card h2{ font-size:14.5px; margin:18px 0 10px; }
+    .card p, .card li{ font-size:15px; line-height:1.6; }
+    .zahlen li{ font-size:14px; }
+    .army{ gap:14px; }
+    .acard{ padding:16px 12px; }
+    .acard .flag{ font-size:42px; }
+    .acard .nm{ font-size:15px; }
+    .acard .ds{ font-size:13px; }
+    .diffs .btn{ padding:8px 14px; font-size:15px; }
+    #heroInp{ font-size:15px; width:320px; padding:10px 12px; }
+    .bigbtn{ font-size:18px; padding:16px; }
+    .seal{ font-size:12.5px; }
+    .thr{ padding:14px 18px; }
+    .thr .nm{ font-size:17px; }
+    .thr .nums{ font-size:13.5px; }
+    #carZoomBtns button{ padding:9px 24px; font-size:18px; }
+    #carInfo{ font-size:14px; }
+    /* Strategie-Karte: so breit wie der Platz es hergibt, Hoehe passend zum Rest der Seite */
+    #carCv{ width:min(100%, calc((100vh - 320px) * 1.375)); height:auto;
+      width:min(100%, calc((100dvh - 320px) * 1.375)); max-height:none; }
+    /* Gefecht: groessere Leisten, Chips und Minimap */
+    #top{ font-size:15px; gap:10px; padding:9px 14px; }
+    .chip{ font-size:14px; padding:4px 12px; }
+    .btn{ font-size:14.5px; padding:7px 13px; }
+    #mini{ width:190px; height:108px; }
+    #sel{ font-size:13.5px; }
+    #sel .name{ font-size:14.5px; }
+    #zoomcol button{ width:44px; height:44px; font-size:18px; }
+    #log{ font-size:14px; max-width:420px; }
+  }
   @media (max-width:720px){
     .army{ grid-template-columns:1fr; }
     #top{ font-size:11.5px; gap:4px; padding:6px 8px; } #top .title{ display:none; }
@@ -252,7 +287,7 @@
   </div>
 
   <div id="scrCareer" class="ovl hide">
-    <div class="card panel" style="max-width:840px">
+    <div class="card panel" style="max-width:1020px">
       <h1 id="carTitle">KARRIERE</h1>
       <div class="sub" id="carSub">Runde 1</div>
       <canvas id="carCv" width="704" height="512"></canvas>
@@ -268,7 +303,7 @@
   </div>
 
   <div id="scrTheater" class="ovl hide">
-    <div class="card panel" style="max-width:840px">
+    <div class="card panel" style="max-width:1020px">
       <h1>KARRIERE 1942 – 1945</h1>
       <div class="sub">Sechs Kriegsschauplätze, von der Wüste bis nach Berlin. Jeder Feldzug wird getrennt gespeichert und kann später fortgesetzt werden.</div>
       <div id="theaterRow"></div>
@@ -3503,6 +3538,10 @@ function carPhaseDone(){
 function EReinName(){ const n=CAR.seq||0; return THEATER.eRein[(Math.round(CAR.round/(THEATER.eReinR||2))-1+n)%THEATER.eRein.length]; }
 // ==== Strategie-Karte zeichnen ====
 const carCtx=document.getElementById('carCv').getContext('2d');
+// V21e: iPad und grosse Bildschirme: Strategie-Karte doppelt aufloesen (bleibt scharf im grossen Format)
+function carSF(){ return ((window.innerWidth||0)>=900?2:1); }
+function carSfInit(){ const f=carSF(); const el=document.getElementById('carCv'); el.width=CW*64*f; el.height=CH*64*f; }
+carSfInit();
 let carZoom=1, carPanX=0, carPanY=0;
 function carClampPan(){
   const w=CSW*carZoom, h=CSH*carZoom;
@@ -3988,11 +4027,11 @@ function carBake(){
 }
 function drawCareer(){
   const bg=carBake();
-  const c=carCtx, cs=64;
-  c.setTransform(1,0,0,1,0,0);
+  const c=carCtx, cs=64, sf21e=carSF(); // V21e: Aufloesungs-Faktor fuer grosse Bildschirme
+  c.setTransform(sf21e,0,0,sf21e,0,0);
   c.clearRect(0,0,CSW,CSH);
   if(!CAR){ c.drawImage(bg,0,0); return; }
-  c.setTransform(carZoom,0,0,carZoom,carPanX,carPanY);
+  c.setTransform(carZoom*sf21e,0,0,carZoom*sf21e,carPanX*sf21e,carPanY*sf21e);
   c.drawImage(bg,0,0);
   // 6) Gebiets-Farben weicher ueber die Textur legen
   for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
@@ -4118,8 +4157,7 @@ function drawCareer(){
     if(CAR.sel===d.id){ c.strokeStyle='#e8b46a'; c.lineWidth=2.5; c.strokeRect(px+3,py+4,cs-10,cs-10); }
     c.restore();
   }
-  c.setTransform(1,0,0,1,0,0);
-  c.setTransform(1,0,0,1,0,0);
+  c.setTransform(sf21e,0,0,sf21e,0,0); // V21e: Rand-Vignette und Schilder fuellen die ganze Karte aus
   // Rand-Vignette der ganzen Karte
   const vg=c.createRadialGradient(CSW/2,CSH/2,CSH*0.55,CSW/2,CSH/2,CSW*0.72);
   vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(5,8,12,0.30)');
@@ -4406,7 +4444,7 @@ function newBattle(facKey,diffKey,dirKey){
   if(dirKey==='sued'||dirKey==='nord'){ rotateWorld(S,dirKey); } // V18c: Angriffsrichtung drehen
   S.stat={p0:fighting(S,'p').length}; // V18f: Startbestand vor jeder Produktion (fuer Sterne-Bewertung)
   S.bonus=bonusPick(curMap.seed);    // V18f: 3 Bonus-Ziele je Gefecht
-  SEL=[]; zoom=0.62;
+  SEL=[]; zoom=(vwpx()>=900?0.78:0.62); // V21e: iPad und grosse Bildschirme starten naeher dran
   buildBuildBtns(); // Kniffe zeigen die Modellnamen der gewaehlten Armee
   const t=S.towns[0];
   cam.x=t.x*TILE-vwpx()/zoom/2; cam.y=t.y*TILE-vhpx()/zoom/2;
