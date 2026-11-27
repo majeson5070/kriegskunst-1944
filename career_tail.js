@@ -31,6 +31,7 @@ if(CANVAS_PATH&&GAME_PATH){
   ok(count(cvx,'WEATHERS')===3&&count(cvx,'sightOf')===5&&count(cvx,'drawRain')===2,'V21: Wetter-Liste, Sicht-Helper und Regen');
   ok(count(cvx,'CAREVENTS')===4&&count(cvx,'carEventRoll')===2&&count(cvx,'carEventApply')===2,'V21: Feldzug-Ereignisse eingebaut');
   ok(count(cvx,'EREIGNIS · ')===1&&count(cvx,'Feldzug-Ereignisse')===2&&count(cvx,'🔊 Ton')===1,'V21: Texte fuer Ereignisse und Ton');
+  ok(count(cvx,'Menue-Hintergrund immer taghell')===1,'V21b: Hauptmenue erzwingt taghellen Hintergrund');
   ok(cvx.endsWith('</html>\n'),'endet mit </html>');
   ok(Buffer.byteLength(cvx,'utf8')<1048576,'kleiner 1 MB');
   ok(count(cvx,'CAR.movesE')===0,"'CAR.movesE' komplett entfernt");
@@ -470,5 +471,9 @@ carBattle(p21,e21);
 ok(S.weather==='nacht','Ereignis-Wetter zieht ins Gefecht');
 ok(CAR.nextWeather===null,'Wetter-Merkzettel aufgebraucht');
 ok(infoLog.some(function(m){ return m.indexOf('EREIGNIS · ')>=0; }),'Ereignis-Meldung im Karten-Text');
+// V21b: Hauptmenue immer taghell
+S.weather='nacht'; started=true;
+goHomeMenu();
+ok(S.weather==='klar'&&started===false,'Hauptmenue liegt immer auf einer Tag-Karte (Wetter nur im Gefecht)');
 
 done();
