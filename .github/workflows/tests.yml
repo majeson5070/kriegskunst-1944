@@ -1,0 +1,18 @@
+name: Tests
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Spiel-Code aus CANVAS.md extrahieren
+        run: awk '/^<script>$/{n++; next} n==2 && /^<\/script>$/{exit} n==2{print}' CANVAS.md > game.js
+      - name: Testsuite bauen und starten
+        run: |
+          cat strict_head.js game.js career_tail.js > run_career.js
+          node run_career.js

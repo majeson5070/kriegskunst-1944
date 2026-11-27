@@ -1,0 +1,56 @@
+# Kriegskunst 1944
+
+Echtzeit-Strategiespiel für den Browser aus dem Zweiten Weltkrieg. Das ganze Spiel ist eine einzige HTML-Datei und läuft ohne Installation und ohne Internet.
+
+Versionssiegel im Hauptmenü: **KRIEGSKUNST 1944 · VERSION 25.11.2026 · V18**
+
+## Spielen
+
+Es gibt zwei Wege:
+
+1. **Über den Spiel-Link (GitHub Pages):** Nach dem ersten automatischen Seitenbau ist das Spiel über die Web-Adresse des Repos erreichbar. Auf dem iPhone: Link in Safari öffnen, dann Teilen und Zum Home-Bildschirm. Das Spiel liegt dann wie eine App auf dem Startbildschirm.
+2. **Offline:** Die Datei `index.html` herunterladen und in einem Browser öffnen. Alles funktioniert ohne Internet, der Spielstand wird im Browser gespeichert.
+
+## Was drin ist
+
+- Einzelschlachten mit Karten-Generator (Gelände, Nummer und Angriffsrichtung neu würfeln, auch gedreht von unten oder oben angreifen)
+- Karriere-Modus 1942 bis 1945 mit fünf Kriegsschauplätzen, Strategie-Karte mit schrägen Zügen und sichtbaren Wehrmacht-Bewegungen (rote Pfeile)
+- Sterne-Bewertung und Bonus-Ziele je Gefecht
+- Ränge: Karriere-Leiter (Leutnant bis Brigadegeneral) und eigene Einsatz-Leiter für die Einzelschlacht
+- Sechs Orden je Schauplatz, zum Beispiel Blitz-Orden, Ehren-Orden, Sturm-Orden, Härte-Orden
+- Einheiten: Schützen, MG, Panzerabwehr, Panzer, Haubitze mit Zielsicht, Buffalo, Sanitäter, Pionier, Kommandant
+- Bau-System: Hauptquartier, Kaserne, Werkstatt, Nachschubhaus, Bunker, Wachturm
+- Nebel je Schwierigkeit, Verstärkung, zwei Reihen beim Gruppenmarsch
+
+## Ordnerinhalt
+
+| Datei | Zweck |
+| --- | --- |
+| `index.html` | Das komplette Spiel (eine Datei, direkt spielbar) |
+| `CANVAS.md` | Master-Datei des Spiels (daraus wird index.html erzeugt) |
+| `game.js` | Spiel-Code, aus CANVAS.md extrahiert (für die Tests) |
+| `strict_head.js` | Browser-Mock für die automatischen Tests |
+| `career_tail.js` | Die Testsuite (132 Prüfungen, 12 Abschnitte) |
+| `run-tests.sh` | Startet die Tests mit einem Befehl |
+| `docs/gedaechtnis-games-entwicklung.md` | Entwickler-Gedächtnis: alle Runden, Entscheidungen und Fallstricke |
+
+## Tests laufen lassen
+
+Voraussetzung: Node.js 22 oder neuer.
+
+```sh
+sh run-tests.sh
+```
+
+Erwartetes Ergebnis: `CHECKS 132 PASS (Sektionen 12)`. Der gleiche Lauf läuft automatisch bei jedem Push (siehe `.github/workflows/tests.yml`).
+
+## Wie eine neue Spiel-Version entsteht
+
+1. Änderungen werden in `CANVAS.md` gemacht (die Master-Datei).
+2. `index.html` und `game.js` werden daraus erzeugt.
+3. Die Testsuite muss grün sein.
+4. Alles wird committet und gepusht. Der Seitenbau veröffentlicht die neue Version automatisch.
+
+## Spieldaten
+
+Der Spielstand (Rang, Orden, Siege, Einstellungen) liegt im lokalen Speicher des Browsers (localStorage). Wer den Browser-Speicher löscht, verliert die Sammlung.
