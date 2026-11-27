@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================
-// career_tail.js: V20-Testsuite fuer KRIEGSKUNST 1944
-// (Bruecken-Vielfalt + live sichtbare Wehrmacht-Zuege + Heide/Moor + Regression)
+// career_tail.js: V21-Testsuite fuer KRIEGSKUNST 1944
+// (Sound + Wetter + Feldzug-Ereignisse + Bruecken-Vielfalt + Wehrmacht-Zuege + Regression)
 function loopG(a,b){ for(let t=a;t<=b;t++){ gameLoop(t); } }
 function findFile(cands){ for(const p of cands){ try{ if(fs.existsSync(p)) return p; }catch(e){} } return null; }
 function divByName(n){ return CAR.divs.find(function(d){ return d.name===n; }); }
@@ -17,15 +17,20 @@ if(CANVAS_PATH&&GAME_PATH){
   const cvx=fs.readFileSync(CANVAS_PATH,'utf8');
   const gj=fs.readFileSync(GAME_PATH,'utf8');
   ok(cvx.startsWith('---\n'),'CANVAS.md beginnt mit Frontmatter');
-  ok(cvx.indexOf('KRIEGSKUNST 1944 · VERSION 28.11.2026 · V20')>=0,'Versionssiegel vorhanden');
-  ok(count(cvx,'· V20')===1,"Siegel '· V20' genau 1x");
-  ok(count(cvx,'· V19')===0,"kein '· V19' Rest");
+  ok(cvx.indexOf('KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')>=0,'Versionssiegel vorhanden');
+  ok(count(cvx,'· V21')===1,"Siegel '· V21' genau 1x");
+  ok(count(cvx,'· V20')===0,"kein '· V20' Rest");
   ok(cvx.indexOf('overflow-y:auto; -webkit-overflow-scrolling:touch')>=0,'iPad-Fix: Overlays scrollen (Quer-Modus)');
   ok(cvx.indexOf('.ovl>.card{ margin:auto; }')>=0,'iPad-Fix: Karte bleibt mittig, nichts wird abgeklipst');
   ok(cvx.indexOf('max-height:max(200px, calc(100vh - 420px))')>=0,'iPad-Fix: Strategie-Karte passt in die Bildschirmhoehe');
   ok(count(cvx,'id="carMore"')===1,'iPad-Fix: drei Neben-Knoepfe in einer Zeile (carMore)');
   ok(count(cvx,'⚡ SCHWERE VARIANTE')===2&&cvx.indexOf('id="carHard">⚡ SCHWERE VARIANTE<')>=0,'schwere Variante bleibt erreichbar (carHard-Knopf)');
   ok(count(cvx,'<script>')===2&&count(cvx,'</script>')===2,'2 Script-Bloecke');
+  ok(count(cvx,'id="btnSnd"')===1,'V21: Sound-Knopf im Kopf (btnSnd)');
+  ok(count(cvx,'sndFire')===6&&count(cvx,'sndUnlock')===3&&count(cvx,'sndBattle')===2,'V21: Sound-Modul mit Feuern, Freischalten und Drossel');
+  ok(count(cvx,'WEATHERS')===3&&count(cvx,'sightOf')===5&&count(cvx,'drawRain')===2,'V21: Wetter-Liste, Sicht-Helper und Regen');
+  ok(count(cvx,'CAREVENTS')===4&&count(cvx,'carEventRoll')===2&&count(cvx,'carEventApply')===2,'V21: Feldzug-Ereignisse eingebaut');
+  ok(count(cvx,'EREIGNIS · ')===1&&count(cvx,'Feldzug-Ereignisse')===2&&count(cvx,'🔊 Ton')===1,'V21: Texte fuer Ereignisse und Ton');
   ok(cvx.endsWith('</html>\n'),'endet mit </html>');
   ok(Buffer.byteLength(cvx,'utf8')<1048576,'kleiner 1 MB');
   ok(count(cvx,'CAR.movesE')===0,"'CAR.movesE' komplett entfernt");
@@ -389,5 +394,81 @@ for(const ty of MAPKEYS){
     ok(!!S&&S.squads.length>0,'Gefecht '+mapNameF(ty)+' laeuft mit neuer Karte');
   }catch(e2){ ok(false,'Gefecht '+ty+': '+(e2&&e2.message)); }
 }
+
+// ==== 15. V21: Sound, Wetter und Feldzug-Ereignisse ====
+section('V21: Sound, Wetter, Ereignisse');
+ok(typeof sndFire==='function'&&typeof sndUnlock==='function'&&typeof sightOf==='function','V21-Module geladen');
+ok(SNDON===true,'Klang ist nach dem Start an');
+ok(WEATHERS.join(',')==='klar,daemmerung,bedeckt,herbst,regen,nacht','6 Wetter: klar, Daemmerung, bedeckt, Herbst, Regen, Nacht');
+const wseen={};
+for(const sdw of [11,77,4242,31337,5,9,13,21,33,55,101,202]){
+  const stw=stateFromSeed(sdw,'fluss');
+  ok(WEATHERS.indexOf(stw.weather)>=0,'Seed '+sdw+' hat gueltiges Wetter: '+stw.weather);
+  wseen[stw.weather]=1;
+}
+ok(Object.keys(wseen).length>=3,'mindestens 3 verschiedene Wetter ueber 12 Seeds ('+Object.keys(wseen).join(', ')+')');
+// Sicht bei Nacht und Regen
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+TAGS.scrHome.classList.add('hide'); started=true; TAGS.ovEnd.classList.add('hide'); TAGS.ovHelp.classList.add('hide'); gameLoopOverShown=null;
+const pSq=S.squads.find(function(q){ return q.side==='p'; });
+S.weather='klar';
+ok(sightOf(S,pSq)===(pSq.k.sight||FOG_R),'sightOf bei klarem Wetter: normale Sicht');
+S.weather='nacht';
+ok(sightOf(S,pSq)===Math.max(2,(pSq.k.sight||FOG_R)-1),'sightOf bei Nacht: ein Feld weniger');
+S.weather='klar'; updateFog(S);
+let fogKlar=0; for(let fi=0;fi<S.fog.length;fi++){ if(S.fog[fi]&2) fogKlar++; }
+S.weather='nacht'; updateFog(S);
+let fogNacht=0; for(let fi=0;fi<S.fog.length;fi++){ if(S.fog[fi]&2) fogNacht++; }
+ok(fogNacht<fogKlar,'Nacht klart weniger Felder auf ('+fogNacht+' gegen '+fogKlar+')');
+S.weather='regen'; render(); ok(true,'render mit Regen ohne Crash');
+S.weather='nacht'; render(); ok(true,'render mit Nacht ohne Crash');
+const rainCtx=document.getElementById('cv').getContext('2d');
+const rainB=rainCtx._ops.length; drawRain(400,800);
+ok(rainCtx._ops.length-rainB===184,'Regen zeichnet 46 Striche (46 x 4 Aufrufe)');
+S.weather='klar';
+// Sound-Zaehler ohne Tonkarte (Node hat keinen AudioContext)
+const click0=SNDC.click; sndFire('click'); ok(SNDC.click===click0+1,'sndFire zaehlt Klicks');
+sndFire('win'); ok(SNDC.win>=1,'Sieg-Klang gezaehlt');
+const boom0=SNDC.boom; sndFire('boom'); ok(SNDC.boom===boom0+1,'Explosions-Klang gezaehlt');
+ok(SNDC.shot+SNDC.cannon+SNDC.mg>0,'Gefechte oben haben Feuer-Klaenge ausgeloest (shot '+SNDC.shot+', cannon '+SNDC.cannon+')');
+fire(TAGS.btnSnd,'click');
+ok(SNDON===false&&TAGS.btnSnd.textContent==='🔇','Knopf stellt stumm');
+ok(storeGet('k1944-sound')==='0','Stumm-Schalter gespeichert');
+const click1=SNDC.click; sndFire('click'); ok(SNDC.click===click1,'ausgeschalteter Klang zaehlt nicht');
+fire(TAGS.btnSnd,'click');
+ok(SNDON===true&&TAGS.btnSnd.textContent==='🔊','Knopf schaltet den Klang wieder an');
+ok(storeGet('k1944-sound')==='1','An-Schalter gespeichert');
+// Feldzug-Ereignisse
+THEATER=THEATERS[0]; CAR=null; carNew();
+sizeEl(TAGS.carCv,704,512);
+CAR.round=1; const evA=carEventRoll(); const evB=carEventRoll();
+ok(evA===evB,'carEventRoll bleibt in derselben Runde gleich');
+let evCount=0; const evKeys={};
+for(let rr=1;rr<=40;rr++){ CAR.round=rr; const ev=carEventRoll(); if(ev){ evCount++; evKeys[ev.key]=1; } }
+ok(evCount>=2,'ueber 40 Runden kommen mehrere Ereignisse ('+evCount+')');
+ok(Object.keys(evKeys).length>=1,'Ereignis-Auswahl: '+Object.keys(evKeys).join(', '));
+CAR.round=1;
+const ownD=CAR.divs.filter(function(d){ return d.side==='p'; });
+ownD.forEach(function(d){ d.str=60; });
+carEventApply(CAREVENTS.find(function(e){ return e.key==='nachschub'; }));
+ok(ownD.every(function(d){ return d.str===65; }),'Nachschub: alle eigenen +5');
+carEventApply(CAREVENTS.find(function(e){ return e.key==='sanitaeter'; }));
+ok(ownD.every(function(d){ return d.str===73; }),'Sanitaets-Team: alle eigenen +8');
+CAR.round=0;
+const enD=CAR.divs.find(function(d){ return d.side==='e'; });
+const enS0=enD.str;
+carEventApply(CAREVENTS.find(function(e){ return e.key==='partisanen'; }));
+ok(enS0-enD.str===10||enD.str===25,'Partisanen: Wehrmacht -10, mindestens 25 ('+enS0+' auf '+enD.str+')');
+CAR.nextWeather=null;
+carEventApply(CAREVENTS.find(function(e){ return e.key==='regen'; }));
+ok(CAR.nextWeather==='regen','Regenfront merkt sich das naechste Gefecht');
+CAR.nextWeather='nacht';
+const p21=CAR.divs.find(function(d){ return d.side==='p'; });
+const e21=CAR.divs.find(function(d){ return d.side==='e'; });
+e21.x=p21.x+1; e21.y=p21.y;
+carBattle(p21,e21);
+ok(S.weather==='nacht','Ereignis-Wetter zieht ins Gefecht');
+ok(CAR.nextWeather===null,'Wetter-Merkzettel aufgebraucht');
+ok(infoLog.some(function(m){ return m.indexOf('EREIGNIS · ')>=0; }),'Ereignis-Meldung im Karten-Text');
 
 done();

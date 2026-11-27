@@ -327,12 +327,13 @@ function genMap(seed,mtyp){
   }
   return candidate;
 }
+const WEATHERS=['klar','daemmerung','bedeckt','herbst','regen','nacht']; // V21: Wetter je Gefecht
 function stateFromSeed(seed,mtyp){
   return { seed:(seed||11), mapType:(mtyp||'fluss'), map:genMap(seed||11,mtyp||'fluss'),
     towns:TOWNS.map(function(t){ return {x:t.x,y:t.y,name:t.name,hq:!!t.hq,owner:t.owner,cap:100}; }),
     squads:[], arrows:[], sparks:[], msgs:[], form:{p:'column',e:'line'},
     time:0, sid:1, speed:1, pause:false, over:null, aiT:0,
-    routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0,
+    routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0, weather:WEATHERS[Math.floor(mulberry32(((seed||11)*2654435761)>>>0)()*WEATHERS.length)],
     mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null,
     fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], hero:'' };
 }
@@ -547,6 +548,70 @@ function nearestFoe(S,sq,maxD){
 function effRg(sq){ // auf dem Wachturm: +35 % Reichweite
   return (sq.inBun&&sq.inBun.tower)?sq.k.rg*1.35:sq.k.rg;
 }
+// ==== V21: Sound-Kulisse (WebAudio ohne Dateien, stummschaltbar) ====
+let AC=null, SNDON=(storeGet('k1944-sound')!=='0'); // Klang ist an, bis der Knopf ihn abstellt
+const SNDC={shot:0,mg:0,cannon:0,boom:0,move:0,win:0,lose:0,click:0};
+const SNDLAST={};
+function sndUnlock(){ // iOS gibt den Klang erst nach der ersten Finger-Beruehrung frei
+  try{
+    if(!AC){ const A=(typeof AudioContext!=='undefined')?AudioContext:((typeof webkitAudioContext!=='undefined')?webkitAudioContext:null); if(A) AC=new A(); }
+    if(AC&&AC.state==='suspended') AC.resume();
+  }catch(e){}
+}
+function sndFire(kind){ // kurzer synthetischer Klang je Art; ohne Tonkarte nur Zaehler
+  if(!SNDON) return;
+  SNDC[kind]=(SNDC[kind]||0)+1;
+  if(!AC) return;
+  try{
+    const t=AC.currentTime;
+    if(kind==='shot'||kind==='mg'){
+      const n=(kind==='mg')?3:1;
+      for(let i=0;i<n;i++){ const o=AC.createOscillator(), g=AC.createGain();
+        o.type='square'; o.frequency.value=150+Math.random()*130;
+        g.gain.setValueAtTime(0.045,t+i*0.07); g.gain.exponentialRampToValueAtTime(0.001,t+i*0.07+0.05);
+        o.connect(g); g.connect(AC.destination); o.start(t+i*0.07); o.stop(t+i*0.07+0.06); }
+    } else if(kind==='cannon'){
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type='triangle'; o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(45,t+0.22);
+      g.gain.setValueAtTime(0.11,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.24);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+0.25);
+    } else if(kind==='boom'){
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type='sawtooth'; o.frequency.setValueAtTime(90,t); o.frequency.exponentialRampToValueAtTime(28,t+0.5);
+      g.gain.setValueAtTime(0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.55);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+0.6);
+    } else if(kind==='move'){
+      for(let i=0;i<4;i++){ const o=AC.createOscillator(), g=AC.createGain(); // Marsch-Trommel
+        o.type='sine'; o.frequency.value=70;
+        g.gain.setValueAtTime(0.075,t+i*0.16); g.gain.exponentialRampToValueAtTime(0.001,t+i*0.16+0.1);
+        o.connect(g); g.connect(AC.destination); o.start(t+i*0.16); o.stop(t+i*0.16+0.12); }
+    } else if(kind==='win'||kind==='lose'){
+      const tones=(kind==='win')?[392,494,587]:[392,330,262];
+      for(let i=0;i<tones.length;i++){ const o=AC.createOscillator(), g=AC.createGain();
+        o.type='triangle'; o.frequency.value=tones[i];
+        g.gain.setValueAtTime(0.11,t+i*0.18); g.gain.exponentialRampToValueAtTime(0.001,t+i*0.18+0.25);
+        o.connect(g); g.connect(AC.destination); o.start(t+i*0.18); o.stop(t+i*0.18+0.3); }
+    } else if(kind==='click'){
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type='sine'; o.frequency.value=660;
+      g.gain.setValueAtTime(0.05,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+0.06);
+    }
+  }catch(e){}
+}
+function sndBattle(att){ // Feuer-Geraeusch je Waffengattung, hoechstens alle 0,12 s je Art
+  if(!SNDON) return;
+  const now=(S&&S.time)||0;
+  const kind=(att.k&&att.k.rng&&(att.k.veh||att.k.hold))?'cannon':'shot';
+  if(SNDLAST[kind]!==undefined&&now-SNDLAST[kind]<0.12) return;
+  SNDLAST[kind]=now;
+  sndFire(kind);
+}
+function sightOf(S,sq){ // V21: bei Nacht und Regen sehen alle Truppen ein Feld weniger
+  const base=sq.k.sight||FOG_R;
+  if(S&&(S.weather==='nacht'||S.weather==='regen')) return Math.max(2,base-1);
+  return base;
+}
 function dealDamage(S,att,def){
   if(def.dead||def.gone||att.dead||att.gone) return;
   let dmg=att.k.dmg*(1+0.08*Math.min(3,att.lvl||0))*FORMS[S.form[att.side]].atk;
@@ -564,12 +629,14 @@ function dealDamage(S,att,def){
   let mord=dmg/def.maxhp*46;
   if(S.form[att.side]==='wedge') mord*=1.3;
   def.hp-=dmg; def.morale-=mord;
+  sndBattle(att); // V21: Feuer-Klang
   if(att.k.rng) S.arrows.push({x0:att.x,y0:att.y,x1:def.x,y1:def.y,t:0,dur:0.4});
   else S.sparks.push({x:(att.x+def.x)/2,y:(att.y+def.y)/2,t:0,dur:0.28,col:'hit'});
   if(def.hp<=0){
     def.hp=0; def.dead=true; def.state='dead'; def.path=null; def.foeId=0;
     if(def.inBun){ if(def.inBun.occ===def.id) def.inBun.occ=null; def.inBun=null; }
     S.sparks.push({x:def.x,y:def.y,t:0,dur:0.8,col:'death'});
+    sndFire('boom'); // V21: Explosion
     // Abschuesse: Erfahrung fuer die angreifende Truppe
     const oldLvl=att.lvl||0;
     att.xp=(att.xp||0)+1;
@@ -889,7 +956,7 @@ function sideSees(S,side,x,y){
   const dx=x, dy=y;
   for(const sq of S.squads){
     if(sq.side!==side||sq.dead||sq.gone||sq.state==='flee') continue;
-    const r=(sq.k.sight||FOG_R)*TILE;
+    const r=sightOf(S,sq)*TILE;
     const ax=sq.x-dx, ay=sq.y-dy;
     if(ax*ax+ay*ay<=r*r) return true;
   }
@@ -922,7 +989,7 @@ function updateFog(S){
   for(const sq of S.squads){
     if(sq.side!=='p'||sq.dead||sq.gone||sq.state==='flee') continue;
     const cx=Math.floor(sq.x/TILE), cy=Math.floor(sq.y/TILE);
-    clearAt(cx,cy,sq.k.sight||FOG_R);
+    clearAt(cx,cy,sightOf(S,sq));
   }
   // Eigene Orte und eigene Bunker: die Umgebung bleibt immer klar (kein Nebel)
   for(const t of S.towns){ if(t.owner==='p') clearAt(t.x,t.y,4); }
@@ -1241,15 +1308,32 @@ function buildTerrain(){
     }
   }
   for(const t of S.towns) drawTownStatic(c,t);
-  // V19: Wetter-Stimmung je Karten-Nummer: klar, Daemmerung, bedeckt, Herbst
+  // V21: Wetter-Stimmung aus S.weather: klar, Daemmerung, bedeckt, Herbst, Regen, Nacht
   {
-    const md=mulberry32(((S.seed||11)*2654435761)>>>0)()%4;
-    if(md===1){ // Abenddaemmerung: kuehles Blau plus warmes Restlicht am Horizont
+    const w=S.weather||'klar';
+    if(w==='daemmerung'){ // Abenddaemmerung: kuehles Blau plus warmes Restlicht am Horizont
       c.fillStyle='rgba(64,74,108,0.15)'; c.fillRect(0,0,WW,WH);
       const wg=c.createLinearGradient(0,0,0,WH*0.4); wg.addColorStop(0,'rgba(214,150,96,0.13)'); wg.addColorStop(1,'rgba(214,150,96,0)');
       c.fillStyle=wg; c.fillRect(0,0,WW,WH*0.4);
-    } else if(md===2){ c.fillStyle='rgba(96,100,104,0.10)'; c.fillRect(0,0,WW,WH); } // bedeckter Himmel
-    else if(md===3){ c.fillStyle='rgba(186,126,44,0.08)'; c.fillRect(0,0,WW,WH); } // Herbstlicht
+    } else if(w==='bedeckt'){ c.fillStyle='rgba(96,100,104,0.10)'; c.fillRect(0,0,WW,WH); } // bedeckter Himmel
+    else if(w==='herbst'){ c.fillStyle='rgba(186,126,44,0.08)'; c.fillRect(0,0,WW,WH); } // Herbstlicht
+    else if(w==='regen'){ // Regen: kuehles Grau, der Boden wirkt dunkler und nass
+      c.fillStyle='rgba(88,100,112,0.15)'; c.fillRect(0,0,WW,WH);
+      c.fillStyle='rgba(30,40,52,0.09)'; c.fillRect(0,0,WW,WH);
+    } else if(w==='nacht'){ // Nacht: dunkelblauer Schleier, in den Orten leuchten warme Fenster
+      const ng=c.createLinearGradient(0,0,0,WH);
+      ng.addColorStop(0,'rgba(14,22,52,0.44)'); ng.addColorStop(0.5,'rgba(10,16,40,0.38)'); ng.addColorStop(1,'rgba(16,24,54,0.44)');
+      c.fillStyle=ng; c.fillRect(0,0,WW,WH);
+      for(const t of S.towns){
+        if(t.hq) continue; // Hauptquartiere bleiben dunkel
+        const nr=mulberry32((t.x*97+t.y*31)>>>0);
+        for(let i=0;i<3;i++){
+          const fx=t.x*TILE+6+nr()*(TILE-16), fy=t.y*TILE+6+nr()*(TILE-16);
+          c.fillStyle='rgba(255,186,96,'+(0.30+nr()*0.30).toFixed(2)+')';
+          c.fillRect(fx,fy,3.5,3);
+        }
+      }
+    }
   }
   terrMini=document.createElement('canvas'); terrMini.width=220; terrMini.height=125;
   const m=terrMini.getContext('2d');
@@ -1484,11 +1568,11 @@ function render(){
   }
   // V17: Kurzsichtige Truppe gewaehlt: goldener Ring = eigene Sicht, blasser Ring = Schussweite
   for(const id of SEL){ const sq=byId(S,id);
-    if(!sq||sq.side!=='p'||!(sq.k.sight<6)) continue;
+    if(!sq||sq.side!=='p'||!(sightOf(S,sq)<6)) continue; // V21: Sicht-Ring folgt dem Wetter
     const p0=worldToScreen(sq.x,sq.y);
     if(sq.k.sight){
       ctx.strokeStyle='rgba(255,214,120,0.95)'; ctx.lineWidth=1.6; ctx.setLineDash([7,5]);
-      ctx.beginPath(); ctx.arc(p0.x,p0.y,sq.k.sight*TILE*zoom,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p0.x,p0.y,sightOf(S,sq)*TILE*zoom,0,7); ctx.stroke();
       if(sq.k.rg){ ctx.strokeStyle='rgba(255,214,120,0.32)'; ctx.lineWidth=1.2; ctx.setLineDash([3,9]);
         ctx.beginPath(); ctx.arc(p0.x,p0.y,sq.k.rg*zoom,0,7); ctx.stroke(); }
       ctx.setLineDash([]);
@@ -1588,6 +1672,8 @@ function render(){
     ctx.restore();
   }
   drawFog(ctx,vw,vh);
+  if(S.weather==='regen') drawRain(vw,vh); // V21: Regen-Striche ueber dem Feld
+  if(S.weather==='nacht'){ ctx.fillStyle='rgba(12,18,42,0.16)'; ctx.fillRect(0,0,vw,vh); } // V21: Nacht-Schleier ueber den Truppen
   // Abendlicht
   const eg=ctx.createLinearGradient(0,0,0,vh);
   eg.addColorStop(0,'rgba(255,178,98,0.10)'); eg.addColorStop(0.45,'rgba(255,178,98,0)');
@@ -1643,6 +1729,14 @@ function drawWinterFires(vw,vh){
     const rp2=((S.time||0)*0.5+t.y)%1; // Funke
     ctx.fillStyle='rgba(255,205,95,'+(0.75*(1-rp2)).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(p.x+Math.sin(ph*1.3)*2,p.y-7-rp2*13,1.1,0,7); ctx.fill();
+  }
+}
+function drawRain(vw,vh){ // V21: fallender Regen, rein aus der Spielzeit berechnet
+  ctx.strokeStyle='rgba(190,208,228,0.34)'; ctx.lineWidth=1;
+  for(let i=0;i<46;i++){
+    const x=((i*173+S.time*180)%(vw+80))-40;
+    const y=((i*307+S.time*460)%(vh+140))-70;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-7,y+18); ctx.stroke();
   }
 }
 function drawFog(c,vw,vh){
@@ -2040,6 +2134,9 @@ function togglePause(){
   $('btnPause').textContent=S.pause?'▶':'⏸';
 }
 $('btnPause').onclick=togglePause;
+$('btnSnd').onclick=function(){ sndUnlock(); SNDON=!SNDON; storeSet('k1944-sound',SNDON?'1':'0'); $('btnSnd').textContent=SNDON?'🔊':'🔇'; sndFire('click'); }; // V21: Klang an/aus
+$('btnSnd').textContent=SNDON?'🔊':'🔇';
+window.addEventListener('pointerdown',sndUnlock,{passive:true}); // V21: iOS gibt den Klang erst nach einer Beruehrung frei
 $('btnSpeed').onclick=function(){
   if(!S) return;
   S.speed=(S.speed===1?2:1);
@@ -2421,6 +2518,7 @@ function updateHUD(){
 }
 function showEnd(){
   $('ovEnd').classList.remove('hide');
+  sndFire(S.over==='win'?'win':'lose'); // V21: Sieg- oder Niederlage-Klang
   const t={win:['SIEG','Dein Verband hat die Wehrmacht geschlagen und alle Orte genommen.'],
            lose:['NIEDERLAGE','Der Verband ist vernichtet. Die Wehrmacht hält das Feld.'],
            draw:['UNENTSCHIEDEN','Keine Seite hält das Feld.']}[S.over]||['ENDE',''];
@@ -2754,6 +2852,7 @@ function carBattle(att,def,fromQueue){
   $('scrCareer').classList.add('hide'); $('scrHome').classList.add('hide');
   newBattle(curFac,curDiff);
   S.biome=THEATER.biome||'gruen';
+  if(CAR&&CAR.nextWeather){ S.weather=CAR.nextWeather; CAR.nextWeather=null; } // V21: Feldzug-Ereignis bestimmt das Wetter
   buildTerrain();
   carScale(S, playerAtt?att.str:def.str, playerAtt?def.str:att.str);
   // Erfahrung der Division: gewonnene Gefechte geben den Truppen Start-Stufen
@@ -2934,7 +3033,7 @@ function carEnemyPhase(){
       ed.x=st.x; ed.y=st.y; CAR.own[st.x+','+st.y]='e';
     }
   }
-  if(CAR.anims.length){ carCInfo('Wehrmacht marschiert: '+CAR.anims.map(function(a){ return a.name; }).join(', ')+'.'); }
+  if(CAR.anims.length){ sndFire('move'); carCInfo('Wehrmacht marschiert: '+CAR.anims.map(function(a){ return a.name; }).join(', ')+'.'); }
   carSave();
   CAR.pending=(CAR.queue.length)?carNext:carPhaseDone; // V20: erst zusehen, dann Kaempfe und Rundenabschluss
   if(!CAR.anims.length){ CAR.pending(); } else { drawCareer(); }
@@ -2946,6 +3045,31 @@ function carNext(){
     carBattle(b.att,b.def,true); return;
   }
   carPhaseDone();
+}
+// ==== V21: Feldzug-Ereignisse (deterministisch je Schauplatz und Runde) ====
+const CAREVENTS=[
+  {key:'regen',      name:'Regenfront',     txt:'Das naechste Gefecht findet im Regen statt. Alle sehen ein Feld weniger.'}
+ ,{key:'nacht',      name:'Stoerangriff',   txt:'Das naechste Gefecht findet bei Nacht statt. Alle sehen ein Feld weniger.'}
+ ,{key:'nachschub',  name:'Nachschub',      txt:'Alle eigenen Divisionen bekommen 5 Staerke.'}
+ ,{key:'sanitaeter', name:'Sanitaets-Team', txt:'Alle eigenen Divisionen bekommen 8 Staerke.'}
+ ,{key:'partisanen', name:'Partisanen',    txt:'Eine Wehrmacht-Division verliert 10 Staerke.'}
+];
+function carEventRoll(){
+  const h1=(((THEATER.key.length*131+CAR.round*977)^0x5f2c)>>>0);
+  if(mulberry32(h1)()>=0.35) return null; // rund 1 von 3 Runden bringt ein Ereignis
+  const h2=(((THEATER.key.length*173+CAR.round*1013)^0x2e9d)>>>0);
+  return CAREVENTS[Math.floor(mulberry32(h2)()*CAREVENTS.length)%CAREVENTS.length];
+}
+function carEventApply(ev){
+  if(ev.key==='regen'||ev.key==='nacht'){ CAR.nextWeather=ev.key; }
+  else if(ev.key==='nachschub'||ev.key==='sanitaeter'){
+    const amt=(ev.key==='nachschub')?5:8;
+    CAR.divs.forEach(function(d){ if(d.side==='p') d.str=Math.min(100,d.str+amt); });
+  } else if(ev.key==='partisanen'){
+    const es=CAR.divs.filter(function(d){ return d.side==='e'; });
+    if(es.length){ const s=es[CAR.round%es.length]; s.str=Math.max(25,s.str-10); }
+  }
+  carCInfo('EREIGNIS · '+ev.name+': '+ev.txt);
 }
 function carPhaseDone(){
   CAR.round++;
@@ -2974,8 +3098,11 @@ function carPhaseDone(){
       carCInfo('Wehrmacht-Verstärkung in '+s.name+'.');
     }
   }
+  const ev21=carEventRoll(); // V21: Feldzug-Ereignis der neuen Runde
+  if(ev21) carEventApply(ev21);
   carSave();
-  if(CAR.hard&&CAR.round>HARDR){ CAR.timedout=true; carSave(); carFinal('lose'); return; } // V18h: Zeitlimit der schweren Variante
+  if(CAR.hard&&CAR.round>HARDR){
+ CAR.timedout=true; carSave(); carFinal('lose'); return; } // V18h: Zeitlimit der schweren Variante
   if(carFinalCheck()) return;
   $('scrCareer').classList.remove('hide');
   drawCareer();

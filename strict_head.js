@@ -102,7 +102,7 @@ function mkEl(tag,id){
 // ---- TAGS-Registry aus allen id="..." der CANVAS.md ----
 const TAGS={};
 ['wrap','cv','top','armyChip','sqP','cntP','sqE','cntE','twnP','twnE','mun','fuel','eProd','eProdTxt','tTime',
- 'btnPause','btnSpeed','btnHome','btnHelp','btnTopFold','btnTopOpen','log','bottom','btnBar','sel','selName',
+ 'btnPause','btnSpeed','btnSnd','btnHome','btnHelp','btnTopFold','btnTopOpen','log','bottom','btnBar','sel','selName',
  'selState','selHpL','selHpB','selHp','selMoL','selMoB','selMo','selTer','pioActs','forms','btnGrp','prodcol',
  'prodB','prodI','btnBui','zoomcol','zin','zout','miniwrap','mini','buildPop','buiHead','buiCap','buiClose',
  'buildBtns','prodHint','err','scrHome','armyRow','diffRow','heroInp','btnStart','btnCareer','scrMapGen',
