@@ -555,4 +555,20 @@ const css21f=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21f,'width:min(100%')===0,'CSS: riskante min()-Breitenregel entfernt (bewaehrte proportionale Grenzen)');
 ok(css21f.indexOf('max-height:max(200px, calc(100dvh - 300px))')>0,'CSS: Karten-Hohe reserviert nur noch 300 px');
 
+// ==== 18. V21g: Sound-Kulisse II ====
+section('V21g: Sound-Kulisse II');
+ok(typeof sndNoise==='function'&&typeof sndTone==='function'&&typeof sndMakeNoise==='function','V21g-Bausteine geladen (Rausch-Burst, Ton, Rausch-Puffer)');
+ok(SNG===null&&SNDBUF===null,'ohne Audio-Karte bleiben Sammel-Lautstaerke und Rausch-Puffer unbenutzt (Node)');
+sndUnlock(); // kein AudioContext in Node: darf nicht werfen
+ok(SNG===null&&AC===null,'sndUnlock ohne AudioContext laeuft still durch');
+const shot0=SNDC.shot; sndFire('shot');
+ok(SNDC.shot===shot0+1,'Zaehler zaehlt auch ohne Ton-Karte weiter');
+sndFire('boom'); sndFire('move'); sndFire('win');
+ok(SNDC.boom>=2&&SNDC.move>=1&&SNDC.win>=2,'alle Klang-Arten zaehlen weiter');
+const css21g=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21g,"AC.state==='suspended'||AC.state==='interrupted'")===1,'nach Rueckkehr aus einer anderen App wird der Klang neu freigegeben');
+ok(count(css21g,'SNG.gain.value=0.9')===1,'alle Klaenge laufen ueber die Sammel-Lautstaerke');
+ok(count(css21g,'sndNoise(t,0.7,0.75,600,70')===1,'Explosion: kraeftiger Rausch-Burst statt leiser Piepser');
+ok(count(css21g,'Ist der iPad stumm, bleibt auch das Spiel stumm')===1,'Hilfe nennt den Stumm-Modus als Grund fuer stilles Spiel');
+
 done();
