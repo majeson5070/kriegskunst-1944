@@ -1733,6 +1733,30 @@ function buildTerrain(){
     }
   }
   for(const t of S.towns) drawTownStatic(c,t);
+  // V21h: Tiefen-Pass: weiche Schattenkanten suedoestlich und Lichtkanten nordwestlich von Wald und Huegeln
+  {
+    const flat=function(x,y){ return x>=0&&y>=0&&x<MW&&y<MH&&S.map[y*MW+x]!==TC.FOREST&&S.map[y*MW+x]!==TC.HILL; };
+    c.fillStyle='rgba(20,24,12,0.22)';
+    for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+      const t=S.map[y*MW+x]; if(t!==TC.FOREST&&t!==TC.HILL) continue;
+      const wx=x*TILE, wy=y*TILE;
+      if(flat(x+1,y)) c.fillRect(wx+TILE-1,wy+2,4,TILE-4); // Schattenkante nach Suedost
+      if(flat(x,y+1)) c.fillRect(wx+2,wy+TILE-1,TILE-4,4);
+      if(flat(x+1,y+1)) c.fillRect(wx+TILE-1,wy+TILE-1,4,4);
+    }
+    c.fillStyle='rgba(255,246,214,0.13)';
+    for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+      const t=S.map[y*MW+x]; if(t!==TC.FOREST&&t!==TC.HILL) continue;
+      const wx=x*TILE, wy=y*TILE;
+      if(flat(x-1,y)) c.fillRect(wx,wy+2,2,TILE-4); // Lichtkante nach Nordwest
+      if(flat(x,y-1)) c.fillRect(wx+2,wy,TILE-4,2);
+    }
+    const lg=c.createLinearGradient(0,0,WW,WH); // V21h: globales Licht, Sonne steht links oben
+    lg.addColorStop(0,'rgba(255,240,200,0.10)');
+    lg.addColorStop(0.5,'rgba(255,240,200,0)');
+    lg.addColorStop(1,'rgba(20,26,40,0.10)');
+    c.fillStyle=lg; c.fillRect(0,0,WW,WH);
+  }
   // V21: Wetter-Stimmung aus S.weather: klar, Daemmerung, bedeckt, Herbst, Regen, Nacht
   {
     const w=S.weather||'klar';
@@ -1838,7 +1862,7 @@ function drawSquad(c,sq){
   }
   if(sq.k.veh){
     c.save(); c.rotate(sq.face);
-    c.fillStyle='rgba(15,18,10,0.32)'; c.beginPath(); c.ellipse(2,7,15,6,0,0,7); c.fill();
+    c.fillStyle='rgba(15,18,10,0.32)'; c.beginPath(); c.ellipse(3,8,15,6,0,0,7); c.fill(); // V21h: Fahrzeug-Schatten nach Suedost versetzt
     c.fillStyle='#2e2b24'; c.fillRect(-13,-9,26,4); c.fillRect(-13,5,26,4);
     c.strokeStyle='rgba(255,255,255,0.12)'; c.lineWidth=1;
     for(let i=-12;i<14;i+=5){ c.beginPath(); c.moveTo(i,-9); c.lineTo(i,-5); c.stroke(); c.beginPath(); c.moveTo(i,5); c.lineTo(i,9); c.stroke(); }
@@ -1862,7 +1886,7 @@ function drawSquad(c,sq){
     c.translate(shake,0);
     for(const sp of space){
       const fx=sp[0], fy=sp[1];
-      c.fillStyle='rgba(15,18,10,0.30)'; c.beginPath(); c.ellipse(fx+2,fy+3,6.4,3,0,0,7); c.fill();
+      c.fillStyle='rgba(15,18,10,0.30)'; c.beginPath(); c.ellipse(fx+3,fy+4,6.4,3,0,0,7); c.fill(); // V21h: Schatten weiter nach Suedost, Licht kommt von Nordwest
       const bd=c.createLinearGradient(fx-4,fy-6,fx+4,fy+5);
       bd.addColorStop(0,pal.cloth2); bd.addColorStop(1,pal.cloth);
       c.fillStyle=bd; c.beginPath(); c.arc(fx,fy,4.6,0,7); c.fill();
@@ -2248,6 +2272,10 @@ function drawHouse(c,h){
   c.fillRect(-17,-6,34,11);
   c.fillStyle=h.side==='p'?'#948a79':'#857a6d';
   c.beginPath(); c.moveTo(-15,-6); c.lineTo(0,-13); c.lineTo(15,-6); c.closePath(); c.fill();
+  c.strokeStyle='rgba(255,246,214,0.28)'; c.lineWidth=1.4; // V21h: Lichtkante am Dach nach Nordwest
+  c.beginPath(); c.moveTo(0,-13); c.lineTo(-15,-6); c.stroke();
+  c.strokeStyle='rgba(20,24,14,0.30)'; c.lineWidth=1.4; // V21h: Schattenkante am Dach nach Suedost
+  c.beginPath(); c.moveTo(0,-13); c.lineTo(15,-6); c.stroke();
   c.strokeStyle='rgba(28,24,18,0.5)'; c.lineWidth=0.8;
   for(let i=1;i<4;i++){ c.beginPath(); c.moveTo(-15+i*7.5,-6.4); c.lineTo(-15+i*7.5,-0.4); c.stroke(); }
   // Kistenstapel vor dem Tor
@@ -2273,6 +2301,10 @@ function drawKaserne(c,k){
   c.fillRect(-20,-8,40,14);
   c.fillStyle=k.side==='p'?'#8b8070':'#7c7266';
   c.beginPath(); c.moveTo(-21,-8); c.lineTo(0,-15); c.lineTo(21,-8); c.closePath(); c.fill();
+  c.strokeStyle='rgba(255,246,214,0.28)'; c.lineWidth=1.6; // V21h: Lichtkante am Dach nach Nordwest
+  c.beginPath(); c.moveTo(0,-15); c.lineTo(-21,-8); c.stroke();
+  c.strokeStyle='rgba(20,24,14,0.30)'; c.lineWidth=1.6; // V21h: Schattenkante am Dach nach Suedost
+  c.beginPath(); c.moveTo(0,-15); c.lineTo(21,-8); c.stroke();
   c.strokeStyle='rgba(28,24,18,0.45)'; c.lineWidth=0.8;
   for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(i*8,-8.5); c.lineTo(i*8,-1.5); c.stroke(); }
   // Fensterreihen
