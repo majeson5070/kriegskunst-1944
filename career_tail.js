@@ -571,4 +571,27 @@ ok(count(css21g,'SNG.gain.value=0.9')===1,'alle Klaenge laufen ueber die Sammel-
 ok(count(css21g,'sndNoise(t,0.7,0.75,600,70')===1,'Explosion: kraeftiger Rausch-Burst statt leiser Piepser');
 ok(count(css21g,'Ist der iPad stumm, bleibt auch das Spiel stumm')===1,'Hilfe nennt den Stumm-Modus als Grund fuer stilles Spiel');
 
+// ==== 19. V21h: Tiefen-Look ====
+section('V21h: Tiefen-Look');
+const css21h=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21h,'rgba(20,24,12,0.22)')===1,'Tiefen-Pass: Schattenkanten suedoestlich von Wald und Huegeln');
+ok(count(css21h,'rgba(255,246,214,0.13)')===1,'Tiefen-Pass: Lichtkanten nordwestlich, Sonne steht links oben');
+ok(count(css21h,'rgba(255,240,200,0.10)')===1,'globales Licht: warmer Schein links oben, kuehler Schein rechts unten');
+ok(count(css21h,'V21h')===8,'acht V21h-Markierungen im Spiel-Code');
+ok(count(css21h,'fx+3,fy+4')===1,'Fuss-Schatten der Soldaten nach Suedost versetzt');
+ok(count(css21h,'ellipse(3,8,15,6')===1,'Fahrzeug-Schatten nach Suedost versetzt');
+ok(count(css21h,'Lichtkante am Dach nach Nordwest')===2,'Haus und Kaserne: helle Lichtkante am Dach links oben');
+ok(count(css21h,'Schattenkante am Dach nach Suedost')===2,'Haus und Kaserne: dunkle Schattenkante am Dach rechts');
+sizeEl(TAGS.cv,1194,810);
+for(const ty of ['fluss','berg','kueste']){
+  try{
+    curMap={ type:ty, seed:71 }; newBattle('british','veteran');
+    TAGS.scrHome.classList.add('hide'); started=true;
+    TAGS.ovEnd.classList.add('hide'); TAGS.ovHelp.classList.add('hide'); gameLoopOverShown=null;
+    loopG(2000,3200);
+    render();
+    ok(!!S&&!!terrC,'Tiefen-Karte '+mapNameF(ty)+' baut und zeichnet ohne Crash');
+  }catch(e2){ ok(false,'Tiefen-Karte '+ty+': '+(e2&&e2.message)); }
+}
+
 done();
