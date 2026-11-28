@@ -568,7 +568,7 @@ ok(SNDC.boom>=2&&SNDC.move>=1&&SNDC.win>=2,'alle Klang-Arten zaehlen weiter');
 const css21g=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21g,"AC.state==='suspended'||AC.state==='interrupted'")===1,'nach Rueckkehr aus einer anderen App wird der Klang neu freigegeben');
 ok(count(css21g,'SNG.gain.value=0.9')===1,'alle Klaenge laufen ueber die Sammel-Lautstaerke');
-ok(count(css21g,'sndNoise(t,0.7,0.75,600,70')===1,'Explosion: kraeftiger Rausch-Burst statt leiser Piepser');
+ok(count(css21g,'sndNoise(t,1.4,0.6*v,360,38')===1,'Explosion: lange Druckwelle aus braunem Rauschen (V21i verfeinert)');
 ok(count(css21g,'Ist der iPad stumm, bleibt auch das Spiel stumm')===1,'Hilfe nennt den Stumm-Modus als Grund fuer stilles Spiel');
 
 // ==== 19. V21h: Tiefen-Look ====
@@ -593,5 +593,20 @@ for(const ty of ['fluss','berg','kueste']){
     ok(!!S&&!!terrC,'Tiefen-Karte '+mapNameF(ty)+' baut und zeichnet ohne Crash');
   }catch(e2){ ok(false,'Tiefen-Karte '+ty+': '+(e2&&e2.message)); }
 }
+
+// ==== 20. V21i: Sanftere, detailgetreuere Klaenge ====
+section('V21i: Sanftere Klaenge');
+const css21i=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21i,'SNDBR')===4,'braunes Rauschen als eigener Rohstoff (Roll-Laute und Druckwellen)');
+ok(count(css21i,'sndMakeNoise(true)')===1,'der braune Puffer wird genau einmal gebaut');
+ok(count(css21i,'DynamicsCompressor')===1,'Sanfter (Kompressor) faengt laute Kurz-Klaenge ab, nichts uebersteuert');
+ok(count(css21i,'linearRampToValueAtTime')===2,'Rausch und Toene steigen weich an, kein hartes Knacksen mehr');
+ok(count(css21i,'Math.random()*0.7')===1,'jeder Rausch-Burst beginnt an einer anderen Stelle');
+ok(count(css21i,'0.85+Math.random()*0.3')===1,'jeder Schuss ein wenig lauter oder leiser, wie in echt');
+ok(count(css21i,'Nachhall-Echo')===1,'Explosion hat ein Echo wie im Freien');
+ok(count(css21i,'SNG.gain.value=0.9')===1,'Sammel-Lautstaerke bleibt bei 0.9');
+ok(SNDBR===null&&SNCMP===null,'ohne Ton-Karte bleiben Braun-Rauschen und Sanfter unbenutzt (Node)');
+const boom1v=SNDC.boom; sndFire('boom'); sndFire('shot'); sndFire('mg');
+ok(SNDC.boom===boom1v+1&&SNDC.shot+SNDC.mg>0,'Zaehler laufen auch mit den neuen Rezepten weiter (Node)');
 
 done();
