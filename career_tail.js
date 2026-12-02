@@ -632,4 +632,86 @@ for(const bb of ['gruen','wueste','winter','stadt']){
 try{ S.biome='gruen'; buildTerrain(); render(); ok(true,'render mit der neuen Landschaft ohne Crash'); }
 catch(e2){ ok(false,'render: '+(e2&&e2.message)); }
 
+// ==== 22. V21k: 3D-Landschaft (KG3D, WebGL) ====
+section('V21k: 3D-Landschaft');
+const css21k=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21k,'KG3D')===21,'21 KG3D-Verdrahtungen im Spiel-Code');
+ok(count(css21k,'V21k')===16,'sechzehn V21k-Markierungen');
+ok(count(css21k,'Probe-First-Mount')===2&&count(css21k,'Kontext-Typ klebt')===1,'Probe-First-Mount: Shader werden auf einer Wegwerf-Canvas geprueft');
+ok(count(css21k,'precision mediump float')===2,'GLSL ES: Pflicht-Genauigkeit in beiden Fragment-Shadern');
+ok(count(css21k,'Strahl schneidet das Gelände')===1,'Antippen per Strahl durch den Pixel aufs Gelaende');
+ok(count(css21k,'unerforschte Waelder bleiben unsichtbar')===1,'unerforschte Waelder tauchen nicht durch den Nebel');
+ok(count(css21k,'k1944-view3d')===2,'3D-Ansicht wird gespeichert (An und Aus)');
+ok(KG3D._st.ok===false,'ohne echtes WebGL bleibt die Engine aus (Node-Mock liefert nur 2D)');
+ok(typeof KG3D.pick==='function'&&typeof KG3D.project==='function'&&typeof KG3D.hAt==='function','Kamera-Mathematik ist ohne WebGL testbar');
+sizeEl(TAGS.cv,1194,810);
+curMap={ type:'fluss', seed:71 }; newBattle('british','veteran');
+ok(KG3D.hAt(16,16)>=-7&&KG3D.hAt(16,16)<=15,'Gelaende-Hoehe am Startfeld liegt im Rahmen');
+const pc21=KG3D.camCalc(1194,810);
+ok(pc21.eye[1]>0&&pc21.m.length===16&&!Array.prototype.some.call(pc21.m,function(v){ return v!==v; }),'Kamera-Matrix vollstaendig und ohne NaN');
+const pr21=KG3D.project(WW/2,WH/2);
+ok(Math.abs(pr21.x-1194/2)<90&&Math.abs(pr21.y-810/2)<90,'Kartenmitte projiziert in die Bildschirmmitte ('+Math.round(pr21.x)+'/'+Math.round(pr21.y)+')');
+const pk21=KG3D.pick(1194/2,810/2);
+ok(Math.abs(pk21.x-WW/2)<120&&Math.abs(pk21.y-WH/2)<120,'Strahl durch die Bildschirmmitte trifft die Kartenmitte');
+KG3D.toggle();
+ok(KG3D._st.on===true&&KG3D.active()===false,'ohne WebGL faellt die Ansicht still auf 2D zurueck');
+render();
+ok(true,'render laeuft auch mit angeschaltetem, aber nicht verfuegbarem 3D');
+KG3D.toggle();
+ok(KG3D._st.on===false,'Knopf schaltet 3D wieder aus');
+function mkGL(){
+  const g={};
+  g._n={buf:0,data:0,draw:0,tex:0,nan:0,floats:0,verts:0};
+  ['ARRAY_BUFFER','STATIC_DRAW','DYNAMIC_DRAW','TRIANGLES','DEPTH_TEST','CULL_FACE','BLEND','SRC_ALPHA','ONE_MINUS_SRC_ALPHA','COLOR_BUFFER_BIT','DEPTH_BUFFER_BIT','TEXTURE_2D','RGBA','UNSIGNED_BYTE','TEXTURE_WRAP_S','TEXTURE_WRAP_T','CLAMP_TO_EDGE','TEXTURE_MIN_FILTER','TEXTURE_MAG_FILTER','LINEAR','VERTEX_SHADER','FRAGMENT_SHADER','COMPILE_STATUS','LINK_STATUS','TEXTURE0','UNPACK_FLIP_Y_WEBGL','FLOAT'].forEach(function(k){ g[k]=k; });
+  g.createBuffer=function(){ g._n.buf++; return {b:1}; };
+  g.bindBuffer=function(){};
+  g.bufferData=function(t,d){ if(d&&d.length){ g._n.data++; g._n.floats+=d.length; } };
+  g.createShader=function(){ return {}; };
+  g.shaderSource=function(){}; g.compileShader=function(){};
+  g.getShaderParameter=function(){ return true; };
+  g.createProgram=function(){ return {}; };
+  g.attachShader=function(){}; g.linkProgram=function(){};
+  g.getProgramParameter=function(){ return true; };
+  g.useProgram=function(){};
+  g.getUniformLocation=function(){ return {u:1}; };
+  g.getAttribLocation=function(){ return 1; };
+  g.enableVertexAttribArray=function(){}; g.vertexAttribPointer=function(){};
+  g.uniformMatrix4fv=function(l,tr,v){ for(let i=0;i<v.length;i++){ if(v[i]!==v[i]) g._n.nan++; } };
+  g.uniform1i=function(){};
+  g.createTexture=function(){ return {t:1}; };
+  g.bindTexture=function(){}; g.texParameteri=function(){};
+  g.texImage2D=function(){ g._n.tex++; };
+  g.pixelStorei=function(){}; g.activeTexture=function(){};
+  g.viewport=function(){}; g.clearColor=function(){}; g.clear=function(){};
+  g.enable=function(){}; g.disable=function(){}; g.blendFunc=function(){};
+  g.depthMask=function(){};
+  g.drawArrays=function(m,f,cnt){ g._n.draw++; g._n.verts+=cnt; };
+  return g;
+}
+const GLM=mkGL();
+const oCE21=document.createElement;
+document.createElement=function(tag){
+  const el=oCE21(tag);
+  el.getContext=function(t){ return /webgl/i.test(String(t))?GLM:mkCtx(el); };
+  return el;
+};
+KG3D._st.tried=false; KG3D._st.ok=false; KG3D._st.gl=null; KG3D._st.cvG=null; KG3D._st.buf={};
+KG3D._st.on=true; KG3D._st.terKey='x';
+KG3D.init();
+ok(KG3D._st.ok===true,'GL-Mock: Engine mountet durch (Probe, Shader, Puffer)');
+ok(KG3D.active()===true,'3D-Ansicht ist mit WebGL aktiv');
+KG3D.battleSync();
+KG3D.frame();
+ok(GLM._n.buf>=6,'alle Puffer angelegt (Gelaende, Schatten, Baeume, Gebaeude, Figuren, Ringe)');
+ok(GLM._n.floats>100000,'Gelaende-Mesh voll geladen ('+GLM._n.floats+' Floats)');
+ok(GLM._n.draw>=3&&GLM._n.verts>20000,'Gelaende, Baeume und Gebaeude gezeichnet ('+GLM._n.draw+' Aufrufe)');
+ok(GLM._n.nan===0,'keine NaN in der Kamera-Matrix');
+ok(GLM._n.tex>=2,'Landschafts- und Figuren-Texturen hochgeladen');
+const w3=screenToWorld(597,405);
+ok(w3.x>=0&&w3.x<=WW&&w3.y>=0&&w3.y<=WH,'Antippen liefert eine Welt-Position auf der Karte');
+render();
+ok(true,'render mit aktiver 3D-Engine ohne Crash');
+KG3D._st.on=false;
+document.createElement=oCE21;
+
 done();
