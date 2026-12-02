@@ -714,4 +714,23 @@ ok(true,'render mit aktiver 3D-Engine ohne Crash');
 KG3D._st.on=false;
 document.createElement=oCE21;
 
+// ==== 23. V21l: Näher heranzoomen ====
+section('V21l: Näher heranzoomen');
+const css21l=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21l,'V21l')===2,'zwei V21l-Markierungen (Gefechts-Karte und 3D-Kamera)');
+ok(count(css21l,'MAXIZ=4')===1&&count(css21l,'Math.min(8,st.zf*f)')===1,'neue Zoom-Grenzen im Code (400 % in 2D, Faktor 8 in 3D)');
+KG3D._st.on=false; KG3D._st.zf=1;
+for(let i=0;i<40;i++) KG3D.zoomBy(1.35);
+ok(KG3D._st.zf===8,'3D: Zoom stoppt beim neuen Maximum Faktor 8');
+const dist21l=KG3D.camCalc(1194,810).dist;
+ok(dist21l<200,'Kamera rückt auf '+Math.round(dist21l)+' Einheiten heran (vorher 425)');
+for(let i=0;i<40;i++) KG3D.zoomBy(1/1.35);
+ok(KG3D._st.zf===0.55,'3D: Zoom-Rückgang stoppt beim Minimum 0.55');
+KG3D._st.zf=1;
+zoom=1;
+for(let i=0;i<40;i++) applyZoom(1.35);
+ok(zoom===4,'2D: Gefechts-Karte zoomt bis 400 % und stoppt dort');
+applyZoom(1/1.35);
+ok(zoom<4&&zoom>0.24,'2D: Zoom-Rückgang wirkt weiter');
+
 done();
