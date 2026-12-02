@@ -1537,7 +1537,7 @@ const WORLDDIRS=[ {key:'west', name:'West nach Ost (Standard)' },
                  {key:'nord', name:'Norden nach Süden (du oben)'} ];
 let curDir='west';
 const pointers={}; let pinchPrev=null, downInfo=null;
-const MINIZ=0.28, MAXIZ=2.4; // V16: Gefechtskarte bis 240 % ranzoomen
+const MINIZ=0.28, MAXIZ=4; // V21l: Gefechtskarte bis 400 % heranzoomen (vorher 240 %)
 
 const PAL={
   p:{cloth:'#55603f', cloth2:'#74805a', helm:'#8a8f6a', weapon:'#d8d2be', skin:'#e0c9a8'},
@@ -4710,7 +4710,7 @@ const KG3D=(function(){
     st.cx=Math.max(0,Math.min(WW,st.cx+dpx*wpp));
     st.cy=Math.max(0,Math.min(WH,st.cy+dpy*wpp));
   }
-  function zoomBy(f){ st.zf=Math.max(0.55,Math.min(3.2,st.zf*f)); }
+  function zoomBy(f){ st.zf=Math.max(0.55,Math.min(8,st.zf*f)); } // V21l: Kamera bis Faktor 8 ganz nah an die Truppen (vorher 3.2)
   function centerAt(x,y){ st.cx=Math.max(0,Math.min(WW,x)); st.cy=Math.max(0,Math.min(WH,y)); }
   function resetCam(){ st.cx=WW/2; st.cy=WH*0.55; st.zf=1; st.cc=null; }
   // ---- Shader (GLSL ES 1.00, keine Built-Ins) ----
