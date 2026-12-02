@@ -1922,8 +1922,8 @@ function drawTownStatic(c,t){
     c.fillStyle='#7a603f'; c.fillRect(fx-4,fy+1,8,2);
   }
 }
-function worldToScreen(x,y){ return {x:(x-cam.x)*zoom, y:(y-cam.y)*zoom}; }
-function screenToWorld(px,py){ return {x:cam.x+px/zoom, y:cam.y+py/zoom}; }
+function worldToScreen(x,y){ if(KG3D.active()) return KG3D.project(x,y); return {x:(x-cam.x)*zoom, y:(y-cam.y)*zoom}; } // V21k: in 3D-Ansicht projiziert die Kamera
+function screenToWorld(px,py){ if(KG3D.active()) return KG3D.pick(px,py); return {x:cam.x+px/zoom, y:cam.y+py/zoom}; } // V21k: Antippen durch den Strahl aufs Gelände
 
 function drawSquad(c,sq){
   const sc0=worldToScreen(sq.x,sq.y);
@@ -2084,16 +2084,20 @@ function drawTownOverlay(c,t){
 }
 function renderCore(){
   const vw=vwpx(), vh=vhpx();
+  const k3=KG3D.active(); // V21k: 3D-Landschaft laeuft unten im GL-Canvas, Overlays bleiben 2D
+  if(k3) KG3D.frame();
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.fillStyle='#12150f'; ctx.fillRect(0,0,vw,vh);
+  if(k3){ ctx.clearRect(0,0,vw,vh); } else { ctx.fillStyle='#12150f'; ctx.fillRect(0,0,vw,vh); }
   if(!S||!terrC){ requestAnimationFrame(render); return; }
   const cl=clampCamF(cam.x,cam.y,zoom,vw,vh); cam.x=cl.x; cam.y=cl.y;
   // FIX: Terrain-Bitmap ist 1:1 in Welt-Pixeln; der Ausschnitt zeigt genau den
   // Kamera-Bereich. Frueher stand hier cam.x*zoom, wodurch Figur und Karte
   // beim Scrollen auseinanderliefen.
+  if(!k3){
   const ts=(terrC.width/WW)||1;
   const trs=terrainRectF(cam.x,cam.y,zoom,vw,vh,ts);
   ctx.drawImage(terrC,trs.sx,trs.sy,trs.sw,trs.sh, 0,0,vw,vh);
+  }
   for(const id of SEL){
     const sq=byId(S,id);
     if(!sq||!sq.path) continue;
@@ -2118,6 +2122,7 @@ function renderCore(){
     if(q.gone||q.dead) return (q.side==='p'&&q.fdT<=8);
     return (q.side==='p')||squadVisibleF(S,q); // Feinde nur im Sichtfeld
   }).sort(function(a,b){ return a.y-b.y; });
+  if(!k3){ // V21k: Gebaeude, Truppen und Orte zeichnet in 3D die Engine, in 2D der klassische Weg
   for(const b of S.bunkers){
     if(b.side==='e'&&!(tileFog(S,Math.floor(b.x/TILE),Math.floor(b.y/TILE))&2)) continue;
     drawBunker(ctx,b);
@@ -2142,6 +2147,7 @@ function renderCore(){
   for(const t of S.towns){
     if(!(tileFog(S,t.x,t.y)&1)) continue; // unerforschte Orte bleiben verborgen
     drawTownOverlay(ctx,t);
+  }
   }
   for(const ar of S.arrows){
     const p=ar.t/ar.dur;
@@ -2207,7 +2213,7 @@ function renderCore(){
     ctx.fillText('🔨',-8,-8-2*TILE*zoom);
     ctx.restore();
   }
-  drawFog(ctx,vw,vh);
+  if(!k3) drawFog(ctx,vw,vh); // V21k: in 3D steckt der Nebel in den Gelände-Ecken
   if(S.weather==='regen') drawRain(vw,vh); // V21: Regen-Striche ueber dem Feld
   if(S.weather==='nacht'){ ctx.fillStyle='rgba(12,18,42,0.16)'; ctx.fillRect(0,0,vw,vh); } // V21: Nacht-Schleier ueber den Truppen
   // Abendlicht
@@ -2520,6 +2526,7 @@ function issueMove(wx,wy){
   if(!res.ok) pushMsg(S,'Diese Truppe gehorcht nicht: Sie ist aufgerieben oder flieht.');
 }
 function applyZoom(factor,px,py){
+  if(KG3D.active()){ KG3D.zoomBy(factor); return; } // V21k: Zoom greift in 3D auf die Kamera-Distanz
   const vw=vwpx(), vh=vhpx();
   const minZ=Math.max(0.24,(vw/WW)*0.92,(vh/WH)*0.92);
   const nz=zoomAtF(cam.x,cam.y,zoom,factor,(px===undefined?vw/2:px),(py===undefined?vh/2:py),minZ,MAXIZ);
@@ -2557,7 +2564,8 @@ cv.addEventListener('pointermove',function(e){
   }
   if(!downInfo.moved) return;
   if((downInfo.type==='touch'&&!GROUP)||downInfo.btn===1){
-    cam.x-=(p.x-downInfo.lx)/zoom; cam.y-=(p.y-downInfo.ly)/zoom;
+    if(KG3D.active()){ KG3D.panBy(downInfo.lx-p.x,downInfo.ly-p.y); } // V21k: Finger schiebt die 3D-Kamera
+    else { cam.x-=(p.x-downInfo.lx)/zoom; cam.y-=(p.y-downInfo.ly)/zoom; }
     downInfo.lx=p.x; downInfo.ly=p.y;
   } else if(downInfo.btn===0||(downInfo.type==='touch'&&GROUP)){
     downInfo.box={x:Math.min(downInfo.x,p.x),y:Math.min(downInfo.y,p.y),w:Math.abs(dxx),h:Math.abs(dyy)};
@@ -2572,7 +2580,8 @@ function doPinch(prev){
   if(prev&&prev.dist>8&&dist>8){
     const factor=dist/prev.dist;
     applyZoom(factor, mx, my);
-    cam.x-=(mx-prev.mx)/zoom; cam.y-=(my-prev.my)/zoom;
+    if(KG3D.active()){ KG3D.panBy(prev.mx-mx,prev.my-my); } // V21k: Zwei-Finger-Schwenken in 3D
+    else { cam.x-=(mx-prev.mx)/zoom; cam.y-=(my-prev.my)/zoom; }
   }
   return {mx:mx,my:my,dist:dist};
 }
@@ -2586,8 +2595,8 @@ cv.addEventListener('pointerup',function(e){
   if(downInfo.box&&downInfo.box.w>8){
     const ids=[];
     for(const sq of fighting(S,'p')){
-      const sx=(sq.x-cam.x)*zoom, sy=(sq.y-cam.y)*zoom;
-      if(sx>=downInfo.box.x&&sx<=downInfo.box.x+downInfo.box.w&&sy>=downInfo.box.y&&sy<=downInfo.box.y+downInfo.box.h) ids.push(sq.id);
+      const s2=worldToScreen(sq.x,sq.y); // V21k: Bildschirm-Position der Truppe, in 2D und 3D gleich
+      if(s2.x>=downInfo.box.x&&s2.x<=downInfo.box.x+downInfo.box.w&&s2.y>=downInfo.box.y&&s2.y<=downInfo.box.y+downInfo.box.h) ids.push(sq.id);
     }
     if(GROUP){ for(const id of ids){ if(SEL.indexOf(id)<0) SEL.push(id); } }
     else SEL=ids.length?ids:[];
@@ -2662,6 +2671,7 @@ let keys={};
 let miniDown=false;function miniNav(e){
   const r=mini.getBoundingClientRect();
   const mx=clamp((e.clientX-r.left)/r.width,0,1), my2=clamp((e.clientY-r.top)/r.height,0,1);
+  if(KG3D.active()){ KG3D.centerAt(mx*WW,my2*WH); return; } // V21k: Mini-Karte steuert die 3D-Kamera
   cam.x=mx*WW-vwpx()/zoom/2; cam.y=my2*WH-vhpx()/zoom/2;
 }
 mini.addEventListener('pointerdown',function(e){ miniDown=true; miniNav(e); });
@@ -2992,6 +3002,7 @@ function refreshBuild(){
 }
 function updateHUD(){
   if(!S||!started) return;
+  KG3D.syncBtn(); // V21k: Status-Chip der 3D-Ansicht aktuell halten
   $('cntP').textContent=counts(S).p;
   $('cntE').textContent=counts(S).e;
   const tc=townCounts(S);
@@ -4576,6 +4587,7 @@ function newBattle(facKey,diffKey,dirKey){
   $('armyChip').innerHTML=FACTIONS[S.fac].flag+' '+FACTIONS[S.fac].land;
   $('btnPause').textContent='⏸'; $('btnSpeed').textContent='1×';
   started=true;
+  KG3D.battleSync(); // V21k: 3D-Landschaft fuer die neue Schlacht aufbauen (falls 3D an ist)
   pushMsg(S,'Karte: '+mapNameF(S.mapType)+'. Viel Erfolg, '+S.hero+'!');
   pushMsg(S,'Sterne: 1 für den Sieg, 2 bei höchstens 25 % Verlusten, 3 ohne Fahrzeug-Verlust und unter 10 Minuten.'); // V18f
   pushMsg(S,'Bonus-Ziele: '+S.bonus.map(function(g){ return g.label+': '+g.txt; }).join(' · ')); // V18f
@@ -4610,6 +4622,503 @@ function gameLoopCore(t){
   updateHUD();
 }
 let gameLoopOverShown=null;
+
+// ============ V21k: KG3D, echte 3D-Landschaft (WebGL1, ohne Bibliothek, offline) ============
+// Fallback-Leiter: WebGL -> (Chip nennt den Grund) -> 2D wie bisher.
+// Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
+const KG3D=(function(){
+  const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')==='1'), gl:null, cvG:null,
+    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.94, fov:0.82,
+    progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
+    buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, cc:null, unitTex:{} };
+  function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
+  function th(t){ return t===TC.WATER?-7:(t===TC.BRIDGE?-1.5:(t===TC.FOREST?3:(t===TC.HILL?15:0))); }
+  function hAt(wx,wy){
+    const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
+    if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
+    return th(S.map[ty*MW+tx]);
+  }
+  function cornerH(gx,gy){
+    let s=0,n=0;
+    for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
+      const x=gx+dx,y=gy+dy;
+      if(x>=0&&y>=0&&x<MW&&y<MH){ s+=th(S.map[y*MW+x]); n++; }
+    }
+    return n? s/n : 0;
+  }
+  function fogF(tx,ty){
+    if(tx<0||ty<0||tx>=MW||ty>=MH) return 1;
+    const f=S.fog[ty*MW+tx];
+    if(f&2) return 1;
+    if(f&1) return 0.72;
+    return 0.42; // unerforscht bleibt dunkel, ragt aber als Landschaft durch
+  }
+  function hx(h){ return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]; }
+  // ---- Mathe (rein, ohne GL testbar) ----
+  function m4persp(fov,asp,n,fa){
+    const f=1/Math.tan(fov/2), m=new Float32Array(16);
+    m[0]=f/asp; m[5]=f; m[10]=(fa+n)/(n-fa); m[11]=-1; m[14]=2*fa*n/(n-fa);
+    return m;
+  }
+  function m4view(e,r,u,f){
+    return new Float32Array([ r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0,
+      -(r[0]*e[0]+r[1]*e[1]+r[2]*e[2]), -(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]), f[0]*e[0]+f[1]*e[1]+f[2]*e[2], 1 ]);
+  }
+  function m4mul(a,b){
+    const o=new Float32Array(16);
+    for(let c=0;c<4;c++) for(let r0=0;r0<4;r0++){
+      o[c*4+r0]=a[r0]*b[c*4]+a[4+r0]*b[c*4+1]+a[8+r0]*b[c*4+2]+a[12+r0]*b[c*4+3];
+    }
+    return o;
+  }
+  function camCalc(vw,vh){
+    const dist=Math.max(WH*0.85,WW*0.40)/st.zf;
+    const ce=Math.cos(st.el), se=Math.sin(st.el);
+    const eye=[st.cx,dist*se,st.cy+dist*ce];
+    const f=[0,-se,-ce], r=[1,0,0], u=[0,ce,-se];
+    const asp=Math.max(0.3,vw/Math.max(1,vh));
+    const P=m4persp(st.fov,asp,10,dist*3+2600);
+    return { eye:eye, r:r, u:u, f:f, tanF:Math.tan(st.fov/2), asp:asp, dist:dist, m:m4mul(P,m4view(eye,r,u,f)) };
+  }
+  function project(x,y){
+    const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
+    const gy=hAt(x,y)+1;
+    const vx=x-cc.eye[0], vy=gy-cc.eye[1], vz2=y-cc.eye[2];
+    const d=vx*cc.f[0]+vy*cc.f[1]+vz2*cc.f[2];
+    if(d<12) return {x:-9999,y:-9999};
+    const sx=(vx*cc.r[0]+vy*cc.r[1]+vz2*cc.r[2])/d;
+    const sy=(vx*cc.u[0]+vy*cc.u[1]+vz2*cc.u[2])/d;
+    return { x:(sx/(cc.tanF*cc.asp)*0.5+0.5)*vw, y:(0.5-sy/cc.tanF*0.5)*vh };
+  }
+  function pick(px,py){
+    const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
+    const nx=(px/Math.max(1,vw))*2-1, ny=1-(py/Math.max(1,vh))*2;
+    const dx=cc.r[0]*nx*cc.tanF*cc.asp+cc.u[0]*ny*cc.tanF+cc.f[0];
+    const dy=cc.r[1]*nx*cc.tanF*cc.asp+cc.u[1]*ny*cc.tanF+cc.f[1];
+    const dz=cc.r[2]*nx*cc.tanF*cc.asp+cc.u[2]*ny*cc.tanF+cc.f[2];
+    let hh=0, gx=st.cx, gy=st.cy;
+    for(let i=0;i<3;i++){ // V21k: Strahl schneidet das Gelände, Huegel-Hoehe nachziehen
+      const t2=(hh-cc.eye[1])/dy;
+      gx=cc.eye[0]+dx*t2; gy=cc.eye[2]+dz*t2;
+      hh=hAt(Math.max(0,Math.min(WW-1,gx)),Math.max(0,Math.min(WH-1,gy)));
+    }
+    return { x:Math.max(0,Math.min(WW-1,gx)), y:Math.max(0,Math.min(WH-1,gy)) };
+  }
+  function panBy(dpx,dpy){
+    const vh=vhpx(), cc=st.cc||camCalc(vwpx(),vh);
+    const wpp=2*cc.dist*cc.tanF/Math.max(1,vh);
+    st.cx=Math.max(0,Math.min(WW,st.cx+dpx*wpp));
+    st.cy=Math.max(0,Math.min(WH,st.cy+dpy*wpp));
+  }
+  function zoomBy(f){ st.zf=Math.max(0.55,Math.min(3.2,st.zf*f)); }
+  function centerAt(x,y){ st.cx=Math.max(0,Math.min(WW,x)); st.cy=Math.max(0,Math.min(WH,y)); }
+  function resetCam(){ st.cx=WW/2; st.cy=WH*0.55; st.zf=1; st.cc=null; }
+  // ---- Shader (GLSL ES 1.00, keine Built-Ins) ----
+  const VS_T='attribute vec3 aP; attribute vec2 aT; attribute float aS; uniform mat4 uM; varying vec2 vT; varying float vS;\nvoid main(){ vT=aT; vS=aS; gl_Position=uM*vec4(aP,1.0); }';
+  const FS_T='precision mediump float; varying vec2 vT; varying float vS; uniform sampler2D uTex;\nvoid main(){ vec4 c=texture2D(uTex,vT); gl_FragColor=vec4(c.rgb*vS,c.a); }';
+  const VS_F='attribute vec3 aP; attribute vec4 aC; uniform mat4 uM; varying vec4 vC;\nvoid main(){ vC=aC; gl_Position=uM*vec4(aP,1.0); }';
+  const FS_F='precision mediump float; varying vec4 vC;\nvoid main(){ gl_FragColor=vC; }';
+  function mkProg(gl,vs,fs){
+    try{
+      const v=gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(v,vs); gl.compileShader(v);
+      if(!gl.getShaderParameter(v,gl.COMPILE_STATUS)) return null;
+      const f=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(f,fs); gl.compileShader(f);
+      if(!gl.getShaderParameter(f,gl.COMPILE_STATUS)) return null;
+      const p=gl.createProgram(); gl.attachShader(p,v); gl.attachShader(p,f); gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS)) return null;
+      return p;
+    }catch(e){ return null; }
+  }
+  function isGL(g){ return !!(g&&typeof g.createBuffer==='function'&&g.VERTEX_SHADER!==undefined&&typeof g.drawArrays==='function'); }
+  function init(){
+    if(st.ok||st.tried) return st.ok;
+    st.tried=true;
+    try{
+      const probe=document.createElement('canvas'); // Probe-First-Mount: Kontext-Typ klebt fuer immer am Element
+      const pg=probe.getContext('webgl',{antialias:true})||probe.getContext('experimental-webgl',{antialias:true})||probe.getContext('webgl')||probe.getContext('experimental-webgl');
+      if(!isGL(pg)){ st.why='WebGL nicht verfuegbar'; syncBtn(); return false; }
+      if(!mkProg(pg,VS_T,FS_T)||!mkProg(pg,VS_F,FS_F)){ st.why='Shader abgelehnt'; syncBtn(); return false; }
+      const el=document.createElement('canvas');
+      el.id='gl3d'; el.style.position='absolute'; el.style.inset='0'; el.style.width='100%'; el.style.height='100%';
+      el.style.touchAction='none'; el.style.pointerEvents='none'; el.style.zIndex='0';
+      const par=cv.parentNode||document.body;
+      if(par.insertBefore){ par.insertBefore(el,cv); } else if(par.appendChild){ par.appendChild(el); }
+      const gl=el.getContext('webgl',{antialias:true})||el.getContext('experimental-webgl');
+      if(!isGL(gl)){ st.why='Kontext abgelehnt'; syncBtn(); return false; }
+      st.cvG=el; st.gl=gl;
+      st.progT=mkProg(gl,VS_T,FS_T); st.progF=mkProg(gl,VS_F,FS_F);
+      if(!st.progT||!st.progF){ st.why='Programm-Compile fehlgeschlagen'; st.ok=false; syncBtn(); return false; }
+      st.uT=gl.getUniformLocation(st.progT,'uM'); st.uTex=gl.getUniformLocation(st.progT,'uTex');
+      st.uF=gl.getUniformLocation(st.progF,'uM');
+      st.buf={ terr:gl.createBuffer(), terrS:gl.createBuffer(), trees:gl.createBuffer(),
+        bldg:gl.createBuffer(), unit:gl.createBuffer(), ring:gl.createBuffer() };
+      st.ok=true; st.why='';
+      if(S&&terrC){ st.terKey=''; }
+      syncBtn();
+      return true;
+    }catch(e){ st.why='Fehler: '+String(e&&e.message||e).slice(0,50); st.ok=false; syncBtn(); return false; }
+  }
+  function texFor(img){
+    if(img._k3tex) return img._k3tex;
+    const gl=st.gl;
+    const t=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img); }catch(e){}
+    img._k3tex=t;
+    return t;
+  }
+  function att(gl,p,name,sz,stride,off){
+    const key=p===st.progT?('T'+name):('F'+name);
+    let a=st.attT[key];
+    if(a===undefined){ a=gl.getAttribLocation(p,name); st.attT[key]=a; }
+    if(a<0) return;
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a,sz,gl.FLOAT,false,stride,off);
+  }
+  // ---- Welt bauen ----
+  function buildTerr(){
+    const nx=MW+1, ny=MH+1;
+    const H=new Float32Array(nx*ny), F=new Float32Array(nx*ny), cIdx=[];
+    for(let gy=0;gy<ny;gy++) for(let gx=0;gx<nx;gx++){
+      H[gy*nx+gx]=cornerH(gx,gy);
+      let s=0,n=0;
+      for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
+        const x=gx+dx,y=gy+dy;
+        if(x>=0&&y>=0&&x<MW&&y<MH){ s+=fogF(x,y); n++; }
+      }
+      F[gy*nx+gx]=n? s/n : 1;
+    }
+    const V=[];
+    for(let gy=0;gy<MH;gy++) for(let gx=0;gx<MW;gx++){
+      const i00=gy*nx+gx, i10=i00+1, i01=(gy+1)*nx+gx, i11=i01+1;
+      const x0=gx*TILE, x1=x0+TILE, y0=gy*TILE, y1=y0+TILE;
+      const u0=gx/MW, u1=(gx+1)/MW, v0=1-gy/MH, v1=1-(gy+1)/MH;
+      V.push(x0,H[i00],y0,u0,v0, x1,H[i10],y0,u1,v0, x1,H[i11],y1,u1,v1);
+      cIdx.push(i00,i10,i11, i00,i11,i01);
+      V.push(x0,H[i00],y0,u0,v0, x1,H[i11],y1,u1,v1, x0,H[i01],y1,u0,v1);
+    }
+    st.cIdx=new Uint32Array(cIdx);
+    st.terrN=V.length/5;
+    const gl=st.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
+    const sh=new Float32Array(st.terrN);
+    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]];
+    st.shArr=sh;
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
+    gl.bufferData(gl.ARRAY_BUFFER,sh,gl.DYNAMIC_DRAW);
+    st.fogArr=F; st.nx=nx;
+  }
+  function updShade(){
+    let s=0;
+    for(let i=0;i<S.fog.length;i++) s=(s*31+S.fog[i])%0x7fffffff;
+    if(s===st.fogS) return;
+    st.fogS=s;
+    const nx=st.nx, F=st.fogArr;
+    for(let gy=0;gy<=MH;gy++) for(let gx=0;gx<=MW;gx++){
+      let ss=0,n=0;
+      for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
+        const x=gx+dx,y=gy+dy;
+        if(x>=0&&y>=0&&x<MW&&y<MH){ ss+=fogF(x,y); n++; }
+      }
+      F[gy*nx+gx]=n? ss/n : 1;
+    }
+    const sh=st.shArr;
+    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]];
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.terrS);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,sh,st.gl.DYNAMIC_DRAW);
+  }
+  function tri(V,ax,ay,az,ar,ag,ab,bx,by,bz,br2,bg2,bb2,cx2,cy2,cz2,cr,cg,cb){
+    V.push(ax,ay,az,ar,ag,ab,1, bx,by,bz,br2,bg2,bb2,1, cx2,cy2,cz2,cr,cg,cb,1);
+  }
+  function cone(V,x,y,z,r,h,col,vis){
+    const N=5;
+    for(let i=0;i<N;i++){
+      const a0=i/N*6.2832+0.4, a1=(i+1)/N*6.2832+0.4;
+      const li=0.62+0.38*Math.max(0.12,Math.cos((a0+a1)/2-2.4));
+      const R=col[0]*li*vis, G=col[1]*li*vis, B=col[2]*li*vis;
+      const R2=Math.min(1,col[0]*(li+0.2)*vis), G2=Math.min(1,col[1]*(li+0.2)*vis), B2=Math.min(1,col[2]*(li+0.2)*vis);
+      tri(V, x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,R,G,B, x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,R,G,B, x,y+h,z,R2,G2,B2);
+    }
+  }
+  function trunkX(V,x,y,z,h,r,col){
+    const c=[col[0]*0.8,col[1]*0.8,col[2]*0.8];
+    tri(V, x-r,y,z,c[0],c[1],c[2], x+r,y,z,c[0],c[1],c[2], x+r,y+h,z,c[0],c[1],c[2]);
+    tri(V, x-r,y,z,c[0],c[1],c[2], x+r,y+h,z,c[0],c[1],c[2], x-r,y+h,z,c[0],c[1],c[2]);
+    tri(V, x,y,z-r,c[0],c[1],c[2], x,y,z+r,c[0],c[1],c[2], x,y+h,z+r,c[0],c[1],c[2]);
+    tri(V, x,y,z-r,c[0],c[1],c[2], x,y+h,z+r,c[0],c[1],c[2], x,y+h,z-r,c[0],c[1],c[2]);
+  }
+  function buildTrees(){
+    const P=BIO[S.biome]||BIO.gruen;
+    const ct=hx(P.tree), ck=hx(P.trunk), cs=[0.93,0.96,0.98];
+    const V=[];
+    for(let ty=0;ty<MH;ty++) for(let tx=0;tx<MW;tx++){
+      if(S.map[ty*MW+tx]!==TC.FOREST) continue;
+      const fg=S.fog[ty*MW+tx];
+      if(!(fg&1)) continue; // unerforschte Waelder bleiben unsichtbar
+      const vis=(fg&2)?1:0.78;
+      const rr=mulberry32(((tx*73856093)^(ty*19349663))>>>0);
+      const h0=cornerH(tx,ty), h1=cornerH(tx+1,ty), h2=cornerH(tx,ty+1), h3=cornerH(tx+1,ty+1);
+      for(let i=0;i<3;i++){
+        const fx=0.22+rr()*0.56, fy=0.22+rr()*0.56;
+        const x=tx*TILE+fx*TILE, z=ty*TILE+fy*TILE;
+        const y=h0+(h1-h0)*fx+(h2-h0)*fy+(h3-h1-h2+h0)*fx*fy;
+        const r=4.4+rr()*1.6, hh=11+rr()*5;
+        trunkX(V,x,y-1,z,5,1.3,ck);
+        if(P.snow){ cone(V,x,y-1,z,r,hh*0.8,ct,vis); cone(V,x,y-1+hh*0.5,z,r*0.62,hh*0.7,cs,vis); }
+        else cone(V,x,y-1,z,r,hh,ct,vis);
+      }
+    }
+    st.treeN=V.length/7;
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.trees);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(V),st.gl.STATIC_DRAW);
+  }
+  function quadC(V,a,b,c,d){ // vier Ecken [x,y,z,r,g,b], zwei Dreiecke, Licht eingebacken
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],1, b[0],b[1],b[2],b[3],b[4],b[5],1, c[0],c[1],c[2],c[3],c[4],c[5],1);
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],1, c[0],c[1],c[2],c[3],c[4],c[5],1, d[0],d[1],d[2],d[3],d[4],d[5],1);
+  }
+  function mulC(c,f){ return [c[0]*f,c[1]*f,c[2]*f]; }
+  function boxB(V,x,z,w,d,h,wall){
+    const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y0=hAt(x,z)-1,y1=y0+h;
+    const wN=mulC(wall,1.06), wS=mulC(wall,0.8);
+    quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
+    quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
+    quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
+    quadC(V,[x1,y0,z0].concat(wS),[x1,y0,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
+    const top=mulC(wall,1.0);
+    quadC(V,[x0,y1,z0].concat(top),[x1,y1,z0].concat(top),[x1,y1,z1].concat(top),[x0,y1,z1].concat(top));
+  }
+  function houseB(V,o,sc){
+    const wpx=hx(o.side==='p'?'#7a7263':'#6a6154'), rpx=hx(o.side==='p'?'#948a79':'#857a6d');
+    const w=(34*sc), d=(20*sc), hw=7*sc, hr=6*sc;
+    const x0=o.x-w/2, x1=o.x+w/2, z0=o.y-d/2, z1=o.y+d/2;
+    const y0=hAt(o.x,o.y)-1, y1=y0+hw, yr=y1+hr, zm=o.y;
+    const wN=mulC(wpx,1.06), wS=mulC(wpx,0.8), rN=mulC(rpx,1.05), rS=mulC(rpx,0.8), rW=mulC(rpx,0.95);
+    quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
+    quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
+    quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
+    quadC(V,[x1,y0,z0].concat(wS),[x1,y0,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
+    quadC(V,[x0,y1,z0].concat(rN),[x1,y1,z0].concat(rN),[x1,yr,zm].concat(rN),[x0,yr,zm].concat(rN));
+    quadC(V,[x0,y1,z1].concat(rS),[x0,yr,zm].concat(rS),[x1,yr,zm].concat(rS),[x1,y1,z1].concat(rS));
+    tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
+    tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
+  }
+  function buildBldg(){
+    const V=[];
+    const vis=function(o){ if(o.side!=='e') return 1; return (tileFog(S,Math.floor(o.x/TILE),Math.floor(o.y/TILE))&2)?1:0; };
+    for(const h of S.houses){ if(!vis(h)) continue; houseB(V,h,1,1); }
+    for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,1.3,1); }
+    for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,20,16,5,hx('#6a675a'),1); }
+    for(const w of S.werks){ if(!vis(w)) continue; boxB(V,w.x,w.y,26,20,7,hx('#5c5850'),1); }
+    for(const t of S.towers){ if(!vis(t)) continue; boxB(V,t.x,t.y,7,7,24,hx('#6a5a44'),1); }
+    st.bldgN=V.length/7;
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.bldg);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(V),st.gl.STATIC_DRAW);
+  }
+  function unitTex(side,fac,key,bucket){
+    const ck2=side+'|'+fac+'|'+key+'|'+bucket;
+    if(st.unitTex[ck2]) return st.unitTex[ck2];
+    const cvc=document.createElement('canvas'); cvc.width=64; cvc.height=96;
+    const c=cvc.getContext('2d');
+    const pal=squadPal(S,{side:side,fac:fac});
+    c.fillStyle='rgba(15,18,10,0.35)'; c.beginPath(); c.ellipse(32,86,20,7,0,0,7); c.fill();
+    const hpF=bucket/4;
+    if(key==='tank'||key==='lvt'){
+      c.fillStyle='#2e2b24'; c.fillRect(12,74,40,5); c.fillRect(12,81,40,5);
+      const hg=c.createLinearGradient(0,66,0,86); hg.addColorStop(0,pal.cloth2); hg.addColorStop(1,pal.cloth);
+      c.fillStyle=hg; cRoundRect(c,14,68,36,14,4); c.fill();
+      c.fillStyle=HKIND[key]||pal.helm; c.beginPath(); c.arc(32,75,6,0,7); c.fill();
+      c.strokeStyle=pal.weapon; c.lineWidth=3; c.beginPath(); c.moveTo(36,75); c.lineTo(56,75); c.stroke();
+    } else {
+      const bd=c.createLinearGradient(24,54,40,84); bd.addColorStop(0,pal.cloth2); bd.addColorStop(1,pal.cloth);
+      c.fillStyle=bd; c.beginPath(); c.arc(32,70,11,0,7); c.fill();
+      c.fillStyle=(key==='medi')?'#eceada':(HKIND[key]||pal.helm); c.beginPath(); c.arc(30,56,8,0,7); c.fill();
+      if(key==='medi'){ c.fillStyle='#c8413a'; c.fillRect(27,53,7,3); c.fillRect(29,50,3,8); }
+      c.strokeStyle=pal.weapon; c.lineWidth=2.6;
+      const lng=(key==='at'||key==='art')?26:16;
+      c.beginPath(); c.moveTo(36,64); c.lineTo(40+lng,58); c.stroke();
+      if(key==='mg'){ c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=2; c.beginPath(); c.moveTo(22,88); c.lineTo(32,64); c.moveTo(42,88); c.lineTo(32,64); c.stroke(); }
+    }
+    c.strokeStyle=(side==='p')?'rgba(159,194,236,0.9)':'rgba(226,149,131,0.9)'; c.lineWidth=2.4;
+    c.beginPath(); c.ellipse(32,88,17,6,0,0,7); c.stroke();
+    c.fillStyle='rgba(8,10,6,0.65)'; c.fillRect(10,8,44,7);
+    c.fillStyle=(hpF>0.5)?'#7fbf7f':((hpF>0.25)?'#d9a441':'#c4574a');
+    c.fillRect(11,9,Math.max(2,42*hpF),5);
+    st.unitTex[ck2]=cvc;
+    return cvc;
+  }
+  function buildUnits(cc){
+    const G={};
+    for(const sq of S.squads){
+      if(sq.gone||sq.dead) continue;
+      if(!(sq.side==='p'||squadVisibleF(S,sq))) continue;
+      const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
+      const fac=(sq.side==='p')?S.fac:'wm';
+      const k2=fac+'|'+sq.key+'|'+b;
+      let g=G[k2];
+      if(!g){ g=G[k2]={verts:[],img:unitTex(sq.side,fac,sq.key,b)}; }
+      const gy=hAt(sq.x,sq.y)+1;
+      const w=11, hh=16.5;
+      const x0=sq.x-cc.r[0]*w, z0=sq.y-cc.r[2]*w, x1=sq.x+cc.r[0]*w, z1=sq.y+cc.r[2]*w;
+      const yb=gy, yt=gy+2*hh;
+      g.verts.push(x0,yb,z0,0,0,1, x1,yb,z1,1,0,1, x1,yt,z1,1,1,1);
+      g.verts.push(x0,yb,z0,0,0,1, x1,yt,z1,1,1,1, x0,yt,z0,0,1,1);
+    }
+    st.unitG=G;
+  }
+  function ringTex(){
+    if(st.rImg) return st.rImg;
+    const cvc=document.createElement('canvas'); cvc.width=64; cvc.height=64;
+    const c=cvc.getContext('2d');
+    c.strokeStyle='rgba(232,180,106,0.95)'; c.lineWidth=5;
+    c.beginPath(); c.arc(32,32,24,0,7); c.stroke();
+    c.strokeStyle='rgba(255,255,255,0.35)'; c.lineWidth=1.6;
+    c.beginPath(); c.arc(32,32,28,0,7); c.stroke();
+    st.rImg=cvc;
+    return cvc;
+  }
+  function buildRings(){
+    const R=[];
+    for(const id of SEL){
+      const sq=byId(S,id);
+      if(!sq||sq.dead) continue;
+      const gy=hAt(sq.x,sq.y)+0.7, s=17;
+      R.push(sq.x-s,gy,sq.y-s,0,0,1, sq.x+s,gy,sq.y-s,1,0,1, sq.x+s,gy,sq.y+s,1,1,1);
+      R.push(sq.x-s,gy,sq.y-s,0,0,1, sq.x+s,gy,sq.y+s,1,1,1, sq.x-s,gy,sq.y+s,0,1,1);
+    }
+    st.ringN=R.length/6;
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.ring);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(R),st.gl.DYNAMIC_DRAW);
+  }
+  function syncWorld(){
+    const key=(S.seed||0)+'|'+S.biome+'|'+MW+'x'+MH+'|'+(S.rot||'');
+    if(st.terKey===key) return;
+    st.terKey=key;
+    st.unitTex={}; st.fogS=null;
+    buildTerr(); buildTrees(); buildBldg();
+    resetCam();
+  }
+  function skyC(){
+    const w=S.weather||'klar';
+    if(w==='nacht') return [0.07,0.10,0.20];
+    if(w==='regen'||w==='bedeckt') return [0.52,0.57,0.63];
+    if(w==='daemmerung') return [0.36,0.32,0.42];
+    if(w==='herbst') return [0.62,0.55,0.45];
+    return [0.58,0.68,0.80];
+  }
+  function frame(){
+    if(!st.gl||!S||!terrC) return;
+    try{
+      syncWorld();
+      const gl=st.gl, vw=vwpx(), vh=vhpx();
+      const W=Math.max(1,Math.round(cv.width||vw*DPR)), H=Math.max(1,Math.round(cv.height||vh*DPR));
+      if(st.cvG.width!==W||st.cvG.height!==H){ st.cvG.width=W; st.cvG.height=H; }
+      gl.viewport(0,0,W,H);
+      const cc=st.cc=camCalc(vw,vh);
+      const sk=skyC();
+      gl.clearColor(sk[0],sk[1],sk[2],1);
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      // 1) Gelände mit der gebackenen 2D-Landschaft als Textur
+      gl.useProgram(st.progT);
+      gl.uniformMatrix4fv(st.uT,false,cc.m);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texFor(terrC)); gl.uniform1i(st.uTex,0);
+      updShade();
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
+      att(gl,st.progT,'aP',3,20,0); att(gl,st.progT,'aT',2,20,12);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
+      att(gl,st.progT,'aS',1,4,0);
+      gl.drawArrays(gl.TRIANGLES,0,st.terrN);
+      // 2) Baeume und Gebaeude in Flachfarben mit eingebackenem Licht
+      gl.useProgram(st.progF);
+      gl.uniformMatrix4fv(st.uF,false,cc.m);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.trees);
+      att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
+      if(st.treeN) gl.drawArrays(gl.TRIANGLES,0,st.treeN);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.bldg);
+      att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
+      if(st.bldgN) gl.drawArrays(gl.TRIANGLES,0,st.bldgN);
+      // 3) Auswahl-Ringe flach auf dem Boden (ohne Tiefen-Schreiben)
+      gl.useProgram(st.progT);
+      gl.uniformMatrix4fv(st.uT,false,cc.m);
+      gl.bindTexture(gl.TEXTURE_2D,texFor(ringTex()));
+      buildRings();
+      if(st.ringN){
+        gl.depthMask(false);
+        gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.ring);
+        att(gl,st.progT,'aP',3,24,0); att(gl,st.progT,'aT',2,24,12); att(gl,st.progT,'aS',1,24,20);
+        gl.drawArrays(gl.TRIANGLES,0,st.ringN);
+        gl.depthMask(true);
+      }
+      // 4) Truppen als Billboards zur Kamera, je Klang-Textur eine Runde
+      buildUnits(cc);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unit);
+      att(gl,st.progT,'aP',3,24,0); att(gl,st.progT,'aT',2,24,12); att(gl,st.progT,'aS',1,24,20);
+      for(const k2 in st.unitG){
+        const g=st.unitG[k2];
+        if(!g.verts.length) continue;
+        gl.bindTexture(gl.TEXTURE_2D,texFor(g.img));
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.verts),gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.TRIANGLES,0,g.verts.length/6);
+      }
+      if(st.chipTxt!==chipTxt()){ st.chipTxt=chipTxt(); if(st.chip) st.chip.textContent=st.chipTxt; }
+    }catch(e){
+      st.ok=false; st.why=('Fehler: '+String(e&&e.message||e)).slice(0,60);
+      if(st.chip&&st.chip.textContent!==st.why) st.chip.textContent='3D AUS: '+st.why;
+    }
+  }
+  function chipTxt(){
+    if(!S||!started) return '';
+    if(!st.on) return '';
+    if(!st.tried&&!st.ok) return '3D wird beim Start geprueft';
+    if(!st.ok) return '3D AUS: '+st.why;
+    return '3D aktiv · Stand 02.12.';
+  }
+  function syncBtn(){
+    const t=chipTxt();
+    if(t!==st.chipTxt){ st.chipTxt=t; if(st.chip) st.chip.textContent=t; }
+    if(st.btn) st.btn.textContent=st.on?'🗺':'🧊';
+  }
+  function toggle(){
+    st.on=!st.on;
+    storeSet('k1944-view3d',st.on?'1':'0');
+    if(st.on) init();
+    syncBtn();
+  }
+  function battleSync(){
+    st.terKey=''; st.unitTex={}; st.fogS=null;
+    resetCam(); // V21k: jede neue Schlacht startet mit der Kamera ueber der Kartenmitte
+    if(st.on) init();
+    syncBtn();
+  }
+  return { active:active, toggle:toggle, init:init, frame:frame, project:project, pick:pick,
+    panBy:panBy, zoomBy:zoomBy, centerAt:centerAt, battleSync:battleSync, syncBtn:syncBtn,
+    camCalc:camCalc, hAt:hAt, setBtn:function(b){ st.btn=b; syncBtn(); }, setChip:function(c){ st.chip=c; syncBtn(); }, _st:st };
+})();
+
+// V21k: Knopf und Status-Chip fuer die 3D-Ansicht
+(function(){
+  try{
+    const b3=document.createElement('button');
+    b3.id='btn3d'; b3.className='btn'; b3.title='3D-Ansicht an/aus';
+    b3.textContent='🧊';
+    const ref=$('btnSnd');
+    if(ref&&ref.parentNode&&ref.parentNode.appendChild) ref.parentNode.appendChild(b3);
+    b3.onclick=function(){ KG3D.toggle(); };
+    KG3D.setBtn(b3);
+    const chip=document.createElement('div');
+    chip.id='k3dchip';
+    chip.style.cssText='position:absolute;top:54px;right:8px;z-index:60;background:rgba(12,16,10,0.72);color:#dfe8d8;font:600 10px system-ui,sans-serif;padding:3px 7px;border-radius:8px;pointer-events:none;max-width:52vw';
+    if(document.body&&document.body.appendChild) document.body.appendChild(chip);
+    KG3D.setChip(chip);
+  }catch(e){}
+})();
 try{
 buildMenu();
 buildBuildBtns();
