@@ -609,4 +609,27 @@ ok(SNDBR===null&&SNCMP===null,'ohne Ton-Karte bleiben Braun-Rauschen und Sanfter
 const boom1v=SNDC.boom; sndFire('boom'); sndFire('shot'); sndFire('mg');
 ok(SNDC.boom===boom1v+1&&SNDC.shot+SNDC.mg>0,'Zaehler laufen auch mit den neuen Rezepten weiter (Node)');
 
+// ==== 21. V21j: Landschaft 2025 ====
+section('V21j: Landschaft 2025');
+const css21j=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21j,'V21j')===12,'zwoelf V21j-Markierungen im Landschafts-Code');
+ok(count(css21j,'Krone aus drei Kreisen')===1,'Laubbaeume mit geformter Krone aus drei Kreisen');
+ok(count(css21j,'Wellen als Bogenlinie')===1,'Wasser: Wellenbogen statt gerader Linien');
+ok(count(css21j,'Tiefen-Abstufung, offenes Wasser laeuft dunkler')===1,'offenes Wasser laeuft dunkler ab');
+ok(count(css21j,'Gras-Bueschel im Weidegras')===1,'Gras-Bueschel mit Blueten im Weidegras');
+ok(count(css21j,'Makro-Wechsel')===1,'grosse weiche Farb-Flecken gegen die Platten-Optik');
+ok(count(css21j,'Rand-Abdunklung (Vignette)')===1,'Rand-Abdunklung wie in modernen Spielen');
+ok(count(css21j,'c.arc(ox,oy,7,0,7)')===0,'alter Ein-Kreis-Baum ist weg (ABSENT-Check)');
+sizeEl(TAGS.cv,1194,810);
+curMap={ type:'fluss', seed:71 }; newBattle('british','veteran');
+ok(!!terrC,'Gefechts-Karte baut mit der neuen Landschaft');
+for(const bb of ['gruen','wueste','winter','stadt']){
+  try{
+    S.biome=bb; buildTerrain();
+    ok(!!terrC&&terrC.width===WW&&terrC.height===WH,'Landschaft fuer Biome '+bb+' voll gebacken');
+  }catch(e2){ ok(false,'Biome '+bb+': '+(e2&&e2.message)); }
+}
+try{ S.biome='gruen'; buildTerrain(); render(); ok(true,'render mit der neuen Landschaft ohne Crash'); }
+catch(e2){ ok(false,'render: '+(e2&&e2.message)); }
+
 done();
