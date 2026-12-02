@@ -1632,10 +1632,15 @@ function buildTerrain(){
           }
           c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2,oy-8,2.2,0,7); c.fill();
         } else {
-          c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3,oy+9,8,4,0,0,7); c.fill();
+          c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3.5,oy+10,8.5,4,0,0,7); c.fill(); // V21j: Schatten noch etwas nach Suedost
           c.fillStyle=P.trunk; c.fillRect(ox-1,oy+2,2,7);
-          c.fillStyle=P.tree; c.beginPath(); c.arc(ox,oy,7,0,7); c.fill();
-          c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2,oy-2,3.4,0,7); c.fill();
+          c.fillStyle=P.tree; // V21j: Krone aus drei Kreisen, wie ein echter Laubbaum geformt
+          c.beginPath(); c.arc(ox-3.4,oy+1.6,4.6,0,7); c.fill();
+          c.beginPath(); c.arc(ox+3.6,oy+1.2,4.2,0,7); c.fill();
+          c.beginPath(); c.arc(ox,oy-2.6,5.4,0,7); c.fill();
+          c.fillStyle='rgba(255,246,214,0.16)'; c.beginPath(); c.arc(ox-2.4,oy-4.2,3.4,0,7); c.fill(); // V21j: Lichtflecken von Nordwest
+          c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2.2,oy-3.4,2.6,0,7); c.fill();
+          c.fillStyle='rgba(20,26,12,0.18)'; c.beginPath(); c.arc(ox+3,oy+2.2,3,0,7); c.fill(); // V21j: dunkle Unterseite der Krone
         }
       }
     } else if(t===TC.HILL){
@@ -1646,6 +1651,16 @@ function buildTerrain(){
       c.strokeStyle=P.hE; c.lineWidth=1.4;
       c.beginPath(); c.arc(wx+16,wy+16,r*0.55,0.3,2.4); c.stroke();
       c.beginPath(); c.arc(wx+16,wy+16,r*0.3,0.3,2.4); c.stroke();
+      c.fillStyle='rgba(20,26,12,0.16)'; c.beginPath(); c.moveTo(wx+16,wy+16); c.arc(wx+16,wy+16,r*0.86,0.45,1.95); c.closePath(); c.fill(); // V21j: Ab-Schatten suedostwaerts
+      c.fillStyle='rgba(255,246,214,0.14)'; c.beginPath(); c.moveTo(wx+16,wy+16); c.arc(wx+16,wy+16,r*0.82,3.55,5.35); c.closePath(); c.fill(); // V21j: Licht-Hang nordwestlich
+      if(rnd()<0.45){ // V21j: ein paar Steine im Hang, mit eigenem Licht und Schatten
+        for(let s2=0;s2<3;s2++){
+          const sx=wx+8+rnd()*(TILE-16), sy=wy+8+rnd()*(TILE-16);
+          c.fillStyle='rgba(96,92,80,0.75)'; c.beginPath(); c.ellipse(sx,sy,2.6,1.8,rnd()*3,0,7); c.fill();
+          c.fillStyle='rgba(255,246,214,0.28)'; c.beginPath(); c.ellipse(sx-0.7,sy-0.6,1.1,0.8,0,0,7); c.fill();
+          c.fillStyle='rgba(20,26,12,0.20)'; c.beginPath(); c.ellipse(sx+1, sy+0.8,1.4,0.9,0,0,7); c.fill();
+        }
+      }
     } else if(t===TC.WATER){
       if(P.snow){ // V17: zugefrorener See: Eis-Flaeche mit Rissen und Schneerand
         const og=c.createLinearGradient(wx,wy,wx+TILE,wy+TILE);
@@ -1659,8 +1674,9 @@ function buildTerrain(){
           c.beginPath(); c.ellipse(wx+TILE*0.5,wy+TILE*0.5,10+rnd()*8,4+rnd()*3,rnd()*3,0,7); c.fill(); }
       } else {
         c.fillStyle=P.water; c.fillRect(wx,wy,TILE,TILE);
-        c.fillStyle=P.foam;
-        for(let i=0;i<3;i++){ const yy=wy+4+rnd()*(TILE-8); c.fillRect(wx+2,yy,TILE-4,1.6); }
+        c.strokeStyle=P.foam; c.lineWidth=1.4; // V21j: Wellen als Bogenlinie, wie Wasser wirklich aussieht
+        for(let i=0;i<3;i++){ const yb=wy+6+rnd()*(TILE-10), xb=wx+3+rnd()*(TILE-12), wb=6+rnd()*8;
+          c.beginPath(); c.arc(xb+wb/2,yb+2.5,wb/2,3.35,6.05); c.stroke(); }
         // V19: Uferzone: Sandrand und Schilf am angrenzenden Land
         const bank=function(x,y,horizontal,side){
           c.fillStyle='rgba(150,132,84,0.28)';
@@ -1680,6 +1696,15 @@ function buildTerrain(){
         if(land(x,y+1)) bank(wx,wy,true,1);
         if(land(x-1,y)) bank(wx,wy,false,-1);
         if(land(x+1,y)) bank(wx,wy,false,1);
+        let nl=0; // V21j: Tiefen-Abstufung, offenes Wasser laeuft dunkler
+        for(let dy2=-1;dy2<=1;dy2++) for(let dx2=-1;dx2<=1;dx2++){ if(dx2||dy2){ if(!land(x+dx2,y+dy2)) nl++; } }
+        if(nl===0){
+          const dg=c.createRadialGradient(wx+TILE/2,wy+TILE/2,2,wx+TILE/2,wy+TILE/2,TILE*0.7);
+          dg.addColorStop(0,'rgba(4,12,24,0.26)'); dg.addColorStop(1,'rgba(4,12,24,0)');
+          c.fillStyle=dg; c.fillRect(wx,wy,TILE,TILE);
+        } else if(nl<=4){
+          c.fillStyle='rgba(4,12,24,0.08)'; c.fillRect(wx,wy,TILE,TILE);
+        }
       }
     } else if(t===TC.BRIDGE){
       c.fillStyle=P.snow?'#b9d3dd':P.water; c.fillRect(wx,wy,TILE,TILE);
@@ -1725,6 +1750,33 @@ function buildTerrain(){
           if(rnd()<0.5){ c.fillStyle='#3d5426'; c.fillRect(wx,wy,4,TILE); }
         }
       }
+      if(!P.snow){ // V21j: Gras-Bueschel im Weidegras, mit kleinen Blueten dazwischen
+        const tuf=(S.biome==='wueste'||S.biome==='stadt')?'rgba(112,96,58,0.55)':'rgba(52,70,32,0.55)';
+        for(let g2=0;g2<3;g2++){
+          const gx2=wx+4+rnd()*(TILE-8), gy2=wy+6+rnd()*(TILE-10);
+          c.strokeStyle=tuf; c.lineWidth=1;
+          c.beginPath();
+          c.moveTo(gx2,gy2+3); c.lineTo(gx2-1.6,gy2-1.4);
+          c.moveTo(gx2,gy2+3); c.lineTo(gx2+0.4,gy2-2.4);
+          c.moveTo(gx2,gy2+3); c.lineTo(gx2+2,gy2-0.8);
+          c.stroke();
+          if(rnd()<0.16){
+            c.fillStyle=['rgba(228,216,122,0.9)','rgba(198,162,172,0.85)','rgba(232,240,246,0.9)'][Math.floor(rnd()*3)];
+            c.beginPath(); c.arc(gx2+1,gy2-2.8,1.1,0,7); c.fill();
+          }
+        }
+      }
+    }
+  }
+  // V21j: Makro-Wechsel: grosse weiche Farb-Flecken ueber die Karte, keine Kachel wirkt wie die andere
+  {
+    const mr=mulberry32(((S.seed||11)*31+7)>>>0);
+    for(let i=0;i<7;i++){
+      const mx=mr()*WW, my=mr()*WH, mrr=90+mr()*170;
+      const mg=c.createRadialGradient(mx,my,6,mx,my,mrr);
+      mg.addColorStop(0,mr()<0.5?'rgba(216,208,152,0.07)':'rgba(34,48,24,0.07)');
+      mg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=mg; c.beginPath(); c.arc(mx,my,mrr,0,7); c.fill();
     }
   }
   // V19: Einschusskrater vom vorangegangenen Bombardement
@@ -1785,6 +1837,12 @@ function buildTerrain(){
     lg.addColorStop(0.5,'rgba(255,240,200,0)');
     lg.addColorStop(1,'rgba(20,26,40,0.10)');
     c.fillStyle=lg; c.fillRect(0,0,WW,WH);
+  }
+  // V21j: Rand-Abdunklung (Vignette): die Karte wirkt gerahmt und tiefer wie in modernen Spielen
+  {
+    const vg=c.createRadialGradient(WW/2,WH/2,Math.min(WW,WH)*0.42,WW/2,WH/2,Math.max(WW,WH)*0.74);
+    vg.addColorStop(0,'rgba(10,14,20,0)'); vg.addColorStop(1,'rgba(10,14,20,0.17)');
+    c.fillStyle=vg; c.fillRect(0,0,WW,WH);
   }
   // V21: Wetter-Stimmung aus S.weather: klar, Daemmerung, bedeckt, Herbst, Regen, Nacht
   {
