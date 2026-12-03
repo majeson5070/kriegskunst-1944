@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21w · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21x · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -416,9 +416,10 @@
       </ul>
       <h2>3D-ANSICHT</h2>
       <ul>
-        <li>Im Gefecht: Der Knopf <b>3D</b> oben in der Leiste (direkt neben dem Ton-Knopf) schaltet die Landschaft auf echte 3D-Ansicht um. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte. Der Knopf leuchtet, wenn 3D an ist. Auf der Feldzug-Karte bleibt die Ansicht 2D.</li>
+        <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
+        <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21w · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21x · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1623,6 +1624,40 @@ const BIO={
     water:'#41586e', foam:'rgba(210,225,230,0.20)', road:'#8f8a78', rN:'rgba(45,42,36,0.16)',
     pA:'rgba(235,230,215,0.05)', pB:'rgba(20,20,16,0.07)', snow:false }
 };
+function drawForestStatic(c){ // V21x: gemalte 2D-Baeume nur fuer die flache Karte, die 3D-Ansicht zeigt echte Kegel-Baeume
+  const P=BIO[S.biome]||BIO.gruen;
+  const rnd=mulberry32(99);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(S.map[y*MW+x]!==TC.FOREST) continue;
+    const wx=x*TILE, wy=y*TILE;
+
+    for(let i=0;i<3;i++){
+      const ox=wx+6+rnd()*(TILE-14), oy=wy+8+rnd()*(TILE-16);
+      if(P.snow){ // V17: Schneetanne, drei gestapelte Etagen mit Schneelast
+        c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3,oy+11,8,4,0,0,7); c.fill();
+        c.fillStyle=P.trunk; c.fillRect(ox-1.5,oy+6,3,6);
+        for(let e=0;e<3;e++){
+          const w2=11-e*3.2, yy=oy+4-e*6;
+          c.fillStyle=P.tree; c.beginPath();
+          c.moveTo(ox-w2,yy+6); c.lineTo(ox,yy-4-e*1.5); c.lineTo(ox+w2,yy+6); c.closePath(); c.fill();
+          c.fillStyle='rgba(238,246,248,'+(0.85-e*0.18).toFixed(2)+')'; c.beginPath();
+          c.moveTo(ox-w2*0.8,yy+4); c.lineTo(ox,yy-4-e*1.5); c.lineTo(ox+w2*0.8,yy+4); c.closePath(); c.fill();
+        }
+        c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2,oy-8,2.2,0,7); c.fill();
+      } else {
+        c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3.5,oy+10,8.5,4,0,0,7); c.fill(); // V21j: Schatten noch etwas nach Suedost
+        c.fillStyle=P.trunk; c.fillRect(ox-1,oy+2,2,7);
+        c.fillStyle=P.tree; // V21j: Krone aus drei Kreisen, wie ein echter Laubbaum geformt
+        c.beginPath(); c.arc(ox-3.4,oy+1.6,4.6,0,7); c.fill();
+        c.beginPath(); c.arc(ox+3.6,oy+1.2,4.2,0,7); c.fill();
+        c.beginPath(); c.arc(ox,oy-2.6,5.4,0,7); c.fill();
+        c.fillStyle='rgba(255,246,214,0.16)'; c.beginPath(); c.arc(ox-2.4,oy-4.2,3.4,0,7); c.fill(); // V21j: Lichtflecken von Nordwest
+        c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2.2,oy-3.4,2.6,0,7); c.fill();
+        c.fillStyle='rgba(20,26,12,0.18)'; c.beginPath(); c.arc(ox+3,oy+2.2,3,0,7); c.fill(); // V21j: dunkle Unterseite der Krone
+      }
+    }
+  }
+}
 function buildTerrain(){
   const P=BIO[S.biome]||BIO.gruen;
   terrC=document.createElement('canvas'); terrC.width=WW; terrC.height=WH;
@@ -1633,32 +1668,8 @@ function buildTerrain(){
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     const t=S.map[y*MW+x], wx=x*TILE, wy=y*TILE;
     if(t===TC.FOREST){
-      for(let i=0;i<3;i++){
-        const ox=wx+6+rnd()*(TILE-14), oy=wy+8+rnd()*(TILE-16);
-        if(P.snow){ // V17: Schneetanne, drei gestapelte Etagen mit Schneelast
-          c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3,oy+11,8,4,0,0,7); c.fill();
-          c.fillStyle=P.trunk; c.fillRect(ox-1.5,oy+6,3,6);
-          for(let e=0;e<3;e++){
-            const w2=11-e*3.2, yy=oy+4-e*6;
-            c.fillStyle=P.tree; c.beginPath();
-            c.moveTo(ox-w2,yy+6); c.lineTo(ox,yy-4-e*1.5); c.lineTo(ox+w2,yy+6); c.closePath(); c.fill();
-            c.fillStyle='rgba(238,246,248,'+(0.85-e*0.18).toFixed(2)+')'; c.beginPath();
-            c.moveTo(ox-w2*0.8,yy+4); c.lineTo(ox,yy-4-e*1.5); c.lineTo(ox+w2*0.8,yy+4); c.closePath(); c.fill();
-          }
-          c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2,oy-8,2.2,0,7); c.fill();
-        } else {
-          c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3.5,oy+10,8.5,4,0,0,7); c.fill(); // V21j: Schatten noch etwas nach Suedost
-          c.fillStyle=P.trunk; c.fillRect(ox-1,oy+2,2,7);
-          c.fillStyle=P.tree; // V21j: Krone aus drei Kreisen, wie ein echter Laubbaum geformt
-          c.beginPath(); c.arc(ox-3.4,oy+1.6,4.6,0,7); c.fill();
-          c.beginPath(); c.arc(ox+3.6,oy+1.2,4.2,0,7); c.fill();
-          c.beginPath(); c.arc(ox,oy-2.6,5.4,0,7); c.fill();
-          c.fillStyle='rgba(255,246,214,0.16)'; c.beginPath(); c.arc(ox-2.4,oy-4.2,3.4,0,7); c.fill(); // V21j: Lichtflecken von Nordwest
-          c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2.2,oy-3.4,2.6,0,7); c.fill();
-          c.fillStyle='rgba(20,26,12,0.18)'; c.beginPath(); c.arc(ox+3,oy+2.2,3,0,7); c.fill(); // V21j: dunkle Unterseite der Krone
-        }
-      }
-    } else if(t===TC.HILL){
+      c.fillStyle='rgba(24,38,18,0.16)'; c.fillRect(wx,wy,TILE,TILE); // V21x: Waldboden als dunkler Grund, die Baeume zeichnet drawForestStatic nur in die 2D-Karte
+        } else if(t===TC.HILL){
       const r=TILE*0.85;
       const hg=c.createRadialGradient(wx+5,wy+4,2,wx+16,wy+16,r);
       hg.addColorStop(0,P.hA); hg.addColorStop(0.5,P.hB); hg.addColorStop(1,'rgba(40,50,25,0)');
@@ -1830,6 +1841,7 @@ function buildTerrain(){
   }
   const terrBase=document.createElement('canvas'); terrBase.width=WW; terrBase.height=WH; // V21w: Stand VOR den gemalten 2D-Haeusern, Basis fuer die saubere 3D-Textur
   terrBase.getContext('2d').drawImage(terrC,0,0);
+  drawForestStatic(c); // V21x: Baeume malen, bevor die Atmosphaere kommt, aber nur ins 2D-Bitmap
   for(const t of S.towns) drawTownStatic(c,t);
   function atmoPass(c2,withTowns){ // V21w: Atmosphaere einmal fuer die 2D-Karte, einmal fuer die 3D-Textur ohne die gemalten Haeuser
   // V21h: Tiefen-Pass: weiche Schattenkanten suedoestlich und Lichtkanten nordwestlich von Wald und Huegeln
@@ -4695,7 +4707,7 @@ let gameLoopOverShown=null;
 // Fallback-Leiter: WebGL -> (Chip nennt den Grund) -> 2D wie bisher.
 // Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
 const KG3D=(function(){
-  const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')==='1'), gl:null, cvG:null,
+  const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')!=='0'), // V21x: die 3D-Ansicht ist der Standard, gespeichert wird nur das Aus gl:null, cvG:null,
     chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
     buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, cc:null, unitTex:{} };
@@ -4966,10 +4978,10 @@ const KG3D=(function(){
         const fx=0.22+rr()*0.56, fy=0.22+rr()*0.56;
         const x=tx*TILE+fx*TILE, z=ty*TILE+fy*TILE;
         const y=h0+(h1-h0)*fx+(h2-h0)*fy+(h3-h1-h2+h0)*fx*fy;
-        const r=4.4+rr()*1.6, hh=11+rr()*5;
-        trunkX(V,x,y-1,z,5,1.3,ck);
-        if(P.snow){ cone(V,x,y-1,z,r,hh*0.8,ct,vis); cone(V,x,y-1+hh*0.5,z,r*0.62,hh*0.7,cs,vis); }
-        else cone(V,x,y-1,z,r,hh,ct,vis);
+        const r=5.4+rr()*2, hh=14+rr()*7; // V21x: groessere Kronen, die Baeume tragen jetzt die Wald-Silhouette
+        trunkX(V,x,y-1,z,6,1.5,ck);
+        if(P.snow){ cone(V,x,y-1,z,r,hh*0.72,ct,vis); cone(V,x,y-1+hh*0.42,z,r*0.66,hh*0.62,cs,vis); }
+        else { cone(V,x,y-1,z,r,hh*0.72,ct,vis); cone(V,x,y-1+hh*0.42,z,r*0.66,hh*0.62,mulC(ct,1.08),vis); } // V21x: zweite Etage, oben heller
       }
     }
     st.treeN=V.length/7;
@@ -5077,6 +5089,30 @@ const KG3D=(function(){
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
       const toff=[[-40,-16],[-2,-26],[40,-8],[-30,14],[6,20]]; // V21w: garantiert Mindest-Abstand, keine Ueberlappung mehr
       for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],20+trnd()*6,14+trnd()*5,trnd); } // V21v: Zufalls-Generator mitgeben für Paletten und Höhen
+    }
+    for(let by=0;by<MH;by++) for(let bx=0;bx<MW;bx++){ // V21x: Bruecken als echte Koerper mit Gelaender und Pfosten
+      if(S.map[by*MW+bx]!==TC.BRIDGE) continue;
+      if(!(S.fog[by*MW+bx]&1)) continue; // unerforschte Bruecken bleiben unsichtbar
+      const aw=function(x,y){ return (x<0||y<0||x>=MW||y>=MH)?TC.WATER:S.map[y*MW+x]; };
+      const lft=aw(bx-1,by), rgt=aw(bx+1,by);
+      const ew=(lft!==TC.WATER&&lft!==TC.BRIDGE)||(rgt!==TC.WATER&&rgt!==TC.BRIDGE); // Bruecke dorthin, wo Land anschliesst
+      const bcx=bx*TILE+16, bcy=by*TILE+16;
+      const wall=hx('#7a5c3e'), post=hx('#5f4630');
+      if(ew){ // deck laeuft Ost-West, Gelaender nach Norden und Sueden
+        boxC(V,bcx-16,bcx+16,hAt(bcx,bcy-14.5),hAt(bcx,bcy-14.5)+2.8,bcy-15.7,bcy-13.3,wall);
+        boxC(V,bcx-16,bcx+16,hAt(bcx,bcy+14.5),hAt(bcx,bcy+14.5)+2.8,bcy+13.3,bcy+15.7,wall);
+        boxC(V,bcx-15.2,bcx-12.8,hAt(bcx-14,bcy-14.5),hAt(bcx-14,bcy-14.5)+4,bcy-15.7,bcy-13.3,post);
+        boxC(V,bcx+12.8,bcx+15.2,hAt(bcx+14,bcy-14.5),hAt(bcx+14,bcy-14.5)+4,bcy-15.7,bcy-13.3,post);
+        boxC(V,bcx-15.2,bcx-12.8,hAt(bcx-14,bcy+14.5),hAt(bcx-14,bcy+14.5)+4,bcy+13.3,bcy+15.7,post);
+        boxC(V,bcx+12.8,bcx+15.2,hAt(bcx+14,bcy+14.5),hAt(bcx+14,bcy+14.5)+4,bcy+13.3,bcy+15.7,post);
+      } else { // deck laeuft Nord-Sued, Gelaender nach Westen und Osten
+        boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy),hAt(bcx-14.5,bcy)+2.8,bcy-16,bcy+16,wall);
+        boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy),hAt(bcx+14.5,bcy)+2.8,bcy-16,bcy+16,wall);
+        boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy-14),hAt(bcx-14.5,bcy-14)+4,bcy-15.2,bcy-12.8,post);
+        boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy+14),hAt(bcx-14.5,bcy+14)+4,bcy+12.8,bcy+15.2,post);
+        boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy-14),hAt(bcx+14.5,bcy-14)+4,bcy-15.2,bcy-12.8,post);
+        boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy+14),hAt(bcx+14.5,bcy+14)+4,bcy+12.8,bcy+15.2,post);
+      }
     }
     st.bldgN=V.length/7;
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.bldg);
@@ -5250,7 +5286,7 @@ const KG3D=(function(){
   function syncBtn(){
     const t=chipTxt();
     if(t!==st.chipTxt){ st.chipTxt=t; if(st.chip) st.chip.textContent=t; }
-    if(st.btn){ st.btn.textContent='3D'; st.btn.className=(st.on&&st.ok)?'btn on':'btn'; } // V21n: Klartext 3D und Leuchten, wenn die Ansicht an ist
+    if(st.btn){ st.btn.textContent=(st.on&&st.ok)?'2D':'3D'; st.btn.className=(st.on&&st.ok)?'btn on':'btn'; } // V21x: solange 3D laeuft, zeigt der Knopf 2D (antippen fuer die flache Karte), sonst 3D
   }
   function toggle(){
     st.on=!st.on;
@@ -5275,7 +5311,7 @@ const KG3D=(function(){
 (function(){
   try{
     const b3=document.createElement('button');
-    b3.id='btn3d'; b3.className='btn'; b3.title='3D-Ansicht an/aus';
+    b3.id='btn3d'; b3.className='btn'; b3.title='Ansicht umschalten: 3D-Landschaft oder flache 2D-Karte';
     b3.textContent='3D'; b3.style.fontWeight='700'; // V21n: Klartext statt Eis-Wuerfel, damit jeder den Knopf sofort findet
     const ref=$('btnSnd');
     if(ref&&ref.parentNode&&ref.parentNode.appendChild) ref.parentNode.appendChild(b3);
