@@ -669,7 +669,8 @@ function mkGL(){
   g._n={buf:0,data:0,draw:0,tex:0,nan:0,floats:0,verts:0};
   ['ARRAY_BUFFER','STATIC_DRAW','DYNAMIC_DRAW','TRIANGLES','DEPTH_TEST','CULL_FACE','BLEND','SRC_ALPHA','ONE_MINUS_SRC_ALPHA','COLOR_BUFFER_BIT','DEPTH_BUFFER_BIT','TEXTURE_2D','RGBA','UNSIGNED_BYTE','TEXTURE_WRAP_S','TEXTURE_WRAP_T','CLAMP_TO_EDGE','TEXTURE_MIN_FILTER','TEXTURE_MAG_FILTER','LINEAR','VERTEX_SHADER','FRAGMENT_SHADER','COMPILE_STATUS','LINK_STATUS','TEXTURE0','UNPACK_FLIP_Y_WEBGL','FLOAT'].forEach(function(k){ g[k]=k; });
   g.createBuffer=function(){ g._n.buf++; return {b:1}; };
-  g.bindBuffer=function(){};
+  g._cur=null; g._ptr=null; // V22i: Zeichnen mit fremden Ecken-Zeigern zaehlen (att nach bindBuffer)
+  g.bindBuffer=function(t,b){ g._cur=b; };
   g.bufferData=function(t,d){ if(d&&d.length){ g._n.data++; g._n.floats+=d.length; } };
   g.createShader=function(){ return {}; };
   g.shaderSource=function(){}; g.compileShader=function(){};
@@ -680,7 +681,7 @@ function mkGL(){
   g.useProgram=function(){};
   g.getUniformLocation=function(){ return {u:1}; };
   g.getAttribLocation=function(){ return 1; };
-  g.enableVertexAttribArray=function(){}; g.vertexAttribPointer=function(){};
+  g.enableVertexAttribArray=function(){}; g.vertexAttribPointer=function(){ g._ptr=g._cur; }; // V22i: der Zeiger klebt am zuletzt gebundenen Puffer
   g.uniformMatrix4fv=function(l,tr,v){ for(let i=0;i<v.length;i++){ if(v[i]!==v[i]) g._n.nan++; } };
   g.uniform1i=function(){};
   g.uniform3f=function(){}; // V21u: Distanz-Nebel (uSky)
@@ -692,7 +693,7 @@ function mkGL(){
   g.viewport=function(){}; g.clearColor=function(){}; g.clear=function(){};
   g.enable=function(){}; g.disable=function(){}; g.blendFunc=function(){};
   g.depthMask=function(){};
-  g.drawArrays=function(m,f,cnt){ g._n.draw++; g._n.verts+=cnt; };
+  g.drawArrays=function(m,f,cnt){ g._n.draw++; g._n.verts+=cnt; if(g._ptr!==g._cur){ g._n.orphanDraws=(g._n.orphanDraws||0)+1; } }; // V22i: gezeichnet ohne eigene Zeiger = unsichtbar auf echten Geraeten
   return g;
 }
 const GLM=mkGL();
@@ -867,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22h')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22i')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22h · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22i · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1296,7 +1297,7 @@ KG3D._st.on=false;
 // ==== 45. V22h: MG-Trupp als echter Koerper in der Raum-Ansicht ====
 section('V22h: MG-Trupp als echter Koerper in der Raum-Ansicht');
 const css22h=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22h,'V22h')===10,'10 V22h-Markierungen (acht Kommentar-Stellen und zwei Versions-Zeilen)');
+ok(count(css22h,'V22h')===8,'8 V22h-Markierungen in game.js (die Version-Zeilen tragen jetzt V22i)');
 ok(count(css22h,'echter Koerper in der Raum-Ansicht')===1&&count(css22h,'statt als Bild')===1,'der Trupp zeichnet sich als Koerper statt als Bild');
 ok(count(css22h,'Stuetzbein')===3&&count(css22h,'Munitionskiste')===1,'drei Stuetzbeine und die Munitionskiste des Laders im Koerper');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1314,6 +1315,21 @@ const mg45=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead
 if(mg45){ const altBN=KG3D._st.unitBN; mg45.hp=mg45.maxhp*0.5; KG3D.frame();
   ok(KG3D._st.unitBN<altBN,'bei Verlusten schrumpft der Koerper: der Lader faellt zuerst weg ('+altBN+' zu '+KG3D._st.unitBN+' Ecken)');
 }
+KG3D._st.on=false;
+
+// ==== 46. V22i: Zeiger auf den eigenen Koerper-Puffer (MG-Team sichtbar auf echten Geraeten) ====
+section('V22i: Zeiger auf den eigenen Koerper-Puffer (MG-Team sichtbar auf echten Geraeten)');
+const css22i=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22i,'V22i')===3,'3 V22i-Markierungen (eine Fix-Stelle und zwei Versions-Zeilen)');
+ok(count(css22i,'Zeiger auf den eigenen Puffer stellen')===1,'der Fix-Kommentar nennt die Ursache: fremde Ecken-Zeiger lassen den Trupp unsichtbar werden');
+ok(count(css22i,"att(gl,st.progF,'aP',3,28,0)")===3,'drei Zeiger-Aufrufe im Flachfarben-Gang: Baeume, Gebaeude und der eigene Koerper-Puffer');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>2000,'der Koerper-Aufbau laeuft weiter ('+KG3D._st.unitBN+' Ecken)');
+ok(!GLM._n.orphanDraws,'kein einziger Zeichen-Aufruf mit fremden Ecken-Zeigern ('+(GLM._n.orphanDraws||0)+' verwaist)');
 KG3D._st.on=false;
 
 done();
