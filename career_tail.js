@@ -733,4 +733,21 @@ ok(zoom===4,'2D: Gefechts-Karte zoomt bis 400 % und stoppt dort');
 applyZoom(1/1.35);
 ok(zoom<4&&zoom>0.24,'2D: Zoom-Rückgang wirkt weiter');
 
+// ==== 24. V21m: Schräger von oben ====
+section('V21m: Schräger von oben');
+const css21m=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21m,'V21m')===1,'eine V21m-Markierung (Kamera-Winkel)');
+ok(count(css21m,'el:0.72')===1,'Kamera-Standardwinkel 0.72 rad statt 0.94');
+ok(KG3D._st.el===0.72,'Kamera-Objekt startet wirklich mit dem neuen Winkel');
+KG3D._st.zf=1;
+const pm21=KG3D.camCalc(1194,810);
+const ratio21m=pm21.eye[1]/pm21.dist;
+ok(ratio21m>0.63&&ratio21m<0.68,'Blick kommt schräger: Kamera-Höhe '+Math.round(ratio21m*100)+' % der Distanz (vorher 81 %)');
+ok(!Array.prototype.some.call(pm21.m,function(v){ return v!==v; }),'Kamera-Matrix ohne NaN im schräfen Winkel');
+KG3D._st.cx=WW/2; KG3D._st.cy=WH/2; KG3D._st.zf=1; KG3D._st.cc=null;
+const pa21=KG3D.project(WW/2,WH/2);
+ok(Math.abs(pa21.x-1194/2)<40&&Math.abs(pa21.y-810/2)<40,'Zielpunkt unter der Kamera liegt in der Bildschirmmitte ('+Math.round(pa21.x)+'/'+Math.round(pa21.y)+')');
+const pb21=KG3D.pick(597,405);
+ok(Math.abs(pb21.x-WW/2)<140&&Math.abs(pb21.y-WH/2)<140,'Strahl durch die Bildmitte trifft die Karte auch im schräfen Blick');
+
 done();
