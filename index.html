@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21t · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21u · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -418,7 +418,7 @@
       <ul>
         <li>Im Gefecht: Der Knopf <b>3D</b> oben in der Leiste (direkt neben dem Ton-Knopf) schaltet die Landschaft auf echte 3D-Ansicht um. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte. Der Knopf leuchtet, wenn 3D an ist. Auf der Feldzug-Karte bleibt die Ansicht 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21t · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21u · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1542,6 +1542,7 @@ const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'), mctx=mini.getContext('2d');
 const DPR=Math.min(window.devicePixelRatio||1,2);
 let S=null, SEL=[], cam={x:0,y:0}, zoom=0.62, terrC=null, terrMini=null;
+let LABELS=(storeGet('k1944-labels')!=='0'); // V21u: Beschriftung an/aus, Knopf Aa neben Ton und 3D
 let started=false, curFac='british', curDiff='veteran';
 const MAPKEYS=MAPTYPES.map(function(t){ return t.key; });
 let curMap={ type:'fluss', seed:11 };
@@ -2243,6 +2244,7 @@ function renderCore(){
     }
   }
   // Ortsnamen
+  if(LABELS){ // V21u: mit dem Aa-Knopf bleibt die Karte vollkommen frei von Schrift
   ctx.font='700 11px system-ui,sans-serif'; ctx.textAlign='center';
   for(const t of S.towns){
     const cx=t.x*TILE+16, cy=t.y*TILE+16;
@@ -2254,6 +2256,7 @@ function renderCore(){
     cRoundRect(ctx,sc.x-wtxt/2-5,sc.y-10,wtxt+10,14,5); ctx.fill();
     ctx.fillStyle=t.owner==='p'?'#cfe2f3':(t.hq?'#f3c8b0':'#e8dcc0');
     ctx.fillText(t.name,sc.x,sc.y+1);
+  }
   }
   if(S.biome==='winter') drawWinterFires(vw,vh);
   if(PIOBUILD){ // V18: Baustellen-Marker, solange der Pionier unterwegs ist
@@ -3118,12 +3121,14 @@ function updateHUD(){
   }
   const logEl=$('log');
   logEl.innerHTML='';
+  if(LABELS){ // V21u: der Aa-Knopf stellt die Meldungen ganz ab
   for(const m of S.msgs.slice(-2)){ // V21t: nur die zwei neuesten Meldungen, das Spielfeld bleibt frei von Schrift
     const age=S.time-m.t;
     if(age>10) continue; // V21t: nach 10 Sekunden ist die Meldung ganz weg statt halb sichtbar zu bleiben
     const d=document.createElement('div');
     d.textContent=m.txt; d.style.opacity=String(clamp(1.2-age/10,0,1));
     logEl.appendChild(d);
+  }
   }
 }
 function showEnd(){
@@ -4682,11 +4687,11 @@ let gameLoopOverShown=null;
 // Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
 const KG3D=(function(){
   const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')==='1'), gl:null, cvG:null,
-    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.58, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: noch schräger (0.58 statt 0.72), damit die 3D-Tiefe sofort ins Auge fällt
+    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
     buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, cc:null, unitTex:{} };
   function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
-  function th(t){ return t===TC.WATER?-7:(t===TC.BRIDGE?-1.5:(t===TC.FOREST?3:(t===TC.HILL?34:0))); } // V21o: Hügel ragen deutlich heraus; V21t: Höhe 34 statt 22, Hügel lesen sich als echte Berge
+  function th(t){ return t===TC.WATER?-10:(t===TC.BRIDGE?-1.5:(t===TC.FOREST?8:(t===TC.HILL?46:0))); } // V21o: Hügel ragen deutlich heraus; V21t: Höhe 34; V21u: Hügel 46, Wald 8, Wasser -10, das Relief trägt die Tiefe
   function hAt(wx,wy){
     const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
     if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
@@ -4768,8 +4773,9 @@ const KG3D=(function(){
   function centerAt(x,y){ st.cx=Math.max(0,Math.min(WW,x)); st.cy=Math.max(0,Math.min(WH,y)); }
   function resetCam(){ st.cx=WW/2; st.cy=WH*0.55; st.zf=1; st.cc=null; }
   // ---- Shader (GLSL ES 1.00, keine Built-Ins) ----
-  const VS_T='attribute vec3 aP; attribute vec2 aT; attribute float aS; uniform mat4 uM; varying vec2 vT; varying float vS;\nvoid main(){ vT=aT; vS=aS; gl_Position=uM*vec4(aP,1.0); }';
-  const FS_T='precision mediump float; varying vec2 vT; varying float vS; uniform sampler2D uTex;\nvoid main(){ vec4 c=texture2D(uTex,vT); gl_FragColor=vec4(c.rgb*vS,c.a); }';
+  // V21u: Distanz-Nebel: aZ/vZ mischen ferne Geländeteile in den Himmelston (uSky)
+  const VS_T='attribute vec3 aP; attribute vec2 aT; attribute float aS; attribute float aZ; uniform mat4 uM; varying vec2 vT; varying float vS; varying float vZ;\nvoid main(){ vT=aT; vS=aS; vZ=aZ; gl_Position=uM*vec4(aP,1.0); }';
+  const FS_T='precision mediump float; varying vec2 vT; varying float vS; varying float vZ; uniform sampler2D uTex; uniform vec3 uSky;\nvoid main(){ vec4 c=texture2D(uTex,vT); gl_FragColor=vec4(mix(c.rgb*vS,uSky,vZ),c.a); }';
   const VS_F='attribute vec3 aP; attribute vec4 aC; uniform mat4 uM; varying vec4 vC;\nvoid main(){ vC=aC; gl_Position=uM*vec4(aP,1.0); }';
   const FS_F='precision mediump float; varying vec4 vC;\nvoid main(){ gl_FragColor=vC; }';
   function mkProg(gl,vs,fs){
@@ -4803,8 +4809,9 @@ const KG3D=(function(){
       st.progT=mkProg(gl,VS_T,FS_T); st.progF=mkProg(gl,VS_F,FS_F);
       if(!st.progT||!st.progF){ st.why='Programm-Compile fehlgeschlagen'; st.ok=false; syncBtn(); return false; }
       st.uT=gl.getUniformLocation(st.progT,'uM'); st.uTex=gl.getUniformLocation(st.progT,'uTex');
+      st.uSky=gl.getUniformLocation(st.progT,'uSky'); // V21u: Himmelton fuer den Distanz-Nebel
       st.uF=gl.getUniformLocation(st.progF,'uM');
-      st.buf={ terr:gl.createBuffer(), terrS:gl.createBuffer(), trees:gl.createBuffer(),
+      st.buf={ terr:gl.createBuffer(), terrS:gl.createBuffer(), terrZ:gl.createBuffer(), trees:gl.createBuffer(), // V21u: terrZ traegt den Distanz-Nebel
         bldg:gl.createBuffer(), unit:gl.createBuffer(), ring:gl.createBuffer() };
       st.ok=true; st.why='';
       if(S&&terrC){ st.terKey=''; }
@@ -4876,6 +4883,10 @@ const KG3D=(function(){
     st.shArr=sh;
     gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
     gl.bufferData(gl.ARRAY_BUFFER,sh,gl.DYNAMIC_DRAW);
+    st.hazeArr=new Float32Array(st.terrN); // V21u: Distanz-Nebel pro Gelände-Ecke, startet unsichtbar
+    st.tmpHz=new Float32Array(nx*ny);
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrZ);
+    gl.bufferData(gl.ARRAY_BUFFER,st.hazeArr,gl.DYNAMIC_DRAW);
     st.fogArr=F; st.nx=nx;
   }
   function updShade(){
@@ -4896,6 +4907,20 @@ const KG3D=(function(){
     for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]]*st.ligArr[st.cIdx[i]]; // V21t: Hang-Licht bleibt fest, nur der Nebel zieht neu
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.terrS);
     st.gl.bufferData(st.gl.ARRAY_BUFFER,sh,st.gl.DYNAMIC_DRAW);
+  }
+  function updHaze(cc,sk){ // V21u: Distanz-Nebel, ferne Geländeteile lösen sich in den Himmelston auf
+    const nx=st.nx, ny=st.fogArr.length/nx, tmp=st.tmpHz;
+    const d0=cc.dist*0.5, d1=cc.dist*2.1;
+    for(let gy=0;gy<ny;gy++) for(let gx=0;gx<nx;gx++){
+      const d=Math.hypot(gx*TILE-cc.eye[0],gy*TILE-cc.eye[2]);
+      tmp[gy*nx+gx]=Math.max(0,Math.min(0.6,(d-d0)/(d1-d0)));
+    }
+    const hz=st.hazeArr, ci=st.cIdx;
+    for(let i=0;i<hz.length;i++) hz[i]=tmp[ci[i]];
+    const gl=st.gl;
+    gl.uniform3f(st.uSky,sk[0],sk[1],sk[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrZ);
+    gl.bufferData(gl.ARRAY_BUFFER,hz,gl.DYNAMIC_DRAW);
   }
   function tri(V,ax,ay,az,ar,ag,ab,bx,by,bz,br2,bg2,bb2,cx2,cy2,cz2,cr,cg,cb){
     V.push(ax,ay,az,ar,ag,ab,1, bx,by,bz,br2,bg2,bb2,1, cx2,cy2,cz2,cr,cg,cb,1);
@@ -5147,11 +5172,15 @@ const KG3D=(function(){
       gl.uniformMatrix4fv(st.uT,false,cc.m);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texFor(terrC)); gl.uniform1i(st.uTex,0);
       updShade();
+      updHaze(cc,sk); // V21u: Nebel-Kanal jedes Frame mit der Kamera mitziehen
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
       att(gl,st.progT,'aP',3,20,0); att(gl,st.progT,'aT',2,20,12);
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
       att(gl,st.progT,'aS',1,4,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrZ);
+      att(gl,st.progT,'aZ',1,4,0);
       gl.drawArrays(gl.TRIANGLES,0,st.terrN);
+      if(gl.disableVertexAttribArray){ const azL=gl.getAttribLocation(st.progT,'aZ'); if(azL>=0) gl.disableVertexAttribArray(azL); } // V21u: Ringe und Truppen bleiben ohne Nebel-Attribut, vZ faellt auf 0
       // 2) Baeume und Gebaeude in Flachfarben mit eingebackenem Licht
       gl.useProgram(st.progF);
       gl.uniformMatrix4fv(st.uF,false,cc.m);
@@ -5236,6 +5265,11 @@ const KG3D=(function(){
     chip.style.cssText='position:absolute;top:54px;right:8px;z-index:60;background:rgba(12,16,10,0.72);color:#dfe8d8;font:600 10px system-ui,sans-serif;padding:3px 7px;border-radius:8px;pointer-events:none;max-width:52vw';
     if(document.body&&document.body.appendChild) document.body.appendChild(chip);
     KG3D.setChip(chip);
+    const bL=document.createElement('button'); // V21u: Beschriftung an/aus, weil Schrift im Spielfeld stören kann
+    bL.id='btnLbl'; bL.className='btn'+(LABELS?' on':''); bL.title='Beschriftung an/aus';
+    bL.textContent='Aa'; bL.style.fontWeight='700';
+    if(b3.parentNode&&b3.parentNode.appendChild) b3.parentNode.appendChild(bL);
+    bL.onclick=function(){ LABELS=!LABELS; storeSet('k1944-labels',LABELS?'1':'0'); bL.className='btn'+(LABELS?' on':''); };
   }catch(e){}
 })();
 try{
