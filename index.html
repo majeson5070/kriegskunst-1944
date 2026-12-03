@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22c · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22d · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22c · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22d · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5129,9 +5129,33 @@ const KG3D=(function(){
     const chx=x0+(x1-x0)*0.24, chb=y1+(yr-y1)*0.35, chT=yr+3.5;
     boxC(V,chx-2.6,chx+2.6,chb,chT,zm-4.2,zm-1,hx('#8a5f4a'));
   }
+  function quadA(V,a,b,c,d){ // V22d: Boden-Flaechen mit Rest-Durchsichtigkeit (Brand- und Oel-Flaeche)
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],a[6], b[0],b[1],b[2],b[3],b[4],b[5],b[6], c[0],c[1],c[2],c[3],c[4],c[5],c[6]);
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],a[6], c[0],c[1],c[2],c[3],c[4],c[5],c[6], d[0],d[1],d[2],d[3],d[4],d[5],d[6]);
+  }
+  function wrackB(V,x,z,rot){ // V22d: ausgebrannter Panzer als Koerper, gleiche Stelle und Drehung wie das flache Bild
+    const gy=hAt(x,z), cr=Math.cos(rot), sr=Math.sin(rot);
+    const Q=function(dx,dz,y){ return [x+dx*cr-dz*sr, y, z+dx*sr+dz*cr]; };
+    const oy=hAt(x,z)+0.4, sh=[0.03,0.05,0.03,0.26], ol=[0.06,0.05,0.03,0.22];
+    quadA(V,Q(-15,-13,oy).concat(sh),Q(15,-13,oy).concat(sh),Q(15,13,oy).concat(sh),Q(-15,13,oy).concat(sh));
+    quadA(V,Q(-26,-13,oy).concat(ol),Q(26,-13,oy).concat(ol),Q(26,13,oy).concat(ol),Q(-26,13,oy).concat(ol));
+    const hu=hx('#3a352c'), tu=hx('#464035'), ro=hx('#2e2a22');
+    quadC(V,Q(-13,-8,gy).concat(hu),Q(13,-8,gy).concat(hu),Q(13,-8,gy+5).concat(hu),Q(-13,-8,gy+5).concat(hu));
+    quadC(V,Q(-13,8,gy).concat(hu),Q(-13,8,gy+5).concat(hu),Q(13,8,gy+5).concat(hu),Q(13,8,gy).concat(hu));
+    quadC(V,Q(-13,-8,gy).concat(hu),Q(-13,-8,gy+5).concat(hu),Q(-13,8,gy+5).concat(hu),Q(-13,8,gy).concat(hu));
+    quadC(V,Q(13,-8,gy).concat(hu),Q(13,8,gy).concat(hu),Q(13,8,gy+5).concat(hu),Q(13,-8,gy+5).concat(hu));
+    quadC(V,Q(-13,-8,gy+5).concat(tu),Q(13,-8,gy+5).concat(tu),Q(13,8,gy+5).concat(tu),Q(-13,8,gy+5).concat(tu));
+    quadC(V,Q(-6,-11,gy+5).concat(tu),Q(6,-11,gy+5).concat(tu),Q(6,-1,gy+9).concat(tu),Q(-6,-1,gy+9).concat(tu));
+    quadC(V,Q(2,-6,gy+7).concat(ro),Q(19,-14,gy+9.5).concat(ro),Q(19,-11,gy+9.5).concat(ro),Q(2,-3,gy+7).concat(ro));
+  }
   function slitB(V,x,z){ // V21q: Schießscharte auf der Kameraseite des Bunkers
     const y0=hAt(x,z)-1, y1=y0+5, zf=z+8.35, dk=[0.08,0.09,0.10];
     quadC(V,[x-8,y1-1.6,zf].concat(dk),[x+8,y1-1.6,zf].concat(dk),[x+8,y1-0.6,zf].concat(dk),[x-8,y1-0.6,zf].concat(dk));
+  }
+  function sandbagB(V,x,z){ // V22d: Sandsack-Ring um den Bunker wie in der flachen Karte
+    const gy=hAt(x,z), sc=hx('#6d6353');
+    for(let i=0;i<8;i++){ const a2=i/8*Math.PI*2+0.39, sx=x+Math.cos(a2)*15, sz=z+Math.sin(a2)*10.5;
+      boxC(V,sx-3,sx+3,gy,gy+2.6,sz-2.3,sz+2.3,sc); }
   }
   function roofT(V,x,z){ // V21q: kleines Spitzdach für den Wachturm
     const y0=hAt(x,z)-1, yb=y0+24, yt=yb+6, c=hx('#4d4238');
@@ -5140,20 +5164,71 @@ const KG3D=(function(){
     tri(V,x-7,yb,z-7,c[0],c[1],c[2], x,yt,z,c[0],c[1],c[2], x-7,yb,z+7,c[0],c[1],c[2]);
     tri(V,x+7,yb,z-7,c[0],c[1],c[2], x+7,yb,z+7,c[0],c[1],c[2], x,yt,z,c[0],c[1],c[2]);
   }
+  function werkB(V,w){ // V22d: Werkstatt als echte Halle mit Satteldach, Werkstor, Fenster, Anbau und Kran
+    const px=(w.side==='p'), wall=hx(px?'#7d7466':'#6d6357'), roof=hx(px?'#948a79':'#857a6d');
+    const x=w.x, z=w.y, gy=hAt(x,z)-1;
+    const x0=x-17,x1=x+17,z0=z-13,z1=z+13,y1=gy+10,yr=gy+17;
+    shadowQ(V,x,z,44,34);
+    const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58), rW=mulC(roof,0.85);
+    quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
+    quadC(V,[x0,gy,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,gy,z1].concat(wS));
+    quadC(V,[x0,gy,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,gy,z1].concat(wN));
+    quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
+    quadC(V,[x0,y1,z0].concat(rN),[x1,y1,z0].concat(rN),[x1,yr,z].concat(rN),[x0,yr,z].concat(rN));
+    quadC(V,[x0,y1,z1].concat(rS),[x0,yr,z].concat(rS),[x1,yr,z].concat(rS),[x1,y1,z1].concat(rS));
+    tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2], x0,yr,z,rW[0],rW[1],rW[2]);
+    tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,yr,z,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2]);
+    const zf=z1+0.35, dk=[0.10,0.11,0.13], gl=[1.0,0.85,0.4];
+    quadC(V,[x-8,gy+0.5,zf].concat(dk),[x+8,gy+0.5,zf].concat(dk),[x+8,gy+7,zf].concat(dk),[x-8,gy+7,zf].concat(dk));
+    quadC(V,[x+9,gy+3,zf].concat(gl),[x+15,gy+3,zf].concat(gl),[x+15,gy+9,zf].concat(gl),[x+9,gy+9,zf].concat(gl));
+    const wing=hx('#8a7452'), kran=hx('#4a3f2e');
+    boxB(V,x-21,z,12,14,7,wing);
+    boxC(V,x+17,x+19,gy+6,gy+19,z-1,z+1,kran);
+    boxC(V,x+17,x+31,gy+17.5,gy+19,z-1,z+1,kran);
+  }
+  function towerB(V,t){ // V22d: Holzturm mit schraegen Beinen, Streben, Plattform und Bruestung wie in der flachen Karte
+    const x=t.x, z=t.y, gy=hAt(x,z), leg=hx('#6b4f33'), plt=hx('#8a6b45'), bra=hx('#a5825a');
+    shadowQ(V,x,z,30,22);
+    quadC(V,[x-9,gy,z-7].concat(leg),[x-5.5,gy+19,z-4].concat(leg),[x-4.1,gy+19,z-4].concat(leg),[x-7.6,gy,z-7].concat(leg));
+    quadC(V,[x+9,gy,z-7].concat(leg),[x+7.6,gy,z-7].concat(leg),[x+4.1,gy+19,z-4].concat(leg),[x+5.5,gy+19,z-4].concat(leg));
+    quadC(V,[x-9,gy,z+7].concat(leg),[x-7.6,gy,z+7].concat(leg),[x-4.1,gy+19,z+4].concat(leg),[x-5.5,gy+19,z+4].concat(leg));
+    quadC(V,[x+9,gy,z+7].concat(leg),[x+5.5,gy+19,z+4].concat(leg),[x+4.1,gy+19,z+4].concat(leg),[x+7.6,gy,z+7].concat(leg));
+    quadC(V,[x-6,gy+8,z-6].concat(leg),[x+6,gy+8,z-6].concat(leg),[x+6,gy+9.2,z-6].concat(leg),[x-6,gy+9.2,z-6].concat(leg));
+    quadC(V,[x-6,gy+8,z+6].concat(leg),[x-6,gy+9.2,z+6].concat(leg),[x+6,gy+9.2,z+6].concat(leg),[x+6,gy+8,z+6].concat(leg));
+    quadC(V,[x-6,gy+8,z-6].concat(leg),[x-6,gy+9.2,z-6].concat(leg),[x-6,gy+9.2,z+6].concat(leg),[x-6,gy+8,z+6].concat(leg));
+    quadC(V,[x+6,gy+8,z-6].concat(leg),[x+6,gy+8,z+6].concat(leg),[x+6,gy+9.2,z+6].concat(leg),[x+6,gy+9.2,z-6].concat(leg));
+    boxC(V,x-12,x+12,gy+19,gy+23,z-6,z+6,plt);
+    boxC(V,x-12,x+11.4,gy+23,gy+26,z-6,z-5.4,bra);
+    boxC(V,x-12,x+11.4,gy+23,gy+26,z+5.4,z+6,bra);
+    boxC(V,x-12,x-11.4,gy+23,gy+26,z-6,z+6,bra);
+    boxC(V,x+11.4,x+12,gy+23,gy+26,z-6,z+6,bra);
+  }
   function buildBldg(){
     const V=[];
     const vis=function(o){ if(o.side!=='e') return 1; return (tileFog(S,Math.floor(o.x/TILE),Math.floor(o.y/TILE))&2)?1:0; };
     for(const h of S.houses){ if(!vis(h)) continue; houseB(V,h,1,1); }
     for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,1.3,1); }
-    for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,26,20,8,hx('#6a675a'),1); slitB(V,b.x,b.y); } // V21q: Bunker mit Schießscharte; V22a: staerker bemessen
-    for(const w of S.werks){ if(!vis(w)) continue; boxB(V,w.x,w.y,34,26,10,hx('#5c5850'),1); }
-    for(const t of S.towers){ if(!vis(t)) continue; boxB(V,t.x,t.y,10,10,24,hx('#6a5a44'),1); roofT(V,t.x,t.y); } // V21q: Wachturm mit Spitzdach
+    for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,26,20,8,hx('#6a675a'),1); slitB(V,b.x,b.y); sandbagB(V,b.x,b.y); } // V21q: Bunker mit Schießscharte; V22a: staerker bemessen; V22d: Sandsaecke davor
+    for(const w of S.werks){ if(!vis(w)) continue; werkB(V,w); } // V22d: Halle mit Dach, Tor, Fenster, Anbau und Kran statt kahlen Kasten
+    for(const t of S.towers){ if(!vis(t)) continue; towerB(V,t); roofT(V,t.x,t.y); } // V21q: Wachturm mit Spitzdach; V22d: Holzbeine und Bruestung
     for(const t of S.towns){ // V21o: jeder Ort bekommt seine fünf Häuser als echte 3D-Körper
       if(!(tileFog(S,t.x,t.y)&1)) continue;
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
       const toff=[[-58,-8],[0,-40],[58,-4],[-30,26],[24,28]]; // V22a: gleiche Stellen wie in der flachen Karte
       for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],34+trnd()*8,20+trnd()*6,trnd); } // V22a: groessere Grundrisse; V21v: Zufalls-Generator mitgeben für Paletten und Höhen
       flagB(V,tcx-50,tcy-26,t); // V22c: die Fahne des Besitzers weht als Koerper ueber dem Ort
+    }
+    let wn=0;
+    { // V22d: die ausgebrannten Panzer stehen in der Raum-Ansicht als Koerper, nur auf erkundetem Boden
+      const wr=mulberry32(((S.seed||11)*57+11)>>>0);
+      const nW=2+Math.floor(wr()*3);
+      for(let i=0;i<nW;i++){
+        let gx=Math.floor(wr()*MW), gy=Math.floor(wr()*MH), guard=0;
+        while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS) break; gx=Math.floor(wr()*MW); gy=Math.floor(wr()*MH); guard++; }
+        const wx=gx*TILE+8+wr()*14, wy=gy*TILE+8+wr()*14, rot=wr()*3.14;
+        if(!(S.fog[gy*MW+gx]&1)) continue;
+        wrackB(V,wx,wy,rot); wn++;
+      }
     }
     for(let by=0;by<MH;by++) for(let bx=0;bx<MW;bx++){ // V21x: Bruecken als echte Koerper mit Gelaender und Pfosten
       if(S.map[by*MW+bx]!==TC.BRIDGE) continue;
@@ -5176,7 +5251,7 @@ const KG3D=(function(){
         if(dnn!==TC.BRIDGE){ boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy+14),hAt(bcx-14.5,bcy+14)+4,bcy+12.8,bcy+15.2,post); boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy+14),hAt(bcx+14.5,bcy+14)+4,bcy+12.8,bcy+15.2,post); }
       }
     }
-    st.bldgN=V.length/7;
+    st.bldgN=V.length/7; st.wrackN=wn; // V22d: Wrack-Zaehler fuer die Pruefung
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.bldg);
     st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(V),st.gl.STATIC_DRAW);
   }
