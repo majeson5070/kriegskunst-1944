@@ -862,9 +862,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21u')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21v')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21u · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21v · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -929,7 +929,7 @@ KG3D._st.on=false;
 // ==== 32. V21u: Tiefe wie ein Feld-Blick, Aa-Knopf ====
 section('V21u: Tiefe wie ein Feld-Blick, Aa-Knopf');
 const css21u=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21u,'V21u')===15,'15 V21u-Markierungen über alle Änderungen');
+ok(count(css21u,'V21u')===13,'13 V21u-Markierungen in game.js (die Version-Zeilen tragen jetzt V21v)');
 ok(count(css21u,'el:0.45')===1&&count(css21u,'el:0.58')===0,'Kamera noch einmal tiefer: der Blick geht übers Feld');
 ok(count(css21u,'TC.HILL?46')===1&&count(css21u,'TC.HILL?34')===0,'Hügel-Höhe 46 statt 34');
 ok(count(css21u,'attribute float aZ')===1&&count(css21u,'uniform vec3 uSky')===1,'Distanz-Nebel: ferne Teile lösen sich in den Himmelston');
@@ -960,5 +960,23 @@ render();
 ok(TAGS.cv._ctx._texts.some(function(T){ return T[0]===t32.name; }),'Aa an: der Ortsname steht wieder da');
 updateHUD();
 ok(TAGS.log.children.length===1,'Aa an: die Meldung erscheint wieder');
+
+// ==== 33. V21v: Häuser wie aus einer 3D-Engine ====
+section('V21v: Häuser wie aus einer 3D-Engine');
+const css21v=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21v,'V21v')===12,'12 V21v-Markierungen über alle Änderungen');
+ok(count(css21v,'shadowQ')===3,'Bodenschatten: Helfer definiert, Häuser und Dorfhäuser rufen ihn auf');
+ok(count(css21v,'mulC(wpx,1.18)')===2&&count(css21v,'mulC(wpx,1.06)')===0,'Nord-West-Wände deutlich heller als Süd-Ost-Wände');
+ok(count(css21v,'Fensterbank')===2,'Fenster bekommen Bänke und wirken wie Öffnungen');
+ok(count(css21v,'PAL=[')===1&&count(css21v,'20+trnd()*6,14+trnd()*5,trnd')===1,'vier Haus-Paletten mit Zufalls-Generator, keine Zwillinge');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.bldgN>6000,'Schatten und Fensterverfeinerung vergrößern das Haus-Modell ('+KG3D._st.bldgN+' Vertices)');
+ok(KG3D._st.ok===true,'alle Gebäude-Helfer laufen ohne Fehler durch den Frame');
+KG3D._st.on=false;
 
 done();
