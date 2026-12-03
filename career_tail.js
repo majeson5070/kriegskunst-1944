@@ -809,4 +809,52 @@ const o9=threeRowOffsets(nineF,1,0);
 const rows9=[Math.round(o9[0].x),Math.round(o9[3].x),Math.round(o9[6].x)];
 ok(rows9[0]===0&&rows9[1]===-64&&rows9[2]===-128,'neun Truppen bilden drei saubere Reihen hintereinander');
 
+// ==== 28. V21q: Hügel offen, Gebäudedetails, Eroberung, Fahnen ====
+section('V21q: Hügel offen, Details, Eroberung, Fahnen');
+const css21q=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21q,'V21q')===13,'13 V21q-Markierungen über alle Änderungen');
+ok(count(css21q,"{name:'Huegel',  spd:0.72, def:0.35, block:false, noVeh:false}")===1,'Hügel sind für Panzer und Fahrzeuge offen');
+ok(count(css21q,'drawFlag')===2,'Landesfahnen-Helfer definiert und aufgerufen');
+ok(count(css21q,'detailB')===3,'Gebäude-Detail-Helfer definiert und an beiden Haustypen aufgerufen');
+ok(count(css21q,'stockt:')===1,'Eroberungs-Hinweis im Meldungs-Log');
+ok(typeof drawFlag==='function','Fahnen-Funktion existiert');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+let hillT=null;
+for(let hy=0;hy<MH&&!hillT;hy++) for(let hx=0;hx<MW;hx++){ if(S.map[hy*MW+hx]===TC.HILL){ hillT=[hx,hy]; break; } }
+ok(!!hillT,'die Karte hat einen Hügel');
+if(hillT){
+  let startT=null;
+  const dirs21q=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+  for(const dd of dirs21q){
+    const nx=hillT[0]+dd[0], ny=hillT[1]+dd[1];
+    if(nx>=0&&ny>=0&&nx<MW&&ny<MH&&S.map[ny*MW+nx]===TC.GRASS){ startT=[nx,ny]; break; }
+  }
+  const pathH=startT?findPath(S,startT[0]*TILE+16,startT[1]*TILE+16,hillT[0]*TILE+16,hillT[1]*TILE+16,true,false):null;
+  ok(!!pathH&&pathH.length>0,'Panzer-Weg von der Wiese auf den Hügel klappt');
+}
+const towns21q=S.towns.filter(function(t){ return t.owner==='e'&&!t.hq; });
+const tq=towns21q[0];
+const tcx=tq.x*TILE+16, tcy=tq.y*TILE+16;
+for(const q of S.squads){ if(q.side==='e'){ q.x=tcx+3000; q.y=tcy+3000; } }
+const sqq=S.squads.find(function(q){ return q.side==='p'; });
+sqq.x=tcx+100; sqq.y=tcy; sqq.state='ready';
+for(let i=0;i<2;i++) tickTowns(S,1);
+ok(tq.cap>=99,'Truppe 100 px von der Mitte: Eroberung zählt noch nicht');
+ok(S.msgs.some(function(m){ return /stockt/.test(m.txt); }), 'Hinweis im Log: rücke bis zur Stadtmitte vor');
+sqq.x=tcx; sqq.y=tcy;
+for(let i=0;i<7;i++) tickTowns(S,1);
+ok(tq.owner==='p','Truppe auf der Stadtmitte erobert nach rund 6 Sekunden');
+const t22=S.towns.find(function(t){ return t.owner==='e'&&!t.hq; });
+const foe21q=S.squads.find(function(q){ return q.side==='e'&&!q.dead; });
+const c22x=t22.x*TILE+16, c22y=t22.y*TILE+16;
+sqq.x=c22x; sqq.y=c22y; sqq.state='ready';
+foe21q.x=c22x+50; foe21q.y=c22y; foe21q.state='ready';
+for(let i=0;i<8;i++) tickTowns(S,1);
+ok(t22.owner==='e'&&t22.blkMsg==='feind','Feind an der Stadtmitte blockiert die Eroberung und wird gemeldet');
+KG3D._st.on=true;
+S.fog.fill(1); KG3D._st.terKey='';
+KG3D.frame();
+ok(KG3D._st.bldgN>5000,'Häuser mit Firstband, Fenstern, Tür und Schornstein ('+KG3D._st.bldgN+' Vertices)');
+KG3D._st.on=false;
+
 done();
