@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22e · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22f · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22e · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22f · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -2043,6 +2043,7 @@ function drawSquad(c,sq){
     const shake=(sq.state==='flee')?Math.sin(S.time*22+sq.id)*1.8:0;
     c.translate(shake,0);
     for(const sp of space){
+      if(sq.key==='mg') break; // V22f: das MG-Team zeichnet sich unten als echte WW2-Soldaten selbst
       const fx=sp[0], fy=sp[1];
       c.fillStyle='rgba(15,18,10,0.30)'; c.beginPath(); c.ellipse(fx+3,fy+4,6.4,3,0,0,7); c.fill(); // V21h: Schatten weiter nach Suedost, Licht kommt von Nordwest
       const bd=c.createLinearGradient(fx-4,fy-6,fx+4,fy+5);
@@ -2072,6 +2073,51 @@ function drawSquad(c,sq){
       }
     }
     if(sq.key==='mg'){ // V22e: das MG als echte Waffe: Dreibein, Lauf mit Kuehlrippen und Endkappe, Munitionskette aus Messing
+      const aF22f=sq.face, cF22f=Math.cos(aF22f), sF22f=Math.sin(aF22f);
+      const pt22f=function(lx,ly){ return [lx*cF22f-ly*sF22f, lx*sF22f+ly*cF22f]; };
+      const helm22f=function(hx,hy,rotH){ // V22f: Helm je Seite: Wehrmacht mit Stahlhelm-Silhouette, Alliierte mit weitem Tellerhelm
+        if(sq.side==='e'){
+          c.fillStyle=pal.helm; c.beginPath(); c.ellipse(hx,hy,2.75,2.45,rotH,0,7); c.fill();
+          c.strokeStyle='rgba(0,0,0,0.42)'; c.lineWidth=0.7; c.beginPath(); c.ellipse(hx,hy,2.75,2.45,rotH,0,7); c.stroke();
+        } else {
+          c.fillStyle=pal.helm; c.beginPath(); c.ellipse(hx,hy,3.3,2.85,rotH,0,7); c.fill();
+          c.fillStyle='rgba(255,246,214,0.18)'; c.beginPath(); c.ellipse(hx,hy,2.1,1.8,rotH,0,7); c.fill();
+          c.strokeStyle='rgba(0,0,0,0.42)'; c.lineWidth=0.7; c.beginPath(); c.ellipse(hx,hy,3.3,2.85,rotH,0,7); c.stroke();
+        }
+      };
+      // V22f: der Schuetze liegt hinter der Waffe, laengs zur Feuer-Richtung
+      const gn22f=pt22f(-5,0);
+      c.fillStyle='rgba(15,18,10,0.30)'; c.beginPath(); c.ellipse(gn22f[0]+1.4,gn22f[1]+1.4,6,2.8,aF22f,0,7); c.fill();
+      const bdP22f=c.createLinearGradient(gn22f[0]-2,gn22f[1]-3,gn22f[0]+2,gn22f[1]+3); bdP22f.addColorStop(0,pal.cloth2); bdP22f.addColorStop(1,pal.cloth);
+      c.fillStyle=bdP22f; c.beginPath(); c.ellipse(gn22f[0],gn22f[1],4.5,2.2,aF22f,0,7); c.fill();
+      if(sq.side==='e'){ c.fillStyle='rgba(30,42,30,0.5)'; c.beginPath(); c.arc(gn22f[0]-0.6,gn22f[1]+0.8,0.8,0,7); c.arc(gn22f[0]+0.8,gn22f[1]-0.7,0.7,0,7); c.fill(); }
+      const ft22f=pt22f(-8.6,1.1), ft2f=pt22f(-8.6,-1.1);
+      c.fillStyle='#26221c'; c.beginPath(); c.arc(ft22f[0],ft22f[1],1.05,0,7); c.fill();
+      c.beginPath(); c.arc(ft2f[0],ft2f[1],1.05,0,7); c.fill();
+      const hd22f=pt22f(-2.4,0);
+      helm22f(hd22f[0],hd22f[1],aF22f);
+      if(space.length>=2){ // V22f: der Lader kniet an der Kette, Patronenkiste daneben
+        const ld22f=pt22f(-6.5,-5.2);
+        c.fillStyle='rgba(15,18,10,0.30)'; c.beginPath(); c.ellipse(ld22f[0]+1.5,ld22f[1]+2,5,2.6,0,0,7); c.fill();
+        const bdL22f=c.createLinearGradient(ld22f[0]-4,ld22f[1]-5,ld22f[0]+4,ld22f[1]+4); bdL22f.addColorStop(0,pal.cloth2); bdL22f.addColorStop(1,pal.cloth);
+        c.fillStyle=bdL22f; c.beginPath(); c.arc(ld22f[0],ld22f[1],4.4,0,7); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.3)'; c.lineWidth=0.8; c.beginPath(); c.moveTo(ld22f[0]-3.4,ld22f[1]+1.8); c.lineTo(ld22f[0]+3.4,ld22f[1]+1.8); c.stroke();
+        c.fillStyle='#26221c'; c.beginPath(); c.arc(ld22f[0]-1.8,ld22f[1]+4.4,1,0,7); c.arc(ld22f[0]+1.8,ld22f[1]+4.4,1,0,7); c.fill();
+        const hdL22f=pt22f(-7.1,-8.6);
+        helm22f(hdL22f[0],hdL22f[1],aF22f);
+        c.fillStyle='#4a3d2b'; c.fillRect(ld22f[0]+2.5,ld22f[1]+0.5,4.6,3.2); // Patronenkiste
+        c.strokeStyle='rgba(0,0,0,0.45)'; c.lineWidth=0.6; c.strokeRect(ld22f[0]+2.5,ld22f[1]+0.5,4.6,3.2);
+      }
+      if(space.length>=3){ // V22f: Beobachter mit Fernglas deckt die Flanke
+        const ob22f=pt22f(-1.5,8);
+        c.fillStyle='rgba(15,18,10,0.30)'; c.beginPath(); c.ellipse(ob22f[0]+1.5,ob22f[1]+2,5,2.6,0,0,7); c.fill();
+        const bdB22f=c.createLinearGradient(ob22f[0]-4,ob22f[1]-5,ob22f[0]+4,ob22f[1]+4); bdB22f.addColorStop(0,pal.cloth2); bdB22f.addColorStop(1,pal.cloth);
+        c.fillStyle=bdB22f; c.beginPath(); c.arc(ob22f[0],ob22f[1],4.2,0,7); c.fill();
+        c.fillStyle='#26221c'; c.beginPath(); c.arc(ob22f[0]-1.8,ob22f[1]+4.2,1,0,7); c.arc(ob22f[0]+1.8,ob22f[1]+4.2,1,0,7); c.fill();
+        const hdO22f=pt22f(-2.1,4.6);
+        helm22f(hdO22f[0],hdO22f[1],aF22f);
+        c.fillStyle='#2b2b2b'; c.beginPath(); c.arc(ob22f[0]+1.4,ob22f[1]-1.6,0.85,0,7); c.arc(ob22f[0]+2.8,ob22f[1]-1.3,0.85,0,7); c.fill(); // Fernglas
+      }
       c.save(); c.rotate(sq.face);
       c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=1.5;
       c.beginPath(); // Lafette mit drei Beinen
@@ -5324,15 +5370,48 @@ const KG3D=(function(){
       c.fillStyle=bdG; c.beginPath(); c.arc(24,68,9,0,7); c.fill(); // Schuetze hinter dem Gehaeuse
       c.strokeStyle='rgba(0,0,0,0.3)'; c.lineWidth=1; c.beginPath(); c.moveTo(17.5,72.5); c.lineTo(30.5,72.5); c.stroke();
       c.fillStyle='#26221c'; c.fillRect(17,76,4.2,3); c.fillRect(25.4,76,4.2,3);
-      c.fillStyle=HKIND['mg']||pal.helm; c.beginPath(); c.arc(22.5,59.5,6.5,0,7); c.fill();
-      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.2; c.beginPath(); c.arc(22.5,59.5,6.5,0.9,2.3); c.stroke();
-      c.fillStyle='#4a3d2b'; cRoundRect(c,45,75.5,13,8.5,2); c.fill(); // Munitionskiste beim Lader
+      // V22f: die Mannschaft als echte WW2-Soldaten: Helm-Silhouette je Seite, Gesicht und Uniform-Details
+      if(side==='e'){ // Stahlhelm der Wehrmacht: hohe Kuppel mit ausgelegtem Rand
+        c.fillStyle=pal.helm;
+        c.beginPath(); c.arc(22.5,60.6,6.3,Math.PI,0); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(16.2,60.6); c.lineTo(13.8,64.9); c.lineTo(18,63.1); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(28.8,60.6); c.lineTo(31.2,64.9); c.lineTo(27,63.1); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.1; c.beginPath(); c.arc(22.5,60.6,6.3,Math.PI,0); c.stroke();
+      } else { // Tellerhelm der Alliierten: flache Kuppel auf weitem Schirm
+        c.fillStyle=pal.helm; c.beginPath(); c.ellipse(22.5,62.6,7.9,2.6,0,0,7); c.fill();
+        c.beginPath(); c.arc(22.5,62.4,5,Math.PI,0); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; c.beginPath(); c.ellipse(22.5,62.6,7.9,2.6,0,0,7); c.stroke();
+        c.strokeStyle='rgba(255,246,214,0.3)'; c.beginPath(); c.arc(22.5,62.4,3.6,Math.PI*1.15,Math.PI*1.7); c.stroke();
+      }
+      c.fillStyle='#c9a583'; c.beginPath(); c.ellipse(22.5,63.4,2.3,2,0,0,7); c.fill(); // Gesicht unterm Helm
+      c.fillStyle=pal.cloth2; c.fillRect(19,66.4,7,2.2); // Uniform-Schluss am Hals
+      c.fillStyle='#d8d2c0'; c.beginPath(); c.arc(22.5,68.8,0.6,0,7); c.arc(22.5,70.5,0.6,0,7); c.fill(); // Knopf-Reihe
+      c.strokeStyle='rgba(42,36,26,0.8)'; c.lineWidth=1.1; // Gurtzeug: zwei Riemen von der Schulter zum Bund
+      c.beginPath(); c.moveTo(19.4,66.2); c.lineTo(21.7,72.5); c.moveTo(25.6,66.2); c.lineTo(23.3,72.5); c.stroke();
+      c.fillStyle='#c9a583'; c.beginPath(); c.arc(27.6,69.7,1.5,0,7); c.arc(30.2,68.9,1.5,0,7); c.fill(); // Haende am Gehaeuse-Griff
+      if(side==='e'){ c.fillStyle='rgba(30,42,30,0.5)'; c.beginPath(); c.arc(20.2,69.6,1.1,0,7); c.arc(26.8,66.9,1,0,7); c.arc(23.6,73.4,0.9,0,7); c.fill(); } // Tarnpunkte auf dem Feldanzug
+      c.fillStyle='#4a3d2b'; cRoundRect(c,45,75.5,13,8.5,2); c.fill(); // Patronenkiste beim Lader
       c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; cRoundRect(c,45,75.5,13,8.5,2); c.stroke();
       const bdL=c.createLinearGradient(48,58,58,76); bdL.addColorStop(0,pal.cloth2); bdL.addColorStop(1,pal.cloth);
       c.fillStyle=bdL; c.beginPath(); c.arc(53,68,7.5,0,7); c.fill(); // Lader neben der Kiste
       c.fillStyle='#26221c'; c.fillRect(47.4,75,4,3); c.fillRect(54,75,4,3);
-      c.fillStyle=HKIND['mg']||pal.helm; c.beginPath(); c.arc(51.5,60.5,6,0,7); c.fill();
-      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.2; c.beginPath(); c.arc(51.5,60.5,6,0.9,2.3); c.stroke();
+      c.fillStyle='#d8d2c0'; c.beginPath(); c.arc(53,68.6,0.55,0,7); c.arc(53,70.4,0.55,0,7); c.fill(); // Knopf-Reihe des Laders
+      c.strokeStyle='rgba(42,36,26,0.8)'; c.lineWidth=1; // Gurtzeug des Laders
+      c.beginPath(); c.moveTo(49.6,66.2); c.lineTo(51.6,71.4); c.moveTo(56.4,66.2); c.lineTo(54.4,71.4); c.stroke();
+      if(side==='e'){ // Stahlhelm der Wehrmacht: hohe Kuppel mit ausgelegtem Rand
+        c.fillStyle=pal.helm;
+        c.beginPath(); c.arc(51.5,61.4,5.8,Math.PI,0); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(45.8,61.4); c.lineTo(43.6,65.4); c.lineTo(47.4,63.8); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(57.2,61.4); c.lineTo(59.4,65.4); c.lineTo(55.6,63.8); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.1; c.beginPath(); c.arc(51.5,61.4,5.8,Math.PI,0); c.stroke();
+        c.fillStyle='rgba(30,42,30,0.5)'; c.beginPath(); c.arc(49.4,69.4,1,0,7); c.arc(55.8,66.6,0.9,0,7); c.fill(); // Tarnpunkte auf dem Feldanzug
+      } else { // Tellerhelm der Alliierten: flache Kuppel auf weitem Schirm
+        c.fillStyle=pal.helm; c.beginPath(); c.ellipse(51.5,63,7.2,2.4,0,0,7); c.fill();
+        c.beginPath(); c.arc(51.5,62.8,4.6,Math.PI,0); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; c.beginPath(); c.ellipse(51.5,63,7.2,2.4,0,0,7); c.stroke();
+      }
+      c.fillStyle='#c9a583'; c.beginPath(); c.ellipse(51.5,64.6,2.1,1.8,0,0,7); c.fill(); // Gesicht des Laders
+      c.fillStyle='#c9a583'; c.beginPath(); c.arc(45.4,77.4,1.4,0,7); c.arc(47.9,76.6,1.4,0,7); c.fill(); // Haende fuehren die Kette in die Kiste
     } else {
       const bd=c.createLinearGradient(24,54,40,84); bd.addColorStop(0,pal.cloth2); bd.addColorStop(1,pal.cloth);
       c.fillStyle=bd; c.beginPath(); c.arc(32,70,11,0,7); c.fill();
