@@ -4,12 +4,6 @@ title: "Kriegskunst 1944 – Feldzug in Echtzeit"
 type: "text/html"
 ---
 
----
-name: "kriegskunst"
-title: "Kriegskunst 1944 – Feldzug in Echtzeit"
-type: "text/html"
----
-
 <!doctype html>
 <html lang="de">
 <head>
