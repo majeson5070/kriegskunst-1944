@@ -636,7 +636,7 @@ catch(e2){ ok(false,'render: '+(e2&&e2.message)); }
 section('V21k: 3D-Landschaft');
 const css21k=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21k,'KG3D')===21,'21 KG3D-Verdrahtungen im Spiel-Code');
-ok(count(css21k,'V21k')===16,'sechzehn V21k-Markierungen');
+ok(count(css21k,'V21k')===15,'fuenfzehn V21k-Markierungen (der Kamera-Kommentar traegt jetzt V22b)');
 ok(count(css21k,'Probe-First-Mount')===2&&count(css21k,'Kontext-Typ klebt')===1,'Probe-First-Mount: Shader werden auf einer Wegwerf-Canvas geprueft');
 ok(count(css21k,'precision mediump float')===2,'GLSL ES: Pflicht-Genauigkeit in beiden Fragment-Shadern');
 ok(count(css21k,'Strahl schneidet das Gelände')===1,'Antippen per Strahl durch den Pixel aufs Gelaende');
@@ -649,10 +649,11 @@ curMap={ type:'fluss', seed:71 }; newBattle('british','veteran');
 ok(KG3D.hAt(16,16)>=-7&&KG3D.hAt(16,16)<=23,'Gelaende-Hoehe am Startfeld liegt im Rahmen');
 const pc21=KG3D.camCalc(1194,810);
 ok(pc21.eye[1]>0&&pc21.m.length===16&&!Array.prototype.some.call(pc21.m,function(v){ return v!==v; }),'Kamera-Matrix vollstaendig und ohne NaN');
-const pr21=KG3D.project(WW/2,WH/2);
-ok(Math.abs(pr21.x-1194/2)<90&&Math.abs(pr21.y-810/2)<90,'Kartenmitte projiziert in die Bildschirmmitte ('+Math.round(pr21.x)+'/'+Math.round(pr21.y)+')');
+ok(Math.abs(KG3D._st.cx-(S.towns[0].x*TILE+16))<1&&Math.abs(KG3D._st.cy-(S.towns[0].y*TILE+16))<1,'die Kamera startet ueber dem eigenen Hauptquartier');
+const pr21=KG3D.project(KG3D._st.cx,KG3D._st.cy);
+ok(Math.abs(pr21.x-1194/2)<90&&Math.abs(pr21.y-810/2)<90,'Kamera-Ziel projiziert in die Bildschirmmitte ('+Math.round(pr21.x)+'/'+Math.round(pr21.y)+')');
 const pk21=KG3D.pick(1194/2,810/2);
-ok(Math.abs(pk21.x-WW/2)<120&&Math.abs(pk21.y-WH/2)<120,'Strahl durch die Bildschirmmitte trifft die Kartenmitte');
+ok(Math.abs(pk21.x-KG3D._st.cx)<120&&Math.abs(pk21.y-KG3D._st.cy)<120,'Strahl durch die Bildschirmmitte trifft das Kamera-Ziel');
 KG3D._st.on=false;
 KG3D.toggle();
 ok(KG3D._st.on===true&&KG3D.active()===false,'ohne WebGL faellt die Ansicht still auf 2D zurueck');
@@ -863,9 +864,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22a')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22b')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22a · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22b · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1033,10 +1034,14 @@ for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
 }
 ok(!!f35,'die Karte hat Wasser neben Land fuer den Bruecken-Test');
 if(f35){
+  const nb35=[[f35[0]+1,f35[1]],[f35[0]-1,f35[1]],[f35[0],f35[1]+1],[f35[0],f35[1]-1]];
+  const old35=nb35.map(function(p2){ return (p2[0]<0||p2[1]<0||p2[0]>=MW||p2[1]>=MH)?-1:S.map[p2[1]*MW+p2[0]]; });
+  for(const p2 of nb35){ if(p2[0]>=0&&p2[1]>=0&&p2[0]<MW&&p2[1]<MH) S.map[p2[1]*MW+p2[0]]=TC.WATER; }
   S.map[f35[1]*MW+f35[0]]=TC.BRIDGE;
   KG3D._st.terKey='';
   KG3D.frame();
   ok(KG3D._st.bldgN-b35===180,'eine Bruecken-Kachel baut Gelaender und Pfosten (+180 Vertices)');
+  for(let i2=0;i2<nb35.length;i2++){ const p2=nb35[i2]; if(old35[i2]!==-1) S.map[p2[1]*MW+p2[0]]=old35[i2]; }
   S.map[f35[1]*MW+f35[0]]=TC.WATER;
   S.fog.fill(0); KG3D._st.terKey='';
   KG3D.frame();
@@ -1095,7 +1100,7 @@ KG3D._st.on=false;
 // ==== 38. V22a: grosse Gebaeude, sichtbare Eroberungs-Zone ====
 section('V22a: grosse Gebaeude, sichtbare Eroberungs-Zone');
 const css22a=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22a,'V22a')===14,'14 V22a-Markierungen über alle Änderungen');
+ok(count(css22a,'V22a')===12,'12 V22a-Markierungen (nur noch Kommentare in game.js, die Version-Zeilen tragen V22b)');
 ok(count(css22a,'34+rnd()*8')===1&&count(css22a,'34+trnd()*8')===1,'Dorf-Haeuser: 2D-Malerei und 3D-Koerper gleich gross und deutlich groesser');
 ok(count(css22a,'hw=14+(rn?rn():0)*5')===1&&count(css22a,'w=(52*sc)')===1,'Haus-Hoehe wie ein richtiges Haus, eigene Haeuser im selben Wuchs');
 ok(count(css22a,'const w=10, hh=14')===1,'Einheiten-Pylon schlichter: Haeuser dominieren das Bild');
@@ -1118,4 +1123,42 @@ ok(t38.blkMsg==='weg','Hinweis aus 200 px Entfernung: der Grund kommt frueher zu
 p38.x=c38x+60; p38.y=c38y;
 tickTowns(S,1);
 ok(t38.blkMsg===null&&t38.cap<100,'Truppe nahe der Mitte: die Eroberung laeuft an');
+// ==== 39. V22b: klare Bruecken, freie Einheiten, HQ-Start ====
+section('V22b: klare Bruecken, freie Einheiten, HQ-Start');
+const css22b=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22b,'V22b')===29,'29 V22b-Markierungen über alle Änderungen');
+ok(count(css22b,'Deck quer zum Wasser')===2&&count(css22b,'Gelaender an den offenen')===2,'Bruecken-Deck quer zum Wasser, Gelaender nur an offenen Seiten (2D und 3D gleich)');
+ok(count(css22b,'1+(rnd()<0.3?1:0)')===1,'hoechstens zwei Zufalls-Bruecken je Fluss');
+ok(count(css22b,"sq.key==='art'&&sightOf(S,sq)<6")===1&&count(css22b,'sightOf')===5,'Sicht- und Schussweite-Kreise nur noch bei der Artillerie');
+ok(count(css22b,'Muendungsbremsse')===2&&count(css22b,'Laufrollen')===1,'Panzer mit Laufrollen, Turm-Kanten und Muendungsbremsse');
+ok(count(css22b,'Helmschild')===2&&count(css22b,'Stiefel')===2&&count(css22b,'Tornister')===1,'Soldaten mit Helmschild, Guertel, Stiefeln und Tornister');
+ok(count(css22b,'ueber dem eigenen Hauptquartier')===2,'die Kamera startet in jeder Schlacht ueber dem eigenen Hauptquartier');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true,'der Frame laeuft mit den neuen Bruecken und Einheiten');
+ok(Math.abs(KG3D._st.cx-(S.towns[0].x*TILE+16))<1&&Math.abs(KG3D._st.cy-(S.towns[0].y*TILE+16))<1,'Kamera steht nach battleSync auf dem eigenen Hauptquartier');
+let f39=null;
+outer39:
+for(let y=1;y<MH-1;y++) for(let x=1;x<MW-2;x++){
+  if(S.map[y*MW+x]!==TC.WATER||S.map[y*MW+x+1]!==TC.WATER) continue;
+  if(S.map[(y-1)*MW+x]!==TC.WATER||S.map[(y+1)*MW+x]!==TC.WATER||S.map[(y-1)*MW+x+1]!==TC.WATER||S.map[(y+1)*MW+x+1]!==TC.WATER) continue;
+  f39=[x,y]; break outer39;
+}
+ok(!!f39,'die Karte hat offenes Wasser fuer den Doppel-Bruecken-Test');
+if(f39){
+  const b39=KG3D._st.bldgN;
+  S.map[f39[1]*MW+f39[0]]=TC.BRIDGE; S.map[f39[1]*MW+f39[0]+1]=TC.BRIDGE;
+  KG3D._st.terKey='';
+  KG3D.frame();
+  ok(KG3D._st.bldgN-b39===240,'zwei Bruecken-Kacheln teilen sich eine Kante: 240 statt 360 Vertices, kein doppeltes Gelaender');
+  S.map[f39[1]*MW+f39[0]]=TC.WATER; S.map[f39[1]*MW+f39[0]+1]=TC.WATER;
+  KG3D._st.terKey='';
+  KG3D.frame();
+}
+KG3D._st.on=false;
+
 done();
