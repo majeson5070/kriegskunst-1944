@@ -1223,6 +1223,43 @@ function drawForestStatic(c){ // V21x: gemalte 2D-Baeume nur fuer die flache Kar
     }
   }
 }
+function drawBridgeStatic(c){ // V21z: gemaltes Gelaender nur fuer die flache Karte, die 3D-Ansicht hat echte Pfosten
+  const P=BIO[S.biome]||BIO.gruen;
+  const rnd=mulberry32(77);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(S.map[y*MW+x]!==TC.BRIDGE) continue;
+    const wx=x*TILE, wy=y*TILE;
+    c.fillStyle='#5f4630'; c.fillRect(wx,wy,TILE,3); c.fillRect(wx,wy+TILE-3,TILE,3);
+    c.fillStyle='#7a5c3e'; // V19: Gelaender-Pfosten
+    for(let i=0;i<4;i++){ c.fillRect(wx+3+i*8,wy,2.4,4); c.fillRect(wx+3+i*8,wy+TILE-4,2.4,4); }
+    if(P.snow){ // V17: Eiszapfen unten am Deck
+      c.fillStyle='rgba(198,222,230,0.9)';
+      for(let i=0;i<3;i++){ const ix=wx+5+rnd()*(TILE-10), ln=4+rnd()*7;
+        c.beginPath(); c.moveTo(ix,wy+TILE-3); c.lineTo(ix+1.2,wy+TILE-3+ln); c.lineTo(ix+2.4,wy+TILE-3); c.closePath(); c.fill(); }
+    }
+  }
+}
+function drawWrackStatic(c){ // V21z: Panzer-Wracks nur in die flache Karte, in 3D bleibt der Boden sauber
+  // V20: ausgebrannte Panzer-Wracks aus den Kaempfen der Vorwochen
+  {
+    const wr=mulberry32(((S.seed||11)*57+11)>>>0);
+    const nW=2+Math.floor(wr()*3);
+    for(let i=0;i<nW;i++){
+      let gx=Math.floor(wr()*MW), gy=Math.floor(wr()*MH), guard=0;
+      while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS) break; gx=Math.floor(wr()*MW); gy=Math.floor(wr()*MH); guard++; }
+      const wx=gx*TILE+8+wr()*14, wy=gy*TILE+8+wr()*14, rot=wr()*3.14;
+      c.save(); c.translate(wx,wy); c.rotate(rot);
+      c.fillStyle='rgba(20,18,14,0.30)'; c.beginPath(); c.ellipse(2,5,21,10,0.2,0,7); c.fill(); // Brandschatten
+      c.fillStyle='#3a352c'; c.fillRect(-13,-8,26,16); // verbrannter Rumpf
+      c.fillStyle='rgba(0,0,0,0.35)'; c.fillRect(-13,-2,26,4);
+      c.fillStyle='#464035'; c.fillRect(-6,-11,12,10); // abgewinkelter Turm
+      c.strokeStyle='#2e2a22'; c.lineWidth=2.4; c.beginPath(); c.moveTo(2,-6); c.lineTo(19,-14); c.stroke(); // gebogenes Rohr
+      c.fillStyle='#262219'; c.fillRect(-13,-9,26,2);
+      c.restore();
+      c.fillStyle='rgba(30,26,20,0.22)'; c.beginPath(); c.ellipse(wx+5,wy+3,26,13,0,0,7); c.fill(); // Oelfleck
+    }
+  }
+}
 function buildTerrain(){
   const P=BIO[S.biome]||BIO.gruen;
   terrC=document.createElement('canvas'); terrC.width=WW; terrC.height=WH;
@@ -1302,14 +1339,8 @@ function buildTerrain(){
       c.fillStyle='#8a6b4a'; c.fillRect(wx,wy+3,TILE,TILE-6);
       c.strokeStyle='rgba(45,30,18,0.5)'; c.lineWidth=1;
       for(let i=0;i<4;i++){ c.beginPath(); c.moveTo(wx+4+i*8,wy+3); c.lineTo(wx+4+i*8,wy+TILE-3); c.stroke(); }
-      c.fillStyle='#5f4630'; c.fillRect(wx,wy,TILE,3); c.fillRect(wx,wy+TILE-3,TILE,3);
-      c.fillStyle='#7a5c3e'; // V19: Gelaender-Pfosten
-      for(let i=0;i<4;i++){ c.fillRect(wx+3+i*8,wy,2.4,4); c.fillRect(wx+3+i*8,wy+TILE-4,2.4,4); }
-      if(P.snow){ // V17: Schneekappe auf dem Bruecken-Deck, Eiszapfen unten
+      if(P.snow){ // V17: Schneekappe auf dem Bruecken-Deck
         c.fillStyle='rgba(240,247,249,0.9)'; c.fillRect(wx,wy+3,TILE,4); c.fillRect(wx+2,wy+TILE-6,TILE-4,3);
-        c.fillStyle='rgba(198,222,230,0.9)';
-        for(let i=0;i<3;i++){ const ix=wx+5+rnd()*(TILE-10), ln=4+rnd()*7;
-          c.beginPath(); c.moveTo(ix,wy+TILE-3); c.lineTo(ix+1.2,wy+TILE-3+ln); c.lineTo(ix+2.4,wy+TILE-3); c.closePath(); c.fill(); }
       }
     } else if(t===TC.ROAD){
       c.fillStyle=P.road; c.fillRect(wx,wy,TILE,TILE);
@@ -1385,28 +1416,11 @@ function buildTerrain(){
       if(cr()<0.35){ c.fillStyle='rgba(28,24,18,0.30)'; c.beginPath(); c.ellipse(cx2+r2+4,cy2+3,r2*0.8,r2*0.5,0.5,0,7); c.fill(); }
     }
   }
-  // V20: ausgebrannte Panzer-Wracks aus den Kaempfen der Vorwochen
-  {
-    const wr=mulberry32(((S.seed||11)*57+11)>>>0);
-    const nW=2+Math.floor(wr()*3);
-    for(let i=0;i<nW;i++){
-      let gx=Math.floor(wr()*MW), gy=Math.floor(wr()*MH), guard=0;
-      while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS) break; gx=Math.floor(wr()*MW); gy=Math.floor(wr()*MH); guard++; }
-      const wx=gx*TILE+8+wr()*14, wy=gy*TILE+8+wr()*14, rot=wr()*3.14;
-      c.save(); c.translate(wx,wy); c.rotate(rot);
-      c.fillStyle='rgba(20,18,14,0.30)'; c.beginPath(); c.ellipse(2,5,21,10,0.2,0,7); c.fill(); // Brandschatten
-      c.fillStyle='#3a352c'; c.fillRect(-13,-8,26,16); // verbrannter Rumpf
-      c.fillStyle='rgba(0,0,0,0.35)'; c.fillRect(-13,-2,26,4);
-      c.fillStyle='#464035'; c.fillRect(-6,-11,12,10); // abgewinkelter Turm
-      c.strokeStyle='#2e2a22'; c.lineWidth=2.4; c.beginPath(); c.moveTo(2,-6); c.lineTo(19,-14); c.stroke(); // gebogenes Rohr
-      c.fillStyle='#262219'; c.fillRect(-13,-9,26,2);
-      c.restore();
-      c.fillStyle='rgba(30,26,20,0.22)'; c.beginPath(); c.ellipse(wx+5,wy+3,26,13,0,0,7); c.fill(); // Oelfleck
-    }
-  }
   const terrBase=document.createElement('canvas'); terrBase.width=WW; terrBase.height=WH; // V21w: Stand VOR den gemalten 2D-Haeusern, Basis fuer die saubere 3D-Textur
   terrBase.getContext('2d').drawImage(terrC,0,0);
   drawForestStatic(c); // V21x: Baeume malen, bevor die Atmosphaere kommt, aber nur ins 2D-Bitmap
+  drawBridgeStatic(c); // V21z: Bruecken-Gelaender nur in die flache Karte
+  drawWrackStatic(c); // V21z: Panzer-Wracks nur in die flache Karte
   for(const t of S.towns) drawTownStatic(c,t);
   function atmoPass(c2,withTowns){ // V21w: Atmosphaere einmal fuer die 2D-Karte, einmal fuer die 3D-Textur ohne die gemalten Haeuser
   // V21h: Tiefen-Pass: weiche Schattenkanten suedoestlich und Lichtkanten nordwestlich von Wald und Huegeln

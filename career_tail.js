@@ -863,9 +863,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21y')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21z')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21y · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21z · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1048,7 +1048,7 @@ KG3D._st.on=false;
 // ==== 36. V21y: Haeuser und Bruecken erscheinen beim Erkunden, Deck ueber dem Wasser ====
 section('V21y: Haeuser und Bruecken erscheinen beim Erkunden');
 const css21y=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21y,'V21y')===7,'7 V21y-Markierungen über alle Änderungen');
+ok(count(css21y,'V21y')===5,'5 V21y-Markierungen (nur noch Kommentare in game.js, die Version-Zeilen tragen V21z)');
 ok(count(css21y,'fogEStamp')===3&&count(css21y,'fogDirty')===5,'Erkundungs-Stempel markiert Baeume und Haeuser zum Neu-Bau');
 ok(count(css21y,'TC.BRIDGE?1.5')===1&&count(css21y,'Bruecken-Deck steht ueber dem Wasser')===1,'Bruecken-Deck liegt ueber dem Wasser statt darunter');
 ok(count(css21y,'Bruecken-Deck bleibt eben')===1,'Bruecken-Ecken werden nicht ans Wasser gezogen');
@@ -1071,6 +1071,25 @@ if(bp36){
 S.fog.fill(0);
 KG3D.frame();
 ok(KG3D._st.treeN===0,'ohne erkundeten Wald stehen keine Baeume mehr');
+KG3D._st.on=false;
+
+// ==== 37. V21z: keine eingebrannten 2D-Objekte in der 3D-Welt ====
+section('V21z: keine eingebrannten 2D-Objekte in der 3D-Welt');
+const css21z=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21z,'V21z')===6,'6 V21z-Markierungen über alle Änderungen');
+ok(count(css21z,'drawBridgeStatic')===2&&count(css21z,'drawWrackStatic')===2,'Gelaender und Wracks werden nur noch fuer die flache Karte gemalt');
+const pBaseZ=css21z.indexOf('const terrBase='), pBrZ=css21z.indexOf('drawBridgeStatic(c);'), pWrZ=css21z.indexOf('drawWrackStatic(c);'), pT3Z=css21z.indexOf('terrC3=document.createElement');
+ok(pBaseZ>0&&pBrZ>pBaseZ&&pWrZ>pBaseZ,'Gelaender und Wracks werden erst NACH dem Basis-Schnitt gemalt, also nur ins 2D-Bitmap');
+ok(pT3Z>pBrZ&&pT3Z>pWrZ,'die 3D-Boden-Textur wird aus der sauberen Basis kopiert, ohne Gelaender und Wracks');
+ok(count(css21z,'Gelaender-Pfosten')===1&&count(css21z,'Bruecken als echte Koerper')===1,'am Deck der 3D-Bruecke stehen echte Pfosten, keine gemalten');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+ok(!!terrC3&&terrC3.width===WW&&terrC3.height===WH,'die 3D-Boden-Textur bleibt vollstaendig');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3); // der Spieler kennt die Karte, alle Koerper sind gebaut
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.bldgN>6000,'der 3D-Frame laeuft mit der sauberen Textur ('+KG3D._st.bldgN+' Vertices)');
 KG3D._st.on=false;
 
 done();
