@@ -653,6 +653,7 @@ const pr21=KG3D.project(WW/2,WH/2);
 ok(Math.abs(pr21.x-1194/2)<90&&Math.abs(pr21.y-810/2)<90,'Kartenmitte projiziert in die Bildschirmmitte ('+Math.round(pr21.x)+'/'+Math.round(pr21.y)+')');
 const pk21=KG3D.pick(1194/2,810/2);
 ok(Math.abs(pk21.x-WW/2)<120&&Math.abs(pk21.y-WH/2)<120,'Strahl durch die Bildschirmmitte trifft die Kartenmitte');
+KG3D._st.on=false;
 KG3D.toggle();
 ok(KG3D._st.on===true&&KG3D.active()===false,'ohne WebGL faellt die Ansicht still auf 2D zurueck');
 render();
@@ -755,16 +756,16 @@ ok(Math.abs(pb21.x-WW/2)<140&&Math.abs(pb21.y-WH/2)<140,'Strahl durch die Bildmi
 // ==== 25. V21n: 3D-Knopf sichtbar ====
 section('V21n: 3D-Knopf sichtbar');
 const css21n=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21n,'V21n')===2,'zwei V21n-Markierungen (Knopf-Beschriftung und Leucht-Zustand)');
+ok(count(css21n,'V21n')===1,'eine V21n-Markierung (Knopf-Beschriftung), der Leucht-Zustand ist V21x');
 ok(count(css21n,"b3.textContent='3D'")===1,'Knopf heisst jetzt im Klartext 3D');
 ok(count(css21n,'🧊')===0,'Eis-Wuerfel-Symbol ist komplett entfernt');
 ok(count(css21n,'3D-ANSICHT')===1,'Anleitung erklaert die 3D-Ansicht');
 ok(count(css21n,'Stand 03.12.')===1,'Status-Chip nennt den aktuellen Stand');
-ok(KG3D._st.btn&&KG3D._st.btn.textContent==='3D','der echte Knopf traegt die Aufschrift 3D');
+ok(KG3D._st.btn&&(KG3D._st.btn.textContent==='2D'||KG3D._st.btn.textContent==='3D'),'der echte Knopf traegt Klartext');
 KG3D._st.on=false; KG3D.syncBtn();
-ok(KG3D._st.btn.className==='btn','ohne 3D leuchtet der Knopf nicht');
+ok(KG3D._st.btn.className==='btn'&&KG3D._st.btn.textContent==='3D','ohne 3D leuchtet der Knopf nicht und bietet 3D an');
 KG3D._st.on=true; KG3D.syncBtn();
-ok(KG3D._st.btn.className==='btn on','mit 3D leuchtet der Knopf (btn on)');
+ok(KG3D._st.btn.className==='btn on'&&KG3D._st.btn.textContent==='2D','mit 3D leuchtet der Knopf und bietet den Wechsel zu 2D an');
 
 // ==== 26. V21o: Orte in 3D, Hügel deutlicher ====
 section('V21o: Orte in 3D, Hügel deutlicher');
@@ -862,9 +863,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21w')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21x')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21w · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21x · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -982,7 +983,7 @@ KG3D._st.on=false;
 // ==== 34. V21w: saubere 3D-Textur, Häuser mit Abstand ====
 section('V21w: saubere 3D-Textur, Häuser mit Abstand');
 const css21w=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21w,'V21w')===9,'9 V21w-Markierungen über alle Änderungen');
+ok(count(css21w,'V21w')===7,'7 V21w-Markierungen in game.js (die Version-Zeilen tragen jetzt V21x)');
 ok(count(css21w,'terrC3')===6&&count(css21w,'texFor(terrC3||terrC)')===1,'die 3D-Ansicht nutzt eine eigene Boden-Textur ohne die gemalten 2D-Häuser');
 ok(count(css21w,'atmoPass')===3,'Atmosphäre einmal für die 2D-Karte, einmal für die 3D-Textur');
 ok(count(css21w,'[[-40,-16]')===2,'beide Häuser-Layouts (2D und 3D) haben garantierten Abstand');
@@ -1001,6 +1002,47 @@ KG3D.battleSync();
 KG3D.frame();
 ok(KG3D._st.bldgN>6000,'die 3D-Häuser stehen weiterhin als Körper ('+KG3D._st.bldgN+' Vertices)');
 ok(KG3D._st.ok===true,'der Frame läuft mit der neuen Textur ohne Fehler');
+KG3D._st.on=false;
+
+// ==== 35. V21x: 3D als Standard, Baeume und Bruecken als Koerper ====
+section('V21x: 3D als Standard, Baeume und Bruecken als Koerper');
+const css21x=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21x,'V21x')===10,'10 V21x-Markierungen über alle Änderungen');
+ok(count(css21x,"on:(storeGet('k1944-view3d')!=='0')")===1,'3D ist der Standard: gespeichert wird nur das Abschalten');
+ok(count(css21x,"(st.on&&st.ok)?'2D':'3D'")===1,'der Knopf bietet in der 3D-Ansicht den Wechsel zu 2D an');
+ok(count(css21x,'drawForestStatic')===3,'gemalte Baeume nur noch fuer die flache Karte, die 3D-Textur bleibt sauber');
+ok(count(css21x,'rgba(24,38,18,0.16)')===1,'Waldboden als dunkler Grund unter den 3D-Baeumen');
+ok(count(css21x,'const r=5.4+rr()*2, hh=14+rr()*7')===1,'groessere Baum-Kronen im 3D');
+ok(count(css21x,'Bruecken als echte Koerper')===1&&count(css21x,'Gelaender und Pfosten')===1,'Bruecken bekommen Gelaender und Pfosten als Koerper');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync();
+KG3D.frame();
+const fc35=S.map.filter(function(v){ return v===TC.FOREST; }).length;
+ok(KG3D._st.treeN===fc35*126,'jeder Baum steht mit Stamm und zwei Kegel-Etagen ('+KG3D._st.treeN+' Vertices auf '+fc35+' Wald-Kacheln)');
+const b35=KG3D._st.bldgN;
+let f35=null;
+outer35:
+for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+  if(S.map[y*MW+x]!==TC.WATER) continue;
+  const ld=(x>0)?S.map[y*MW+x-1]:TC.WATER, rd=(x<MW-1)?S.map[y*MW+x+1]:TC.WATER;
+  const ud=(y>0)?S.map[(y-1)*MW+x]:TC.WATER, od=(y<MH-1)?S.map[(y+1)*MW+x]:TC.WATER;
+  if((ld!==TC.WATER&&ld!==TC.BRIDGE)||(rd!==TC.WATER&&rd!==TC.BRIDGE)||(ud!==TC.WATER&&ud!==TC.BRIDGE)||(od!==TC.WATER&&od!==TC.BRIDGE)){ f35=[x,y]; break outer35; }
+}
+ok(!!f35,'die Karte hat Wasser neben Land fuer den Bruecken-Test');
+if(f35){
+  S.map[f35[1]*MW+f35[0]]=TC.BRIDGE;
+  KG3D._st.terKey='';
+  KG3D.frame();
+  ok(KG3D._st.bldgN-b35===180,'eine Bruecken-Kachel baut Gelaender und Pfosten (+180 Vertices)');
+  S.map[f35[1]*MW+f35[0]]=TC.WATER;
+  S.fog.fill(0); KG3D._st.terKey='';
+  KG3D.frame();
+  ok(KG3D._st.bldgN<400,'ohne erkundeten Nebel bleiben Bruecken und Haeuser unsichtbar');
+}
+ok(!!terrC3&&terrC3.width===WW&&terrC3.height===WH,'die saubere 3D-Boden-Textur bleibt erhalten');
 KG3D._st.on=false;
 
 done();
