@@ -236,7 +236,7 @@
         <li><b>Karte neu würfeln:</b> Nach <b>EINZELSCHLACHT BEGINNEN</b> stellst du im <b>Karten-Generator</b> dein Spielfeld ein: Die Knöpfe wählen den Kartentyp (Flussland, Seenplatte, Waldland, Bergland oder Steppe), mit <b>KARTE WÜRFELN</b> würfelst du <b>Typ, Nummer und Angriffsrichtung komplett neu</b>. Bei <b>ANGRIFFSRICHTUNG</b> kannst du die gewürfelte Richtung noch von Hand ändern: West nach Ost (Standard), oder gedreht (du unten gegen oben, oder du oben gegen unten). Jede Karte ist garantiert begehbar.</li>
         <li><b>Dein Offizier:</b> Er ist dein Kommandant mit eigenem Namen, stärkt nahe Truppen im Kampf (+20 %) und sammelt Geflüchtete. Fällt er, verlieren die Truppen ihren Halt.</li>
         <li><b>Sichtnebel:</b> Deine Truppen sehen nur ihre Umgebung. Alles andere erkundest du erst. Feinde sind nur in Sichtweite sichtbar. <b>Eigene Orte und eigene Bunker halten ihre Umgebung immer klar</b>, auch wenn keine Truppe dort steht. <b>Was einmal aufgeklärt ist, bleibt aufgedeckt:</b> Bei Rekrut bleibt es taghell, bei Veteran kaum getrübt, nur bei Elite dunkelt es wieder ein.</li>
-        <li><b>Mehrere Truppen wählen:</b> Finger auf die Karte legen, kurz ruhig halten, bis der gestrichelte Ring erscheint, dann einen Rahmen um die Truppen ziehen. Kurzes Ziehen ohne Halten bewegt die Karte. Ein Verband marschiert in <b>zwei Reihen</b>: Fuss-Truppen (Infanterie) vorne Richtung Ziel, Fahrzeuge (Panzer, Haubitzen, Buffalo) dahinter. Das Ziel direkt antippen: Die gewählte Gruppe marschiert sofort los, ohne den Auswahl-Modus vorher zu beenden.</li>
+        <li><b>Mehrere Truppen wählen:</b> Finger auf die Karte legen, kurz ruhig halten, bis der gestrichelte Ring erscheint, dann einen Rahmen um die Truppen ziehen. Kurzes Ziehen ohne Halten bewegt die Karte. Ein Verband marschiert in <b>Dreier-Reihen</b>: immer drei Truppen nebeneinander, Reihe hinter Reihe (drei, dann drei, dann drei und so weiter). Fuss-Truppen laufen vorne, Fahrzeuge folgen dahinter. Das Ziel direkt antippen: Die gewählte Gruppe marschiert sofort los, ohne den Auswahl-Modus vorher zu beenden.</li>
         <li><b>Nur der Buffalo schwimmt:</b> Das Landungsvehicle Buffalo-LVT durchquert auch Flüsse und Seen. Alle anderen Truppen brauchen Brücken. Truppen in eigenen Orten oder neben Bunkern graben sich ein und stecken 35 % weniger Schaden weg.</li>
         <li><b>Sanitäter:</b> Der <b>Sanitätertrupp</b> heilt laufend die verwundetste eigene Truppe in seiner Nähe und kratzt auch die Moral hoch. Panzer repariert er nicht. Er greift niemals von selbst an und bekommt auch keinen Angriffsbefehl. Briten: Feldsanitäter (RAMC), Kanada: Feldsanitäter, USA: Medic-Trupp.</li>
         <li><b>Artillerie braucht Zielsicht:</b> Die <b>Feldhaubitze</b> feuert sehr weit (300 m), sieht selbst aber nur 2 Felder weit. Feuern kann sie nur auf Ziele, die eigene Truppen sehen. Schick die Infanterie als Vortrupp vor, dann feuert die Artillerie aus der Deckung. Sie folgt Feinden nicht, sondern hält ihre Stellung.</li>
@@ -910,21 +910,21 @@ function formOffsets(n,form,dx,dy){
   } else { for(let i=0;i<n;i++) out.push({x:px*58*(i-(n-1)/2), y:py*58*(i-(n-1)/2)}); }
   return out;
 }
-// V18d: Gruppenmarsch in zwei Reihen statt alter Formations-Blöcke:
-// Fuss-Truppen (Infanterie) bilden die Vorderreihe Richtung Marschziel,
-// Fahrzeuge (Panzer, Haubitzen, Buffalo) laufen in einer Reihe dahinter.
-// Ohne Infanterie ruecken die Fahrzeuge selbst als Vorderreihe vor.
-function twoRowOffsets(sqs,dx,dy){
+// V21p: Gruppenmarsch in Dreier-Reihen (Nutzer-Wunsch: immer drei nebeneinander):
+// Fuss-Truppen (Infanterie) fuellen die vorderen Reihen (drei nebeneinander, Reihe hinter Reihe),
+// Fahrzeuge (Panzer, Haubitzen, Buffalo) folgen in eigenen Dreier-Reihen dahinter.
+// Ohne Infanterie ruecken die Fahrzeuge selbst als vorderste Reihen vor.
+function threeRowOffsets(sqs,dx,dy){ // V21p: Gruppe marschiert in Dreier-Reihen, Reihe hinter Reihe (Fuss vorne, Fahrzeuge dahinter)
   const px=-dy, py=dx, res=[], rowGap=64, spread=58;
   let nF=0; for(const q of sqs){ if(!q.k.veh) nF++; }
-  const nV=sqs.length-nF;
+  const rowsF=Math.ceil(nF/3); // Fahrzeuge starten immer in einer eigenen Reihe hinter der Fuss-Front
   let fi=0, vi=0;
   for(const q of sqs){
     const foot=!q.k.veh;
     const i=foot?fi++:vi++;
-    const n=foot?nF:nV;
-    const lat=(i-(n-1)/2)*spread;
-    const back=(foot||nF===0)?0:rowGap; // Fahrzeuge nur hinter der Front, wenn es eine gibt
+    const row=foot?Math.floor(i/3):(rowsF+Math.floor(i/3));
+    const lat=(i%3-1)*spread; // drei nebeneinander: links, Mitte, rechts
+    const back=row*rowGap;
     res.push({x:px*lat-dx*back, y:py*lat-dy*back});
   }
   return res;
@@ -940,7 +940,7 @@ function commandMove(S,ids,x,y,side){
   if(L<1){ dx=1; dy=0; L=1; } dx/=L; dy/=L;
   const pxl=-dy, pyl=dx;
   sqs.sort(function(a,b){ return ((a.x-c.x)*pxl+(a.y-c.y)*pyl)-((b.x-c.x)*pxl+(b.y-c.y)*pyl); });
-  const offs=twoRowOffsets(sqs,dx,dy); // V18d: zwei Reihen, Fuss vorne, Fahrzeuge hinten
+  const offs=threeRowOffsets(sqs,dx,dy); // V21p: drei nebeneinander je Reihe
   for(let i=0;i<sqs.length;i++){
     const sq=sqs[i];
     const gx=clamp(x+offs[i].x,12,WW-12), gy=clamp(y+offs[i].y,12,WH-12);
