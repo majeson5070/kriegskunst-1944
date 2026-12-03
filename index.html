@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22d · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22e · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22d · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22e · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -2064,14 +2064,36 @@ function drawSquad(c,sq){
       if(sq.key==='medi'){ c.fillStyle='#c8413a'; c.fillRect(fx-1.9,fy-1.85,2.7,0.55); c.fillRect(fx-0.8,fy-2.95,0.55,2.7); }
       c.strokeStyle='rgba(0,0,0,0.35)'; c.lineWidth=1; c.beginPath(); c.arc(fx-0.5,fy-1.6,2.5,1.0,2.2); c.stroke();
       c.beginPath(); c.moveTo(fx-3.4,fy-0.6); c.lineTo(fx+2.4,fy-0.9); c.stroke(); // V22b: Helmschild
-      const a2=sq.face;
-      c.strokeStyle=pal.weapon; c.lineWidth=1.4;
-      c.beginPath(); c.moveTo(fx+Math.cos(a2)*3, fy+Math.sin(a2)*3);
-      c.lineTo(fx+Math.cos(a2)*(sq.key==='at'?13:10), fy+Math.sin(a2)*(sq.key==='at'?13:10)); c.stroke();
+      if(sq.key!=='mg'){ // V22e: das MG-Team fuehrt eine gemeinsame Waffe, die Schuetzen tragen kein Gewehr
+        const a2=sq.face;
+        c.strokeStyle=pal.weapon; c.lineWidth=1.4;
+        c.beginPath(); c.moveTo(fx+Math.cos(a2)*3, fy+Math.sin(a2)*3);
+        c.lineTo(fx+Math.cos(a2)*(sq.key==='at'?13:10), fy+Math.sin(a2)*(sq.key==='at'?13:10)); c.stroke();
+      }
     }
-    if(sq.key==='mg'){
-      c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=1.6;
-      c.beginPath(); c.moveTo(-3,6); c.lineTo(0,0); c.lineTo(3,6); c.stroke();
+    if(sq.key==='mg'){ // V22e: das MG als echte Waffe: Dreibein, Lauf mit Kuehlrippen und Endkappe, Munitionskette aus Messing
+      c.save(); c.rotate(sq.face);
+      c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=1.5;
+      c.beginPath(); // Lafette mit drei Beinen
+      c.moveTo(5,0); c.lineTo(1.5,4.5);
+      c.moveTo(5,0); c.lineTo(1.5,-4.5);
+      c.moveTo(5,0); c.lineTo(-3.5,0);
+      c.stroke();
+      c.strokeStyle=pal.weapon; c.lineWidth=2.1;
+      c.beginPath(); c.moveTo(1.5,0); c.lineTo(13.5,0); c.stroke(); // Lauf
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=0.7;
+      for(let i22e=0;i22e<4;i22e++){ c.beginPath(); c.moveTo(6.5+i22e*1.9,-1.4); c.lineTo(6.5+i22e*1.9,1.4); c.stroke(); } // Kuehlrippen
+      c.fillStyle=pal.weapon; c.fillRect(-1,-1.7,4,3.4); // Gehaeuse
+      c.fillRect(13,-1.15,1.8,2.3); // Endkappe
+      c.strokeStyle='rgba(255,246,214,0.4)'; c.lineWidth=0.8;
+      c.beginPath(); c.moveTo(2,-0.8); c.lineTo(12.5,-0.8); c.stroke(); // Glanzlinie auf dem Rohr
+      c.strokeStyle='rgba(200,180,120,0.7)'; c.lineWidth=0.6;
+      c.beginPath(); c.moveTo(0,-1.6); c.quadraticCurveTo(-3,-4,-6,-4.8); c.stroke(); // Munitionskette zum Lader
+      c.fillStyle='#c9a54a'; // Messing-Patronen
+      c.beginPath(); c.arc(-1.7,-2.3,0.95,0,7); c.fill();
+      c.beginPath(); c.arc(-3.6,-3.7,0.95,0,7); c.fill();
+      c.beginPath(); c.arc(-5.7,-4.5,0.95,0,7); c.fill();
+      c.restore();
     }
     if(sq.key==='at'){
       c.strokeStyle='rgba(40,40,35,0.9)'; c.lineWidth=2.4;
@@ -5275,6 +5297,42 @@ const KG3D=(function(){
       c.strokeStyle=pal.weapon; c.lineWidth=3; c.beginPath(); c.moveTo(36,75); c.lineTo(56,75); c.stroke();
       c.fillStyle=pal.weapon; c.fillRect(55.5,73.4,4,3.2); // V22b: Muendungsbremsse am Rohr
       c.strokeStyle='rgba(200,195,180,0.65)'; c.lineWidth=1; c.beginPath(); c.moveTo(18,64); c.lineTo(17,57); c.stroke(); // V22b: Antenne
+    } else if(key==='mg'){ // V22e: MG-Trupp als eigene Szene: Dreibein, Lauf mit Kuehlrippen und Endkappe, Munitionskette aus Messing, Schuetze und Lader
+      c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=2;
+      c.beginPath(); // Lafette mit drei Beinen
+      c.moveTo(34,68); c.lineTo(27,85);
+      c.moveTo(34,68); c.lineTo(43,84);
+      c.moveTo(34,68); c.lineTo(41,61);
+      c.stroke();
+      c.strokeStyle=pal.weapon; c.lineWidth=3;
+      c.beginPath(); c.moveTo(36,66); c.lineTo(53,59); c.stroke(); // Lauf
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1;
+      for(let i22e=0;i22e<4;i22e++){ c.beginPath(); c.moveTo(38.6+i22e*3.3,67.1-i22e*1.4); c.lineTo(37.2+i22e*3.3,64.8-i22e*1.4); c.stroke(); } // Kuehlrippen
+      c.fillStyle=pal.weapon; c.fillRect(52,57.4,3.6,3.4); // Endkappe
+      c.fillStyle=pal.weapon; cRoundRect(c,28.5,63.5,9.5,6.5,1.5); c.fill(); // Gehaeuse
+      c.strokeStyle='rgba(0,0,0,0.35)'; c.lineWidth=1; cRoundRect(c,28.5,63.5,9.5,6.5,1.5); c.stroke();
+      c.strokeStyle='rgba(255,246,214,0.4)'; c.lineWidth=1;
+      c.beginPath(); c.moveTo(37,64.6); c.lineTo(52,58.4); c.stroke(); // Glanzlinie auf dem Rohr
+      c.strokeStyle='rgba(200,180,120,0.7)'; c.lineWidth=0.9;
+      c.beginPath(); c.moveTo(30,68); c.quadraticCurveTo(34,77,44,79); c.stroke(); // Munitionskette vom Gehaeuse zur Kiste
+      c.fillStyle='#c9a54a'; // Messing-Patronen
+      c.beginPath(); c.arc(31.5,71.5,1.3,0,7); c.fill();
+      c.beginPath(); c.arc(34.8,75.2,1.3,0,7); c.fill();
+      c.beginPath(); c.arc(39.2,77.4,1.3,0,7); c.fill();
+      c.beginPath(); c.arc(44,78.4,1.3,0,7); c.fill();
+      const bdG=c.createLinearGradient(16,58,30,76); bdG.addColorStop(0,pal.cloth2); bdG.addColorStop(1,pal.cloth);
+      c.fillStyle=bdG; c.beginPath(); c.arc(24,68,9,0,7); c.fill(); // Schuetze hinter dem Gehaeuse
+      c.strokeStyle='rgba(0,0,0,0.3)'; c.lineWidth=1; c.beginPath(); c.moveTo(17.5,72.5); c.lineTo(30.5,72.5); c.stroke();
+      c.fillStyle='#26221c'; c.fillRect(17,76,4.2,3); c.fillRect(25.4,76,4.2,3);
+      c.fillStyle=HKIND['mg']||pal.helm; c.beginPath(); c.arc(22.5,59.5,6.5,0,7); c.fill();
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.2; c.beginPath(); c.arc(22.5,59.5,6.5,0.9,2.3); c.stroke();
+      c.fillStyle='#4a3d2b'; cRoundRect(c,45,75.5,13,8.5,2); c.fill(); // Munitionskiste beim Lader
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; cRoundRect(c,45,75.5,13,8.5,2); c.stroke();
+      const bdL=c.createLinearGradient(48,58,58,76); bdL.addColorStop(0,pal.cloth2); bdL.addColorStop(1,pal.cloth);
+      c.fillStyle=bdL; c.beginPath(); c.arc(53,68,7.5,0,7); c.fill(); // Lader neben der Kiste
+      c.fillStyle='#26221c'; c.fillRect(47.4,75,4,3); c.fillRect(54,75,4,3);
+      c.fillStyle=HKIND['mg']||pal.helm; c.beginPath(); c.arc(51.5,60.5,6,0,7); c.fill();
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.2; c.beginPath(); c.arc(51.5,60.5,6,0.9,2.3); c.stroke();
     } else {
       const bd=c.createLinearGradient(24,54,40,84); bd.addColorStop(0,pal.cloth2); bd.addColorStop(1,pal.cloth);
       c.fillStyle=bd; c.beginPath(); c.arc(32,70,11,0,7); c.fill();
@@ -5290,7 +5348,6 @@ const KG3D=(function(){
       c.beginPath(); c.moveTo(36,64); c.lineTo(40+lng,58); c.stroke();
       c.strokeStyle='rgba(230,225,210,0.55)'; c.lineWidth=1; c.beginPath(); c.moveTo(37,63.4); c.lineTo(40+lng,57.6); c.stroke(); // V22b: Glanz auf dem Lauf
       if(key==='art'){ c.strokeStyle='#3a3128'; c.lineWidth=2.4; c.beginPath(); c.arc(26,79,5,0,7); c.stroke(); c.beginPath(); c.arc(39,79,5,0,7); c.stroke(); } // V22b: Felgen-Raeder der Haubitze
-      if(key==='mg'){ c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=2; c.beginPath(); c.moveTo(22,88); c.lineTo(32,64); c.moveTo(42,88); c.lineTo(32,64); c.stroke(); }
     }
     c.strokeStyle=(side==='p')?'rgba(159,194,236,0.9)':'rgba(226,149,131,0.9)'; c.lineWidth=2.4;
     c.beginPath(); c.ellipse(32,88,17,6,0,0,7); c.stroke();
