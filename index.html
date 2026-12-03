@@ -4628,7 +4628,7 @@ let gameLoopOverShown=null;
 // Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
 const KG3D=(function(){
   const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')==='1'), gl:null, cvG:null,
-    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.94, fov:0.82,
+    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.72, fov:0.82, // V21m: Blick schräger von oben (vorher 0.94)
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
     buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, cc:null, unitTex:{} };
   function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
