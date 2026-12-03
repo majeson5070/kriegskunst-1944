@@ -40,7 +40,7 @@ Es gibt zwei Wege:
 | `CANVAS.md` | Master-Datei des Spiels (daraus wird index.html erzeugt) |
 | `game.js` | Spiel-Code, aus CANVAS.md extrahiert (für die Tests) |
 | `strict_head.js` | Browser-Mock für die automatischen Tests |
-| `career_tail.js` | Die Testsuite (320 Prüfungen, 24 Abschnitte) |
+| `career_tail.js` | Die Testsuite (328 Prüfungen, 25 Abschnitte) |
 | `run-tests.sh` | Startet die Tests mit einem Befehl |
 | `docs/gedaechtnis-games-entwicklung.md` | Entwickler-Gedächtnis: alle Runden, Entscheidungen und Fallstricke |
 
@@ -52,7 +52,7 @@ Voraussetzung: Node.js 22 oder neuer.
 sh run-tests.sh
 ```
 
-Erwartetes Ergebnis: `CHECKS 320 PASS (Sektionen 24)`. Der gleiche Lauf läuft automatisch bei jedem Push (siehe `.github/workflows/tests.yml`).
+Erwartetes Ergebnis: `CHECKS 328 PASS (Sektionen 25)`. Der gleiche Lauf läuft automatisch bei jedem Push (siehe `.github/workflows/tests.yml`).
 
 ## Wie eine neue Spiel-Version entsteht
 
