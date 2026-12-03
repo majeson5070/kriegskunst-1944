@@ -862,9 +862,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21v')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21w')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21v · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21w · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -964,7 +964,7 @@ ok(TAGS.log.children.length===1,'Aa an: die Meldung erscheint wieder');
 // ==== 33. V21v: Häuser wie aus einer 3D-Engine ====
 section('V21v: Häuser wie aus einer 3D-Engine');
 const css21v=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21v,'V21v')===12,'12 V21v-Markierungen über alle Änderungen');
+ok(count(css21v,'V21v')===10,'10 V21v-Markierungen in game.js (die Version-Zeilen tragen jetzt V21w)');
 ok(count(css21v,'shadowQ')===3,'Bodenschatten: Helfer definiert, Häuser und Dorfhäuser rufen ihn auf');
 ok(count(css21v,'mulC(wpx,1.18)')===2&&count(css21v,'mulC(wpx,1.06)')===0,'Nord-West-Wände deutlich heller als Süd-Ost-Wände');
 ok(count(css21v,'Fensterbank')===2,'Fenster bekommen Bänke und wirken wie Öffnungen');
@@ -977,6 +977,30 @@ KG3D.battleSync();
 KG3D.frame();
 ok(KG3D._st.bldgN>6000,'Schatten und Fensterverfeinerung vergrößern das Haus-Modell ('+KG3D._st.bldgN+' Vertices)');
 ok(KG3D._st.ok===true,'alle Gebäude-Helfer laufen ohne Fehler durch den Frame');
+KG3D._st.on=false;
+
+// ==== 34. V21w: saubere 3D-Textur, Häuser mit Abstand ====
+section('V21w: saubere 3D-Textur, Häuser mit Abstand');
+const css21w=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21w,'V21w')===9,'9 V21w-Markierungen über alle Änderungen');
+ok(count(css21w,'terrC3')===6&&count(css21w,'texFor(terrC3||terrC)')===1,'die 3D-Ansicht nutzt eine eigene Boden-Textur ohne die gemalten 2D-Häuser');
+ok(count(css21w,'atmoPass')===3,'Atmosphäre einmal für die 2D-Karte, einmal für die 3D-Textur');
+ok(count(css21w,'[[-40,-16]')===2,'beide Häuser-Layouts (2D und 3D) haben garantierten Abstand');
+const m34a=css21w.match(/const houses=(\[\[.*?\]\]);/), m34b=css21w.match(/const toff=(\[\[.*?\]\]);/);
+ok(!!m34a&&!!m34b&&m34a[1]===m34b[1],'2D-Häuser und 3D-Häuser stehen an denselben Stellen');
+const lay34=JSON.parse(m34a[1]);
+let ok34=true;
+for(let i34=0;i34<lay34.length;i34++) for(let j34=i34+1;j34<lay34.length;j34++){ const dx34=Math.abs(lay34[i34][0]-lay34[j34][0]), dz34=Math.abs(lay34[i34][1]-lay34[j34][1]); if(dx34<=30&&dz34<=23) ok34=false; }
+ok(ok34,'alle Häuser-Paare haben Mindest-Abstand: keine Überlappung mehr');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+ok(!!terrC3&&terrC3.width===WW&&terrC3.height===WH,'nach dem Gelände-Aufbau existiert die saubere 3D-Textur in voller Größe');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.bldgN>6000,'die 3D-Häuser stehen weiterhin als Körper ('+KG3D._st.bldgN+' Vertices)');
+ok(KG3D._st.ok===true,'der Frame läuft mit der neuen Textur ohne Fehler');
 KG3D._st.on=false;
 
 done();
