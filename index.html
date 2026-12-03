@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22b · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22c · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -407,11 +407,18 @@
         <li>Moral sinkt durch Verluste und Übermacht. Unter 12% bricht die Truppe und flieht zum eigenen Rand.</li>
         <li>Nahe beim <b>Kommandanten</b> sammelt sich Geflüchtete wieder. Fällt er, gibt es kein Sammeln mehr.</li>
       </ul>
+      <h2>AUFBAU</h2>
+      <ul>
+        <li>Du startest mit einem kleinen Brueckenkopf: Kommandant, zwei Schuetzentrupps, ein MG und eine Panzerabwehr.</li>
+        <li>Die Kaserne baut Schuetzen, MG, Panzerabwehr und Sanitaeter. Die Werkstatt baut Panzer, Artillerie und Transporter.</li>
+        <li>Die Wehrmacht baut ebenfalls nach: Neue Verbaende ruecken aus ihrem Hauptquartier aus und greifen deine Orte an.</li>
+        <li>Eroberte Orte bringen einmalig Beute und staendig Munition und Treibstoff. Wer zuerst erobert, haelt den Ort.</li>
+      </ul>
       <h2>ORTE EROBERN</h2>
       <ul>
         <li>Halte eine Truppe im Ort, bis der Eroberungsring voll ist (kein Verteidiger in der Nähe).</li>
         <li>Klappt die Eroberung nicht: Steht ein Feind zu nahe an der Stadtmitte, stockt der Ring. Besiege oder vertreibe ihn. Deine Truppe muss außerdem ganz bis zur Stadtmitte vorrücken. Das Spiel sagt dir im Meldungs-Log, was gerade im Weg steht.</li>
-        <li>Nach der Eroberung weht die Fahne deiner Armee über dem Ort: Union Jack (Briten), Kanada-Flagge oder US-Flagge.</li>
+        <li>Nach der Eroberung weht die Fahne deiner Armee über dem Ort: Union Jack (Briten), Kanada-Flagge oder US-Flagge. In der 3D-Ansicht steht sie als echte Fahne mit Mast am Ort.</li>
         <li>Verstärkung kommt für jeden eroberten Ort. Verlierst du den Ort wieder, holt sich die Wehrmacht alles zurück.</li>
       </ul>
       <h2>3D-ANSICHT</h2>
@@ -419,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22b · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22c · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -865,16 +872,13 @@ function makeSquad(S,side,key,x,y){
 function setupArmies(S){
   const px=TOWNS[0].x*TILE+16, py=TOWNS[0].y*TILE+16;
   makeSquad(S,'p','cmd',px,py-24).home=0;
-  makeSquad(S,'p','mg',px-12,py+58);
-  makeSquad(S,'p','at',px+58,py-28);
-  makeSquad(S,'p','tank',px-56,py-48);
-  makeSquad(S,'p','art',px+70,py+62);
-  makeSquad(S,'p','lvt',px-90,py+8);
-  makeSquad(S,'p','medi',px+16,py+76);
   makeSquad(S,'p','inf',px-44,py+24);
   makeSquad(S,'p','inf',px+44,py+30);
-  makeSquad(S,'p','inf',px-56,py-38);
-  const GARR=[[1,'inf'],[3,'mg'],[4,'art'],[6,'lvt'],[2,'inf'],[5,'inf'],[6,'inf'],[8,'at'],[9,'inf'],[9,'at'],[7,'inf'],[10,'inf'],[6,'mg'],[8,'inf'],[9,'inf'],[7,'medi']];
+  makeSquad(S,'p','mg',px-12,py+58);
+  makeSquad(S,'p','at',px+58,py-28);
+  // V22c: kleiner Brueckenkopf wie in den klassischen Strategie-Spielen: Panzer, Geschuetze und Sanitaeter
+  // kommen aus Kaserne und Werkstatt, beide Seiten bauen im Gefecht weiter auf
+  const GARR=[[1,'inf'],[2,'inf'],[3,'mg'],[4,'art'],[5,'inf'],[6,'at'],[8,'inf'],[9,'mg']];
   let flip=false;
   for(const g of GARR){
     const t=TOWNS[g[0]];
@@ -2149,7 +2153,8 @@ function drawTownOverlay(c,t){
   const cx=t.x*TILE+16, cy=t.y*TILE+16;
   const sc=worldToScreen(cx,cy-30);
   if(sc.x<-100||sc.x>vwpx()+100||sc.y<-60||sc.y>vhpx()+60) return;
-  // Fahne
+  // Fahne // V22c: in der Raum-Ansicht weht die Fahne als echter Koerper, das flache Bild bleibt der Karte vorbehalten
+  if(!KG3D.active()){
   const pole=worldToScreen(cx-50,cy-26);
   c.strokeStyle='#3a342a'; c.lineWidth=1.5;
   c.beginPath(); c.moveTo(pole.x,pole.y); c.lineTo(pole.x,pole.y-20); c.stroke();
@@ -2157,6 +2162,7 @@ function drawTownOverlay(c,t){
   c.save(); c.translate(fw*0.5,0); // V21q: Fahne weht leicht im Wind
   drawFlag(c,pole.x,pole.y-20,t.owner,S.fac);
   c.restore();
+  }
   // Eroberungsring
   if(t.cap<99.5){
     const rc=worldToScreen(cx,cy);
@@ -2265,13 +2271,13 @@ function renderCore(){
     drawTower(ctx,t);
   }
   for(const sq of drawList) drawSquad(ctx,sq);
-  for(const t of S.towns){
+  }
+  for(const t of S.towns){ // V22c: Eroberungs-Ring, Zone und Hinweis-Chip am Ort zeichnen in beiden Ansichten
     let nearOwn22=false;
     const tc22x=t.x*TILE+16, tc22y=t.y*TILE+16;
     for(const q of S.squads){ if(q.side==='p'&&!q.dead&&!q.gone&&Math.hypot(q.x-tc22x,q.y-tc22y)<=220){ nearOwn22=true; break; } }
     if(!(tileFog(S,t.x,t.y)&1)&&!nearOwn22) continue; // unerforschte Orte bleiben verborgen; V22a: eigene Truppen in der Naehe blenden den Ort auf
     drawTownOverlay(ctx,t);
-  }
   }
   for(const ar of S.arrows){
     const p=ar.t/ar.dur;
@@ -4758,7 +4764,7 @@ const KG3D=(function(){
   const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')!=='0'), // V21x: die 3D-Ansicht ist der Standard, gespeichert wird nur das Aus gl:null, cvG:null,
     chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
-    buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, fogE:null, fogDirty:false, cc:null, unitTex:{} };
+    buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, fogE:null, fogDirty:false, cc:null, unitTex:{}, townSt:'' };
   function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
   function th(t){ return t===TC.WATER?-10:(t===TC.BRIDGE?1.5:(t===TC.FOREST?8:(t===TC.HILL?46:0))); } // V21o: Hügel ragen deutlich heraus; V21t: Höhe 34; V21u: Hügel 46, Wald 8, Wasser -10, das Relief trägt die Tiefe; V21y: Bruecken-Deck steht ueber dem Wasser
   function hAt(wx,wy){
@@ -5096,6 +5102,13 @@ const KG3D=(function(){
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
     detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: auch Dorfhäuser mit Fenstern und Schornstein
   }
+  function flagB(V,x,z,t){ // V22c: gehisste Fahne als echter Koerper am Ort, Farbe nach Besitzer, Tuch in drei Segmenten
+    const gy=hAt(x,z), pc=(t&&t.owner==='p')?hx(FACTIONS[S.fac].tint):hx('#a33c2e');
+    boxC(V,x-1.1,x+1.1,gy,gy+27,z-1.1,z+1.1,[0.23,0.21,0.17]);
+    quadC(V,[x+1,gy+17,z].concat(pc),[x+6,gy+18,z-1.6].concat(pc),[x+6,gy+25,z-1.6].concat(pc),[x+1,gy+24,z].concat(pc));
+    quadC(V,[x+6,gy+18,z-1.6].concat(pc),[x+11,gy+19,z].concat(pc),[x+11,gy+26,z].concat(pc),[x+6,gy+25,z-1.6].concat(pc));
+    quadC(V,[x+11,gy+19,z].concat(pc),[x+15,gy+20,z+1.6].concat(pc),[x+15,gy+27,z+1.6].concat(pc),[x+11,gy+26,z].concat(pc));
+  }
   function boxC(V,x0,x1,y0,y1,z0,z1,c){ // V21q: freier Quader mit Licht von Nord-West; V21v: kräftigerer Kontrast
     const cN=mulC(c,1.14), cS=mulC(c,0.66), cW=mulC(c,1.02), cT=mulC(c,1.0);
     quadC(V,[x0,y0,z0].concat(cN),[x1,y0,z0].concat(cN),[x1,y1,z0].concat(cN),[x0,y1,z0].concat(cN));
@@ -5140,6 +5153,7 @@ const KG3D=(function(){
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
       const toff=[[-58,-8],[0,-40],[58,-4],[-30,26],[24,28]]; // V22a: gleiche Stellen wie in der flachen Karte
       for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],34+trnd()*8,20+trnd()*6,trnd); } // V22a: groessere Grundrisse; V21v: Zufalls-Generator mitgeben für Paletten und Höhen
+      flagB(V,tcx-50,tcy-26,t); // V22c: die Fahne des Besitzers weht als Koerper ueber dem Ort
     }
     for(let by=0;by<MH;by++) for(let bx=0;bx<MW;bx++){ // V21x: Bruecken als echte Koerper mit Gelaender und Pfosten
       if(S.map[by*MW+bx]!==TC.BRIDGE) continue;
@@ -5254,12 +5268,19 @@ const KG3D=(function(){
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.ring);
     st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(R),st.gl.DYNAMIC_DRAW);
   }
+  function townStamp(){ // V22c: Besitzer-Stempel aller Orte, wechselt einer die Seite wird die Fahne neu gebaut
+    if(!S||!S.towns) return '';
+    let o='';
+    for(const t of S.towns){ o+=(t.owner==='p'?'p':(t.owner==='e'?'e':'n')); }
+    return o+'|'+S.fac;
+  }
   function syncWorld(){
     const key=(S.seed||0)+'|'+S.biome+'|'+MW+'x'+MH+'|'+(S.rot||'');
     if(st.terKey===key) return;
     st.terKey=key;
     st.unitTex={}; st.fogS=null; st.fogE=fogEStamp(); st.fogDirty=false;
     buildTerr(); buildTrees(); buildBldg();
+    st.townSt=townStamp();
     resetCam();
   }
   function skyC(){
@@ -5291,6 +5312,7 @@ const KG3D=(function(){
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texFor(terrC3||terrC)); gl.uniform1i(st.uTex,0); // V21w: saubere Boden-Textur ohne die gemalten 2D-Haeuser
       updShade();
       if(st.fogDirty){ st.fogDirty=false; buildTrees(); buildBldg(); } // V21y: beim Aufdecken erscheinen Waelder, Haeuser und Bruecken sofort
+      const ts2c=townStamp(); if(ts2c!==st.townSt){ st.townSt=ts2c; buildBldg(); } // V22c: erobert ein Ort die Seite, wechselt die Fahne im selben Frame
       updHaze(cc,sk); // V21u: Nebel-Kanal jedes Frame mit der Kamera mitziehen
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
       att(gl,st.progT,'aP',3,20,0); att(gl,st.progT,'aT',2,20,12);
