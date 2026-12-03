@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22j')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22k')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22j · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22k · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1335,7 +1335,7 @@ KG3D._st.on=false;
 // ==== 47. V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt ====
 section('V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt');
 const css22j=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22j,'V22j')===15,'15 V22j-Markierungen (13 Stellen im Spiel-Code und zwei Versions-Zeilen)');
+ok(count(css22j,'V22j')===13,'13 V22j-Markierungen im Spiel-Code (die Version-Zeilen tragen jetzt V22k)');
 ok(count(css22j,'rodR')===9,'neun runde Stangen: Lauf, Ring am Lauf, drei Beine, beide Arme des Schuetzen und die Lader-Hand');
 ok(count(css22j,'helmK')===4,'die Helm-Rundung als eigene Form, dreimal im Einsatz');
 ok(count(css22j,'bagTop')===3&&count(css22j,'Erdscheibe')===1&&count(css22j,'Lehmscheibe')===1,'Kissen-Deckel auf den Saecken, Erdscheibe als Form und Lehmscheibe unter der Stellung');
@@ -1349,6 +1349,27 @@ ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf ('+(GLM._n.orphanDraws||0
 const mg47=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
 if(mg47){ const aBN47=KG3D._st.unitBN; mg47.hp=mg47.maxhp*0.5; KG3D.frame();
   ok(KG3D._st.unitBN<aBN47,'bei Verlusten schrumpft der rundere Koerper genauso ('+aBN47+' zu '+KG3D._st.unitBN+' Ecken)');
+}
+KG3D._st.on=false;
+
+// ==== 48. V22k: geformte Menschen-Gestalten statt Klotz-Koerper ====
+section('V22k: geformte Menschen-Gestalten statt Klotz-Koerper');
+const css22k=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22k,'V22k')===15,'15 V22k-Markierungen (13 Stellen im Spiel-Code und zwei Versions-Zeilen)');
+ok(count(css22k,'torsoK')===9,'der geformte Koerper-Helfer ist neunmal im Einsatz: Ruempfe, Beine und Oberschenkel');
+ok(count(css22k,'limbK')===8,'die schmalen Glieder (dreimal Nacken, vier Unterschenkel und der Helfer selbst) stehen acht Mal');
+ok(count(css22k,'Bauchlage')===2&&count(css22k,'Kniestand')===2,'der Schuetze liegt in echter Bauchlage, Lader und Beobachter knien im Kniestand');
+ok(count(css22k,'Nacken')===4,'der Nacken verbindet Helm und Schultern bei allen drei Figuren');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>10000,'die geformten Figuren tragen deutlich mehr Flaechen ('+KG3D._st.unitBN+' Ecken)');
+ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf ('+(GLM._n.orphanDraws||0)+')');
+const mg48=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+if(mg48){ const aBN48=KG3D._st.unitBN; mg48.hp=mg48.maxhp*0.5; KG3D.frame();
+  ok(KG3D._st.unitBN<aBN48,'bei Verlusten schrumpft auch die geformte Mannschaft ('+aBN48+' zu '+KG3D._st.unitBN+' Ecken)');
 }
 KG3D._st.on=false;
 
