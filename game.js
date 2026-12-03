@@ -5172,6 +5172,7 @@ const KG3D=(function(){
       if(st.unitBN){
         gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unitB);
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.unitBV),gl.DYNAMIC_DRAW);
+        att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12); // V22i: Zeiger auf den eigenen Puffer stellen, sonst liest die Karte Gebaeude-Daten und der Trupp bleibt unsichtbar
         gl.drawArrays(gl.TRIANGLES,0,st.unitBN);
       }
       // 3) Auswahl-Ringe flach auf dem Boden (ohne Tiefen-Schreiben)
