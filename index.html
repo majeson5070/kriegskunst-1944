@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22g · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22h · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22g · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22h · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -4840,7 +4840,7 @@ const KG3D=(function(){
   const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')!=='0'), // V21x: die 3D-Ansicht ist der Standard, gespeichert wird nur das Aus gl:null, cvG:null,
     chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
-    buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, fogE:null, fogDirty:false, cc:null, unitTex:{}, townSt:'' };
+    buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, unitBN:0, ringN:0, cIdx:null, fogS:null, fogE:null, fogDirty:false, cc:null, unitTex:{}, townSt:'' };
   function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
   function th(t){ return t===TC.WATER?-10:(t===TC.BRIDGE?1.5:(t===TC.FOREST?8:(t===TC.HILL?46:0))); } // V21o: Hügel ragen deutlich heraus; V21t: Höhe 34; V21u: Hügel 46, Wald 8, Wasser -10, das Relief trägt die Tiefe; V21y: Bruecken-Deck steht ueber dem Wasser
   function hAt(wx,wy){
@@ -4964,7 +4964,7 @@ const KG3D=(function(){
       st.uSky=gl.getUniformLocation(st.progT,'uSky'); // V21u: Himmelton fuer den Distanz-Nebel
       st.uF=gl.getUniformLocation(st.progF,'uM');
       st.buf={ terr:gl.createBuffer(), terrS:gl.createBuffer(), terrZ:gl.createBuffer(), trees:gl.createBuffer(), // V21u: terrZ traegt den Distanz-Nebel
-        bldg:gl.createBuffer(), unit:gl.createBuffer(), ring:gl.createBuffer() };
+        bldg:gl.createBuffer(), unit:gl.createBuffer(), unitB:gl.createBuffer(), ring:gl.createBuffer() };
       st.ok=true; st.why='';
       if(S&&terrC){ st.terKey=''; }
       syncBtn();
@@ -5455,8 +5455,53 @@ const KG3D=(function(){
     st.unitTex[ck2]=cvc;
     return cvc;
   }
+  function boxR(V,Q,cx,cz,w,d,y0,y1,c){ // V22h: gedrehter Quader, Licht von Nord-West wie bei boxC
+    const hw=w/2, hd=d/2, cN=mulC(c,1.14), cS=mulC(c,0.66), cW=mulC(c,1.02), cT=mulC(c,1.0);
+    const A=Q(cx-hw,cz-hd,y0), B=Q(cx+hw,cz-hd,y0), C=Q(cx+hw,cz+hd,y0), D=Q(cx-hw,cz+hd,y0);
+    const A2=Q(cx-hw,cz-hd,y1), B2=Q(cx+hw,cz-hd,y1), C2=Q(cx+hw,cz+hd,y1), D2=Q(cx-hw,cz+hd,y1);
+    quadC(V,A.concat(cN),B.concat(cN),B2.concat(cN),A2.concat(cN));
+    quadC(V,C.concat(cS),B.concat(cS),B2.concat(cS),C2.concat(cS));
+    quadC(V,D.concat(cW),A.concat(cW),A2.concat(cW),D2.concat(cW));
+    quadC(V,D.concat(cS),C.concat(cS),C2.concat(cS),D2.concat(cS));
+    quadC(V,A2.concat(cT),B2.concat(cT),C2.concat(cT),D2.concat(cT));
+  }
+  function mgBody(V,sq){ // V22h: der MG-Trupp als echter Koerper in der Raum-Ansicht (Nutzer-Wahl Stufe 3)
+    const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
+    const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
+    const gy=hAt(sq.x,sq.y);
+    // V22h: weicher Bodenschatten nach Suedost, wie ihn die Haeuser tragen
+    const shY=gy+0.4, shC=[0.03,0.05,0.03,0.26];
+    V.push(sq.x-14,shY,sq.y-10,shC[0],shC[1],shC[2],shC[3], sq.x+21,shY,sq.y-10,shC[0],shC[1],shC[2],shC[3], sq.x+21,shY,sq.y+7,shC[0],shC[1],shC[2],shC[3]);
+    V.push(sq.x-14,shY,sq.y-10,shC[0],shC[1],shC[2],shC[3], sq.x+21,shY,sq.y+7,shC[0],shC[1],shC[2],shC[3], sq.x-14,shY,sq.y+7,shC[0],shC[1],shC[2],shC[3]);
+    const wall=hx('#6d6353');
+    for(let i=0;i<4;i++) boxR(V,Q,6.5,-6+i*4,3.4,4.6,gy,gy+2.7,wall); // Wall vorn, der Lauf ragt darueber
+    for(let i=0;i<3;i++) boxR(V,Q,5.2,-4+i*4,3.2,4.2,gy+2.5,gy+4.7,wall); // zweite Lage, versetzt
+    const gun=hx('#3f4348'), gunD=hx('#2c2f33');
+    boxR(V,Q,0,0,4.4,3,gy+3.4,gy+5.6,gun); // Gehaeuse
+    boxR(V,Q,1.6,0,7.4,1.3,gy+4.6,gy+5.3,gun); // Rohr
+    boxR(V,Q,8.6,0,1.6,1.7,gy+4.5,gy+5.4,gunD); // Endstueck
+    for(let i=0;i<3;i++) boxR(V,Q,3.2+i*1.7,0,0.5,2.1,gy+5.3,gy+5.6,gunD); // Rippen am Rohr
+    boxR(V,Q,-1.2,2.6,3,1.1,gy,gy+4.6,hx('#4a4436')); // Stuetzbein links
+    boxR(V,Q,-1.2,-2.6,3,1.1,gy,gy+4.6,hx('#4a4436')); // Stuetzbein rechts
+    boxR(V,Q,-2.8,0,1.1,3,gy,gy+4.4,hx('#4a4436')); // Stuetzbein hinten
+    const eSeite=(sq.side==='e');
+    const uni=hx(eSeite?'#4a4f42':'#5a5d40'), hel=hx(eSeite?'#3a4034':'#43472f');
+    boxR(V,Q,-4,0,7.5,4.6,gy+0.5,gy+2.4,uni); // Schuetze liegt hinter dem Gehaeuse
+    boxR(V,Q,-5.8,0,2.8,3,gy+2.3,gy+3.9,hel); // Helm des Schuetzen
+    const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
+    if(b>=2){ // V22h: der Lader kniet an der Munitionskiste, bei Verlusten faellt er zuerst weg
+      boxR(V,Q,-2.5,-7,3.6,3.6,gy+0.6,gy+4.2,uni);
+      boxR(V,Q,-3.4,-7,2.9,3,gy+4.1,gy+5.5,hel);
+      boxR(V,Q,-1.5,-10.5,4.4,3.2,gy+0.6,gy+3.4,hx('#4a3d2b'));
+    }
+    if(b>=3){ // V22h: der Beobachter deckt die Flanke
+      boxR(V,Q,-2,8,3.4,3.4,gy+0.6,gy+4,uni);
+      boxR(V,Q,-2.8,8,2.8,2.9,gy+3.9,gy+5.3,hel);
+    }
+  }
   function buildUnits(cc){
     const G={};
+    const BV=[]; // V22h: echte Koerper der MG-Trupps sammeln sich hier statt als Bild
     for(const sq of S.squads){
       if(sq.gone||sq.dead) continue;
       if(!(sq.side==='p'||squadVisibleF(S,sq))) continue;
@@ -5465,6 +5510,7 @@ const KG3D=(function(){
       const k2=fac+'|'+sq.key+'|'+b;
       let g=G[k2];
       if(!g){ g=G[k2]={verts:[],img:unitTex(sq.side,fac,sq.key,b)}; }
+      if(sq.key==='mg'){ mgBody(BV,sq); continue; }
       const gy=hAt(sq.x,sq.y)+1;
       const w=10, hh=14; // V22a: schlichter Pylon, die Haeuser dominieren das Bild
       const x0=sq.x-cc.r[0]*w, z0=sq.y-cc.r[2]*w, x1=sq.x+cc.r[0]*w, z1=sq.y+cc.r[2]*w;
@@ -5473,6 +5519,8 @@ const KG3D=(function(){
       g.verts.push(x0,yb,z0,0,0,1, x1,yt,z1,1,1,1, x0,yt,z0,0,1,1);
     }
     st.unitG=G;
+    st.unitBN=BV.length/7;
+    st.unitBV=BV;
   }
   function ringTex(){
     if(st.rImg) return st.rImg;
@@ -5544,6 +5592,7 @@ const KG3D=(function(){
       if(st.fogDirty){ st.fogDirty=false; buildTrees(); buildBldg(); } // V21y: beim Aufdecken erscheinen Waelder, Haeuser und Bruecken sofort
       const ts2c=townStamp(); if(ts2c!==st.townSt){ st.townSt=ts2c; buildBldg(); } // V22c: erobert ein Ort die Seite, wechselt die Fahne im selben Frame
       updHaze(cc,sk); // V21u: Nebel-Kanal jedes Frame mit der Kamera mitziehen
+      buildUnits(cc); // V22h: Truppen frisch sammeln, die Koerper laufen im Flachfarben-Gang mit
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
       att(gl,st.progT,'aP',3,20,0); att(gl,st.progT,'aT',2,20,12);
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
@@ -5561,6 +5610,12 @@ const KG3D=(function(){
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.bldg);
       att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
       if(st.bldgN) gl.drawArrays(gl.TRIANGLES,0,st.bldgN);
+      // V22h: MG-Trupps als echte Koerper im selben Flachfarben-Gang wie die Haeuser
+      if(st.unitBN){
+        gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unitB);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.unitBV),gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.TRIANGLES,0,st.unitBN);
+      }
       // 3) Auswahl-Ringe flach auf dem Boden (ohne Tiefen-Schreiben)
       gl.useProgram(st.progT);
       gl.uniformMatrix4fv(st.uT,false,cc.m);
@@ -5574,7 +5629,6 @@ const KG3D=(function(){
         gl.depthMask(true);
       }
       // 4) Truppen als Billboards zur Kamera, je Klang-Textur eine Runde
-      buildUnits(cc);
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unit);
       att(gl,st.progT,'aP',3,24,0); att(gl,st.progT,'aT',2,24,12); att(gl,st.progT,'aS',1,24,20);
       for(const k2 in st.unitG){
