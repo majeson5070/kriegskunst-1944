@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21v · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21w · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -418,7 +418,7 @@
       <ul>
         <li>Im Gefecht: Der Knopf <b>3D</b> oben in der Leiste (direkt neben dem Ton-Knopf) schaltet die Landschaft auf echte 3D-Ansicht um. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte. Der Knopf leuchtet, wenn 3D an ist. Auf der Feldzug-Karte bleibt die Ansicht 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21v · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21w · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1541,7 +1541,7 @@ function canPlaceF(S,x,y){
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'), mctx=mini.getContext('2d');
 const DPR=Math.min(window.devicePixelRatio||1,2);
-let S=null, SEL=[], cam={x:0,y:0}, zoom=0.62, terrC=null, terrMini=null;
+let S=null, SEL=[], cam={x:0,y:0}, zoom=0.62, terrC=null, terrMini=null, terrC3=null;
 let LABELS=(storeGet('k1944-labels')!=='0'); // V21u: Beschriftung an/aus, Knopf Aa neben Ton und 3D
 let started=false, curFac='british', curDiff='veteran';
 const MAPKEYS=MAPTYPES.map(function(t){ return t.key; });
@@ -1828,64 +1828,73 @@ function buildTerrain(){
       c.fillStyle='rgba(30,26,20,0.22)'; c.beginPath(); c.ellipse(wx+5,wy+3,26,13,0,0,7); c.fill(); // Oelfleck
     }
   }
+  const terrBase=document.createElement('canvas'); terrBase.width=WW; terrBase.height=WH; // V21w: Stand VOR den gemalten 2D-Haeusern, Basis fuer die saubere 3D-Textur
+  terrBase.getContext('2d').drawImage(terrC,0,0);
   for(const t of S.towns) drawTownStatic(c,t);
+  function atmoPass(c2,withTowns){ // V21w: Atmosphaere einmal fuer die 2D-Karte, einmal fuer die 3D-Textur ohne die gemalten Haeuser
   // V21h: Tiefen-Pass: weiche Schattenkanten suedoestlich und Lichtkanten nordwestlich von Wald und Huegeln
   {
     const flat=function(x,y){ return x>=0&&y>=0&&x<MW&&y<MH&&S.map[y*MW+x]!==TC.FOREST&&S.map[y*MW+x]!==TC.HILL; };
-    c.fillStyle='rgba(20,24,12,0.22)';
+    c2.fillStyle='rgba(20,24,12,0.22)';
     for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
       const t=S.map[y*MW+x]; if(t!==TC.FOREST&&t!==TC.HILL) continue;
       const wx=x*TILE, wy=y*TILE;
-      if(flat(x+1,y)) c.fillRect(wx+TILE-1,wy+2,4,TILE-4); // Schattenkante nach Suedost
-      if(flat(x,y+1)) c.fillRect(wx+2,wy+TILE-1,TILE-4,4);
-      if(flat(x+1,y+1)) c.fillRect(wx+TILE-1,wy+TILE-1,4,4);
+      if(flat(x+1,y)) c2.fillRect(wx+TILE-1,wy+2,4,TILE-4); // Schattenkante nach Suedost
+      if(flat(x,y+1)) c2.fillRect(wx+2,wy+TILE-1,TILE-4,4);
+      if(flat(x+1,y+1)) c2.fillRect(wx+TILE-1,wy+TILE-1,4,4);
     }
-    c.fillStyle='rgba(255,246,214,0.13)';
+    c2.fillStyle='rgba(255,246,214,0.13)';
     for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
       const t=S.map[y*MW+x]; if(t!==TC.FOREST&&t!==TC.HILL) continue;
       const wx=x*TILE, wy=y*TILE;
-      if(flat(x-1,y)) c.fillRect(wx,wy+2,2,TILE-4); // Lichtkante nach Nordwest
-      if(flat(x,y-1)) c.fillRect(wx+2,wy,TILE-4,2);
+      if(flat(x-1,y)) c2.fillRect(wx,wy+2,2,TILE-4); // Lichtkante nach Nordwest
+      if(flat(x,y-1)) c2.fillRect(wx+2,wy,TILE-4,2);
     }
-    const lg=c.createLinearGradient(0,0,WW,WH); // V21h: globales Licht, Sonne steht links oben
+    const lg=c2.createLinearGradient(0,0,WW,WH); // V21h: globales Licht, Sonne steht links oben
     lg.addColorStop(0,'rgba(255,240,200,0.10)');
     lg.addColorStop(0.5,'rgba(255,240,200,0)');
     lg.addColorStop(1,'rgba(20,26,40,0.10)');
-    c.fillStyle=lg; c.fillRect(0,0,WW,WH);
+    c2.fillStyle=lg; c2.fillRect(0,0,WW,WH);
   }
   // V21j: Rand-Abdunklung (Vignette): die Karte wirkt gerahmt und tiefer wie in modernen Spielen
   {
-    const vg=c.createRadialGradient(WW/2,WH/2,Math.min(WW,WH)*0.42,WW/2,WH/2,Math.max(WW,WH)*0.74);
+    const vg=c2.createRadialGradient(WW/2,WH/2,Math.min(WW,WH)*0.42,WW/2,WH/2,Math.max(WW,WH)*0.74);
     vg.addColorStop(0,'rgba(10,14,20,0)'); vg.addColorStop(1,'rgba(10,14,20,0.17)');
-    c.fillStyle=vg; c.fillRect(0,0,WW,WH);
+    c2.fillStyle=vg; c2.fillRect(0,0,WW,WH);
   }
   // V21: Wetter-Stimmung aus S.weather: klar, Daemmerung, bedeckt, Herbst, Regen, Nacht
   {
     const w=S.weather||'klar';
     if(w==='daemmerung'){ // Abenddaemmerung: kuehles Blau plus warmes Restlicht am Horizont
-      c.fillStyle='rgba(64,74,108,0.15)'; c.fillRect(0,0,WW,WH);
-      const wg=c.createLinearGradient(0,0,0,WH*0.4); wg.addColorStop(0,'rgba(214,150,96,0.13)'); wg.addColorStop(1,'rgba(214,150,96,0)');
-      c.fillStyle=wg; c.fillRect(0,0,WW,WH*0.4);
-    } else if(w==='bedeckt'){ c.fillStyle='rgba(96,100,104,0.10)'; c.fillRect(0,0,WW,WH); } // bedeckter Himmel
-    else if(w==='herbst'){ c.fillStyle='rgba(186,126,44,0.08)'; c.fillRect(0,0,WW,WH); } // Herbstlicht
+      c2.fillStyle='rgba(64,74,108,0.15)'; c2.fillRect(0,0,WW,WH);
+      const wg=c2.createLinearGradient(0,0,0,WH*0.4); wg.addColorStop(0,'rgba(214,150,96,0.13)'); wg.addColorStop(1,'rgba(214,150,96,0)');
+      c2.fillStyle=wg; c2.fillRect(0,0,WW,WH*0.4);
+    } else if(w==='bedeckt'){ c2.fillStyle='rgba(96,100,104,0.10)'; c2.fillRect(0,0,WW,WH); } // bedeckter Himmel
+    else if(w==='herbst'){ c2.fillStyle='rgba(186,126,44,0.08)'; c2.fillRect(0,0,WW,WH); } // Herbstlicht
     else if(w==='regen'){ // Regen: kuehles Grau, der Boden wirkt dunkler und nass
-      c.fillStyle='rgba(88,100,112,0.15)'; c.fillRect(0,0,WW,WH);
-      c.fillStyle='rgba(30,40,52,0.09)'; c.fillRect(0,0,WW,WH);
+      c2.fillStyle='rgba(88,100,112,0.15)'; c2.fillRect(0,0,WW,WH);
+      c2.fillStyle='rgba(30,40,52,0.09)'; c2.fillRect(0,0,WW,WH);
     } else if(w==='nacht'){ // Nacht: dunkelblauer Schleier, in den Orten leuchten warme Fenster
-      const ng=c.createLinearGradient(0,0,0,WH);
+      const ng=c2.createLinearGradient(0,0,0,WH);
       ng.addColorStop(0,'rgba(14,22,52,0.44)'); ng.addColorStop(0.5,'rgba(10,16,40,0.38)'); ng.addColorStop(1,'rgba(16,24,54,0.44)');
-      c.fillStyle=ng; c.fillRect(0,0,WW,WH);
+      c2.fillStyle=ng; c2.fillRect(0,0,WW,WH);
+      if(withTowns){ // V21w: gemalte Fenster-Punkte nur im 2D-Bitmap, die 3D-Haeuser haben eigene
       for(const t of S.towns){
         if(t.hq) continue; // Hauptquartiere bleiben dunkel
         const nr=mulberry32((t.x*97+t.y*31)>>>0);
         for(let i=0;i<3;i++){
           const fx=t.x*TILE+6+nr()*(TILE-16), fy=t.y*TILE+6+nr()*(TILE-16);
-          c.fillStyle='rgba(255,186,96,'+(0.30+nr()*0.30).toFixed(2)+')';
-          c.fillRect(fx,fy,3.5,3);
+          c2.fillStyle='rgba(255,186,96,'+(0.30+nr()*0.30).toFixed(2)+')';
+          c2.fillRect(fx,fy,3.5,3);
         }
+      }
       }
     }
   }
+  }
+  atmoPass(c,true);
+  terrC3=document.createElement('canvas'); terrC3.width=WW; terrC3.height=WH;
+  const c3=terrC3.getContext('2d'); c3.drawImage(terrBase,0,0); atmoPass(c3,false); // V21w: die 3D-Textur zeigt den Boden ganz ohne die gemalten 2D-Haeuser
   terrMini=document.createElement('canvas'); terrMini.width=220; terrMini.height=125;
   const m=terrMini.getContext('2d');
   m.drawImage(terrC,0,0,220,125);
@@ -1896,7 +1905,7 @@ function drawTownStatic(c,t){
   const isW=!!(BIO[S.biome]&&BIO[S.biome].snow);
   c.fillStyle=isW?'rgba(30,38,40,0.25)':'rgba(15,18,10,0.22)';
   c.beginPath(); c.ellipse(cx,cy+16,54,14,0,0,7); c.fill();
-  const houses=[[-34,-12],[6,-20],[26,4],[-16,16],[-44,14]];
+  const houses=[[-40,-16],[-2,-26],[40,-8],[-30,14],[6,20]]; // V21w: garantiert Mindest-Abstand, keine Ueberlappung mehr
   for(const h of houses){
     const hx=cx+h[0], hy=cy+h[1], w=20+rnd()*6, hh=14+rnd()*5;
     if(isW){ // V17: Blockhuette: Holz-Balken, warmes Fenster, Schneedach
@@ -5066,7 +5075,7 @@ const KG3D=(function(){
     for(const t of S.towns){ // V21o: jeder Ort bekommt seine fünf Häuser als echte 3D-Körper
       if(!(tileFog(S,t.x,t.y)&1)) continue;
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
-      const toff=[[-34,-12],[6,-20],[26,4],[-16,16],[-44,14]];
+      const toff=[[-40,-16],[-2,-26],[40,-8],[-30,14],[6,20]]; // V21w: garantiert Mindest-Abstand, keine Ueberlappung mehr
       for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],20+trnd()*6,14+trnd()*5,trnd); } // V21v: Zufalls-Generator mitgeben für Paletten und Höhen
     }
     st.bldgN=V.length/7;
@@ -5182,7 +5191,7 @@ const KG3D=(function(){
       // 1) Gelände mit der gebackenen 2D-Landschaft als Textur
       gl.useProgram(st.progT);
       gl.uniformMatrix4fv(st.uT,false,cc.m);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texFor(terrC)); gl.uniform1i(st.uTex,0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texFor(terrC3||terrC)); gl.uniform1i(st.uTex,0); // V21w: saubere Boden-Textur ohne die gemalten 2D-Haeuser
       updShade();
       updHaze(cc,sk); // V21u: Nebel-Kanal jedes Frame mit der Kamera mitziehen
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
