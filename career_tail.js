@@ -867,9 +867,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22f')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22g')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22f · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22g · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1247,7 +1247,7 @@ KG3D._st.on=false;
 // ==== 43. V22f: MG-Mannschaft als echte WW2-Soldaten ====
 section('V22f: MG-Mannschaft als echte WW2-Soldaten');
 const css22f=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22f,'V22f')===8,'8 V22f-Markierungen (sechs Kommentar-Aeste und zwei Versions-Zeilen)');
+ok(count(css22f,'V22f')===6,'6 V22f-Markierungen in game.js (die Version-Zeilen tragen jetzt V22g)');
 ok(count(css22f,'Stahlhelm')===3&&count(css22f,'Tellerhelm')===3,'Helm-Silhouette je Seite: Stahlhelm der Wehrmacht, weiter Tellerhelm der Alliierten (2D und 3D)');
 ok(count(css22f,'Schuetze liegt hinter der Waffe')===1&&count(css22f,'Fernglas')===2,'der Schuetze liegt hinter der Waffe, der Beobachter traegt das Fernglas');
 ok(count(css22f,'Patronenkiste')===3&&count(css22f,'Gurtzeug')===2,'Patronenkiste beim Lader und Gurtzeug auf den Uniformen (2D und 3D)');
@@ -1267,6 +1267,30 @@ KG3D.battleSync();
 KG3D.frame();
 const tex43=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
 ok(KG3D._st.ok===true&&tex43.some(function(k){ return k[0]==='p'; })&&tex43.some(function(k){ return k[0]==='e'; }),'beide Seiten bauen ihre eigene MG-Soldaten-Szene ('+tex43.length+' Texturen)');
+KG3D._st.on=false;
+
+// ==== 44. V22g: MG-Stellung mit Sandsaecken wie bei Company of Heroes ====
+section('V22g: MG-Stellung mit Sandsaecken wie bei Company of Heroes');
+const css22g=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22g,'V22g')===4,'4 V22g-Markierungen (zwei Kommentar-Aeste und zwei Versions-Zeilen)');
+ok(count(css22g,'Company of Heroes')===2,'das Vorbild steht in der Karten- und in der Raum-Ansicht im Kommentar');
+ok(count(css22g,'Sandsack-Stellung')===1&&count(css22g,'Sandsack-Reihe')===1,'Sandsack-Deckung in der flachen Karte und in der Raum-Ansicht');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+const mg44g=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+ok(!!mg44g,'die Schlacht startet mit einem eigenen MG-Team');
+cam.x=mg44g.x-240; cam.y=mg44g.y-160; zoom=1;
+const ctx44=document.createElement('canvas').getContext('2d');
+drawSquad(ctx44,mg44g);
+ok(ctx44._ops.filter(function(o){ return o[0]==='rotate'; }).length===2,'der Wall laeuft im Waffen-Block mit, kein drittes rotate');
+ok(ctx44._ops.filter(function(o){ return o[0]==='quad'; }).length===17,'vier runde Sandsack-Lumen plus die Munitionskette: 17 Bogen-Zeichnungen');
+ok(ctx44._ops.filter(function(o){ return o[0]==='fillRect'&&o[4]<1; }).length===8,'Licht- und Schattenkanten auf den Saecken als acht schmale Streifen');
+KG3D._st.on=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+const tex44=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
+ok(KG3D._st.ok===true&&tex44.some(function(k){ return k[0]==='p'; })&&tex44.some(function(k){ return k[0]==='e'; }),'beide Seiten malen das MG-Team mit Wall in die Textur ('+tex44.length+' Varianten)');
 KG3D._st.on=false;
 
 done();
