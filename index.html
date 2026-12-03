@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21u · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V21v · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -418,7 +418,7 @@
       <ul>
         <li>Im Gefecht: Der Knopf <b>3D</b> oben in der Leiste (direkt neben dem Ton-Knopf) schaltet die Landschaft auf echte 3D-Ansicht um. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte. Der Knopf leuchtet, wenn 3D an ist. Auf der Feldzug-Karte bleibt die Ansicht 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21u · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V21v · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -4972,9 +4972,15 @@ const KG3D=(function(){
     V.push(a[0],a[1],a[2],a[3],a[4],a[5],1, c[0],c[1],c[2],c[3],c[4],c[5],1, d[0],d[1],d[2],d[3],d[4],d[5],1);
   }
   function mulC(c,f){ return [c[0]*f,c[1]*f,c[2]*f]; }
+  function shadowQ(V,x,z,w,d){ // V21v: Bodenschatten nach Südost, das Gebäude sitzt sichtbar im Bild
+    const x0=x-w/2, x1=x+w/2, z0=z-d/2, z1=z+d/2;
+    const y=hAt(x,z)+0.4;
+    V.push(x0+1,y,z0+1,0.03,0.05,0.03,0.26, x1+w*0.24,y,z0+1,0.03,0.05,0.03,0.26, x1+w*0.24,y,z1+d*0.24,0.03,0.05,0.03,0.26);
+    V.push(x0+1,y,z0+1,0.03,0.05,0.03,0.26, x1+w*0.24,y,z1+d*0.24,0.03,0.05,0.03,0.26, x0+1,y,z1+d*0.24,0.03,0.05,0.03,0.26);
+  }
   function boxB(V,x,z,w,d,h,wall){
     const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y0=hAt(x,z)-1,y1=y0+h;
-    const wN=mulC(wall,1.06), wS=mulC(wall,0.8);
+    const wN=mulC(wall,1.14), wS=mulC(wall,0.66);
     quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
     quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
     quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
@@ -4987,7 +4993,8 @@ const KG3D=(function(){
     const w=(34*sc), d=(20*sc), hw=7*sc, hr=6*sc;
     const x0=o.x-w/2, x1=o.x+w/2, z0=o.y-d/2, z1=o.y+d/2;
     const y0=hAt(o.x,o.y)-1, y1=y0+hw, yr=y1+hr, zm=o.y;
-    const wN=mulC(wpx,1.06), wS=mulC(wpx,0.8), rN=mulC(rpx,1.05), rS=mulC(rpx,0.8), rW=mulC(rpx,0.95);
+    const wN=mulC(wpx,1.18), wS=mulC(wpx,0.62), rN=mulC(rpx,1.15), rS=mulC(rpx,0.58), rW=mulC(rpx,0.85); // V21v: kräftige Flanken, Nord-West-Seiten hell, Süd-Ost-Seiten dunkel
+    shadowQ(V,o.x,o.y,w*1.3,d*1.3);
     quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
     quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
     quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
@@ -4998,12 +5005,15 @@ const KG3D=(function(){
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
     detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: Firstband, Fenster, Tür, Schornstein
   }
-  function townHouseB(V,x,z,w,d){ // V21o: Dorfhäuser, etwas breiter als der gemalte Grundriss, damit die Farbe nie durchschaut
-    const wpx=hx('#7d7466'), rpx=hx('#8a5f4a');
-    const w2=w+4, d2=d+4, hw=8, hr=6;
+  function townHouseB(V,x,z,w,d,rn){ // V21o: Dorfhäuser, etwas breiter als der gemalte Grundriss, damit die Farbe nie durchschaut; V21v: jede Ortschaft mischt vier Paletten und Höhen
+    const PAL=[['#7d7466','#8a5f4a'],['#8a8272','#6d5647'],['#6f6a5e','#96604a'],['#958a76','#5c5852']]; // V21v: vier Haus-Paletten, keine Zwillinge mehr
+    const pv=PAL[Math.floor((rn?rn():0)*PAL.length)%PAL.length];
+    const wpx=hx(pv[0]), rpx=hx(pv[1]);
+    const w2=w+4, d2=d+4, hw=7+(rn?rn():0)*2.5, hr=5+(rn?rn():0)*1.5;
     const x0=x-w2/2, x1=x+w2/2, z0=z-d2/2, z1=z+d2/2;
     const y0=hAt(x,z)-1, y1=y0+hw, yr=y1+hr, zm=z;
-    const wN=mulC(wpx,1.06), wS=mulC(wpx,0.8), rN=mulC(rpx,1.05), rS=mulC(rpx,0.8), rW=mulC(rpx,0.95);
+    const wN=mulC(wpx,1.18), wS=mulC(wpx,0.62), rN=mulC(rpx,1.15), rS=mulC(rpx,0.58), rW=mulC(rpx,0.85); // V21v: kräftige Flanken wie bei houseB
+    shadowQ(V,x,z,w2*1.3,d2*1.3);
     quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
     quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
     quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
@@ -5014,21 +5024,23 @@ const KG3D=(function(){
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
     detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: auch Dorfhäuser mit Fenstern und Schornstein
   }
-  function boxC(V,x0,x1,y0,y1,z0,z1,c){ // V21q: freier Quader mit Licht von Nord-West
-    const cN=mulC(c,1.06), cS=mulC(c,0.8), cW=mulC(c,0.95), cT=mulC(c,1.0);
+  function boxC(V,x0,x1,y0,y1,z0,z1,c){ // V21q: freier Quader mit Licht von Nord-West; V21v: kräftigerer Kontrast
+    const cN=mulC(c,1.14), cS=mulC(c,0.66), cW=mulC(c,1.02), cT=mulC(c,1.0);
     quadC(V,[x0,y0,z0].concat(cN),[x1,y0,z0].concat(cN),[x1,y1,z0].concat(cN),[x0,y1,z0].concat(cN));
     quadC(V,[x0,y0,z1].concat(cS),[x0,y1,z1].concat(cS),[x1,y1,z1].concat(cS),[x1,y0,z1].concat(cS));
     quadC(V,[x0,y0,z0].concat(cW),[x0,y1,z0].concat(cW),[x0,y1,z1].concat(cW),[x0,y0,z1].concat(cW));
     quadC(V,[x1,y0,z0].concat(cS),[x1,y0,z1].concat(cS),[x1,y1,z1].concat(cS),[x1,y1,z0].concat(cS));
     quadC(V,[x0,y1,z0].concat(cT),[x1,y1,z0].concat(cT),[x1,y1,z1].concat(cT),[x0,y1,z1].concat(cT));
   }
-  function detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx){ // V21q: Firstband, Fenster, Tür und Schornstein
-    const dk=[0.10,0.11,0.13], gl=[1.0,0.9,0.5];
+  function detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx){ // V21q: Firstband, Fenster, Tür und Schornstein; V21v: Fenster mit Bank und klarem Kontrast
+    const dk=[0.10,0.11,0.13], gl=[1.0,0.85,0.4], fn=[0.06,0.08,0.13], sill=[0.6,0.58,0.52];
     quadC(V,[x0+2,yr-1.1,zm].concat(dk),[x1-2,yr-1.1,zm].concat(dk),[x1-2,yr,zm].concat(dk),[x0+2,yr,zm].concat(dk));
     const zf=z1+0.35, xm=(x0+x1)/2, wwd=Math.max(3,(x1-x0)*0.16), wy=y0+(y1-y0)*0.42, wh=(y1-y0)*0.34;
     quadC(V,[x0+3,wy,zf].concat(gl),[x0+3+wwd,wy,zf].concat(gl),[x0+3+wwd,wy+wh,zf].concat(gl),[x0+3,wy+wh,zf].concat(gl));
-    quadC(V,[x1-3-wwd,wy,zf].concat(dk),[x1-3,wy,zf].concat(dk),[x1-3,wy+wh,zf].concat(dk),[x1-3-wwd,wy+wh,zf].concat(dk));
-    quadC(V,[xm-2.4,y0,zf].concat(dk),[xm+2.4,y0,zf].concat(dk),[xm+2.4,y0+(y1-y0)*0.64,zf].concat(dk),[xm-2.4,y0+(y1-y0)*0.64,zf].concat(dk));
+    quadC(V,[x1-3-wwd,wy,zf].concat(fn),[x1-3,wy,zf].concat(fn),[x1-3,wy+wh,zf].concat(fn),[x1-3-wwd,wy+wh,zf].concat(fn));
+    quadC(V,[xm-2.4,y0,zf].concat(fn),[xm+2.4,y0,zf].concat(fn),[xm+2.4,y0+(y1-y0)*0.64,zf].concat(fn),[xm-2.4,y0+(y1-y0)*0.64,zf].concat(fn));
+    quadC(V,[x0+2.4,wy-0.8,zf].concat(sill),[x0+3+wwd+0.6,wy-0.8,zf].concat(sill),[x0+3+wwd+0.6,wy-0.3,zf].concat(sill),[x0+2.4,wy-0.3,zf].concat(sill)); // V21v: Fensterbank unter dem hellen Fenster
+    quadC(V,[x1-3-wwd-0.6,wy-0.8,zf].concat(sill),[x1-2.4,wy-0.8,zf].concat(sill),[x1-2.4,wy-0.3,zf].concat(sill),[x1-3-wwd-0.6,wy-0.3,zf].concat(sill)); // V21v: Fensterbank unter dem dunklen Fenster
     const chx=x0+(x1-x0)*0.24, chb=y1+(yr-y1)*0.35, chT=yr+3.5;
     boxC(V,chx-2.6,chx+2.6,chb,chT,zm-4.2,zm-1,hx('#8a5f4a'));
   }
@@ -5055,7 +5067,7 @@ const KG3D=(function(){
       if(!(tileFog(S,t.x,t.y)&1)) continue;
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
       const toff=[[-34,-12],[6,-20],[26,4],[-16,16],[-44,14]];
-      for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],20+trnd()*6,14+trnd()*5); }
+      for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],20+trnd()*6,14+trnd()*5,trnd); } // V21v: Zufalls-Generator mitgeben für Paletten und Höhen
     }
     st.bldgN=V.length/7;
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.bldg);
