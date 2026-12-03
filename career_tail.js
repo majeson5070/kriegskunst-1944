@@ -867,9 +867,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22g')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22h')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22g · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22h · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1272,7 +1272,7 @@ KG3D._st.on=false;
 // ==== 44. V22g: MG-Stellung mit Sandsaecken wie bei Company of Heroes ====
 section('V22g: MG-Stellung mit Sandsaecken wie bei Company of Heroes');
 const css22g=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22g,'V22g')===4,'4 V22g-Markierungen (zwei Kommentar-Aeste und zwei Versions-Zeilen)');
+ok(count(css22g,'V22g')===2,'2 V22g-Markierungen in game.js (die Version-Zeilen tragen jetzt V22h)');
 ok(count(css22g,'Company of Heroes')===2,'das Vorbild steht in der Karten- und in der Raum-Ansicht im Kommentar');
 ok(count(css22g,'Sandsack-Stellung')===1&&count(css22g,'Sandsack-Reihe')===1,'Sandsack-Deckung in der flachen Karte und in der Raum-Ansicht');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1291,6 +1291,29 @@ KG3D.battleSync();
 KG3D.frame();
 const tex44=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
 ok(KG3D._st.ok===true&&tex44.some(function(k){ return k[0]==='p'; })&&tex44.some(function(k){ return k[0]==='e'; }),'beide Seiten malen das MG-Team mit Wall in die Textur ('+tex44.length+' Varianten)');
+KG3D._st.on=false;
+
+// ==== 45. V22h: MG-Trupp als echter Koerper in der Raum-Ansicht ====
+section('V22h: MG-Trupp als echter Koerper in der Raum-Ansicht');
+const css22h=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22h,'V22h')===10,'10 V22h-Markierungen (acht Kommentar-Stellen und zwei Versions-Zeilen)');
+ok(count(css22h,'echter Koerper in der Raum-Ansicht')===1&&count(css22h,'statt als Bild')===1,'der Trupp zeichnet sich als Koerper statt als Bild');
+ok(count(css22h,'Stuetzbein')===3&&count(css22h,'Munitionskiste')===1,'drei Stuetzbeine und die Munitionskiste des Laders im Koerper');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+const mgG45=Object.keys(KG3D._st.unitG).filter(function(k){ return k.indexOf('|mg|')>=0; });
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>2000,'beide MG-Trupps bauen sich als Koerper auf ('+KG3D._st.unitBN+' Ecken)');
+ok(mgG45.length>=2&&mgG45.every(function(k){ return KG3D._st.unitG[k].verts.length===0; }),'das gemalte MG-Bild erscheint nicht doppelt: die Billboard-Gruppen bleiben leer');
+const tex45=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
+ok(tex45.some(function(k){ return k[0]==='p'; })&&tex45.some(function(k){ return k[0]==='e'; }),'die MG-Texturen beider Seiten bleiben registriert ('+tex45.length+' Varianten)');
+ok(!!KG3D._st.buf.unitB&&KG3D._st.unitBN===Math.floor(KG3D._st.unitBV.length/7),'der eigene Koerper-Puffer existiert und die Ecken-Zahl stimmt');
+const mg45=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+if(mg45){ const altBN=KG3D._st.unitBN; mg45.hp=mg45.maxhp*0.5; KG3D.frame();
+  ok(KG3D._st.unitBN<altBN,'bei Verlusten schrumpft der Koerper: der Lader faellt zuerst weg ('+altBN+' zu '+KG3D._st.unitBN+' Ecken)');
+}
 KG3D._st.on=false;
 
 done();
