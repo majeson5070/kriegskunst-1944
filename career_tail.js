@@ -737,12 +737,12 @@ ok(zoom<4&&zoom>0.24,'2D: Zoom-Rückgang wirkt weiter');
 section('V21m: Schräger von oben');
 const css21m=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21m,'V21m')===1,'eine V21m-Markierung (Kamera-Winkel)');
-ok(count(css21m,'el:0.72')===1,'Kamera-Standardwinkel 0.72 rad statt 0.94');
-ok(KG3D._st.el===0.72,'Kamera-Objekt startet wirklich mit dem neuen Winkel');
+ok(count(css21m,'el:0.58')===1&&count(css21m,'el:0.72')===0,'Kamera-Standardwinkel 0.58 rad (V21t noch schräger als 0.72)');
+ok(KG3D._st.el===0.58,'Kamera-Objekt startet wirklich mit dem neuen Winkel');
 KG3D._st.zf=1;
 const pm21=KG3D.camCalc(1194,810);
 const ratio21m=pm21.eye[1]/pm21.dist;
-ok(ratio21m>0.63&&ratio21m<0.68,'Blick kommt schräger: Kamera-Höhe '+Math.round(ratio21m*100)+' % der Distanz (vorher 81 %)');
+ok(ratio21m>0.52&&ratio21m<0.58,'Blick kommt noch schräger: Kamera-Höhe '+Math.round(ratio21m*100)+' % der Distanz (vorher 66 %)');
 ok(!Array.prototype.some.call(pm21.m,function(v){ return v!==v; }),'Kamera-Matrix ohne NaN im schräfen Winkel');
 KG3D._st.cx=WW/2; KG3D._st.cy=WH/2; KG3D._st.zf=1; KG3D._st.cc=null;
 const pa21=KG3D.project(WW/2,WH/2);
@@ -768,11 +768,11 @@ ok(KG3D._st.btn.className==='btn on','mit 3D leuchtet der Knopf (btn on)');
 section('V21o: Orte in 3D, Hügel deutlicher');
 const css21o=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21o,'V21o')===3,'drei V21o-Markierungen (Hügel-Höhe, Orts-Schleife, Dorfhaus-Helfer)');
-ok(count(css21o,'TC.HILL?22')===1,'Hügel ragen mit Höhe 22 statt 15 heraus');
+ok(count(css21o,'TC.HILL?34')===1,'Hügel ragen mit Höhe 34 heraus (V21t: vorher 22, davor 15)');
 ok(count(css21o,'townHouseB')===2,'Dorfhaus-Helfer definiert und aufgerufen');
 const save21o=[];
 for(let y21o=9;y21o<=11;y21o++) for(let x21o=9;x21o<=11;x21o++){ save21o.push(S.map[y21o*MW+x21o]); S.map[y21o*MW+x21o]=TC.HILL; }
-ok(Math.round(KG3D.hAt(10*TILE+16,10*TILE+16))===22,'ein 3x3-Hügel-Feld hebt sich klar als Plateau ab (Höhe 22)');
+ok(Math.round(KG3D.hAt(10*TILE+16,10*TILE+16))===34,'ein 3x3-Hügel-Feld hebt sich klar als Plateau ab (Höhe 34, V21t erhöht)');
 for(let y21o=9;y21o<=11;y21o++) for(let x21o=9;x21o<=11;x21o++){ S.map[y21o*MW+x21o]=save21o.shift(); }
 KG3D._st.on=true;
 S.fog.fill(1); KG3D._st.terKey='';
@@ -860,14 +860,14 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21s')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21t')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21s · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21t · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
 const css21s=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21s,'V21s')===5,'5 V21s-Markierungen über alle Änderungen');
+ok(count(css21s,'V21s')===3,'3 V21s-Markierungen in game.js (die Version-Zeilen tragen jetzt V21t)');
 ok(count(css21s,'Feind hält die Mitte')===1,'Chip-Text: Feind hält die Mitte');
 ok(count(css21s,'Bis zur Mitte vorrücken')===1,'Chip-Text: Bis zur Mitte vorrücken');
 ok(count(css21s,'stockt:')===1,'Log-Hinweis bleibt genau einmal im Spiel');
@@ -893,5 +893,35 @@ foe30.x=c30x+3000; foe30.y=c30y+3000;
 p30.x=c30x; p30.y=c30y;
 tickTowns(S,1);
 ok(t30.blkMsg===null,'Chip verschwindet, sobald die Eroberung weiterläuft');
+
+// ==== 31. V21t: 3D deutlich tiefer, weniger Schrift im Feld ====
+section('V21t: 3D deutlich tiefer, weniger Schrift im Feld');
+const css21t=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21t,'V21t')===12,'12 V21t-Markierungen über alle Änderungen');
+ok(count(css21t,'el:0.58')===1&&count(css21t,'el:0.72')===0,'Kamera noch schräger: die Tiefe ist sofort sichtbar');
+ok(count(css21t,'TC.HILL?34')===1&&count(css21t,'TC.HILL?22')===0,'Hügel-Höhe 34 statt 22');
+ok(count(css21t,'Hang-Licht')===2,'Hänge bekommen Licht von Nordwest (Aufbau und Nebel-Update)');
+ok(count(css21t,'Gruppe: Rahmen um Truppen ziehen')===1&&count(css21t,'Oder Truppen einzeln antippen')===0,'Gruppen-Hinweis ist kurz, der alte Langtext ist weg');
+ok(count(css21t,'S.msgs.slice(-2)')===1&&count(css21t,'S.msgs.slice(-4)')===0,'Log zeigt nur die zwei neuesten Meldungen');
+ok(count(css21t,'st.showT=S?S.time:0')===2,'Status-Chip-Timer wird bei Schlachtbeginn und beim Umschalten gesetzt');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+KG3D.battleSync();
+KG3D.frame();
+const lig31=KG3D._st.ligArr;
+ok(!!lig31&&lig31.length>4000,'Hang-Licht für das ganze Gelände berechnet ('+(lig31?lig31.length:0)+' Ecken)');
+const arr31=Array.prototype.slice.call(lig31);
+const mn31=Math.min.apply(null,arr31), mx31=Math.max.apply(null,arr31);
+ok(mx31>1.02&&mn31<0.82&&(mx31-mn31)>0.3,'Licht-Spanne: Nordwest-Flanken hell ('+mx31.toFixed(2)+'), Südost-Hänge dunkel ('+mn31.toFixed(2)+')');
+ok(!!KG3D._st.chip&&/3D aktiv/.test(KG3D._st.chip.textContent),'Status-Chip zeigt den 3D-Zustand kurz nach Schlachtbeginn');
+S.time+=7; KG3D.frame();
+ok(KG3D._st.chip.textContent==='','Status-Chip blendet sich nach wenigen Sekunden selbst aus');
+S.msgs.length=0; pushMsg(S,'Meldung A'); pushMsg(S,'Meldung B'); pushMsg(S,'Meldung C');
+updateHUD();
+ok(TAGS.log.children.length===2,'Log zeigt höchstens zwei Meldungen gleichzeitig');
+S.time+=11; updateHUD();
+ok(TAGS.log.children.length===0,'alte Meldungen verschwinden ganz statt halb sichtbar zu bleiben');
+KG3D._st.on=false;
 
 done();

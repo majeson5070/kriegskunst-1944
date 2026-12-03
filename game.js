@@ -2405,7 +2405,7 @@ function toggleGroup(){
   if(PLACING){ PLACING=false; pushMsg(S,'Bau abgebrochen.'); }
   SEL=[]; GROUP=true;
   const gb=$('btnGrp'); if(gb) gb.classList.add('on');
-  pushMsg(S,'GRUPPE: Mit dem Finger einen Rahmen um mehrere Truppen ziehen, oder Truppen einzeln antippen. Dann das Ziel antippen: Die Gruppe marschiert sofort los.');
+  pushMsg(S,'Gruppe: Rahmen um Truppen ziehen, dann Ziel antippen.'); // V21t: kurzer Hinweis, der alte Langtext füllte das Spielfeld mit Schrift
 }
 // V18: Bunker/Wachturm entstehen nur noch über den Pioniertrupp (siehe unten).
 // Pioniertrupp: baut Bunker und Wachturm vor Ort
@@ -2684,11 +2684,11 @@ function updateHUD(){
   }
   const logEl=$('log');
   logEl.innerHTML='';
-  for(const m of S.msgs.slice(-4)){
+  for(const m of S.msgs.slice(-2)){ // V21t: nur die zwei neuesten Meldungen, das Spielfeld bleibt frei von Schrift
     const age=S.time-m.t;
-    if(age>14) continue;
+    if(age>10) continue; // V21t: nach 10 Sekunden ist die Meldung ganz weg statt halb sichtbar zu bleiben
     const d=document.createElement('div');
-    d.textContent=m.txt; d.style.opacity=String(clamp(1.3-age/12,0.2,1));
+    d.textContent=m.txt; d.style.opacity=String(clamp(1.2-age/10,0,1));
     logEl.appendChild(d);
   }
 }
@@ -4248,11 +4248,11 @@ let gameLoopOverShown=null;
 // Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
 const KG3D=(function(){
   const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')==='1'), gl:null, cvG:null,
-    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.72, fov:0.82, // V21m: Blick schräger von oben (vorher 0.94)
+    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.58, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: noch schräger (0.58 statt 0.72), damit die 3D-Tiefe sofort ins Auge fällt
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
     buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, ringN:0, cIdx:null, fogS:null, cc:null, unitTex:{} };
   function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
-  function th(t){ return t===TC.WATER?-7:(t===TC.BRIDGE?-1.5:(t===TC.FOREST?3:(t===TC.HILL?22:0))); } // V21o: Hügel ragen deutlich heraus (Höhe 22 statt 15)
+  function th(t){ return t===TC.WATER?-7:(t===TC.BRIDGE?-1.5:(t===TC.FOREST?3:(t===TC.HILL?34:0))); } // V21o: Hügel ragen deutlich heraus; V21t: Höhe 34 statt 22, Hügel lesen sich als echte Berge
   function hAt(wx,wy){
     const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
     if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
@@ -4412,6 +4412,17 @@ const KG3D=(function(){
       }
       F[gy*nx+gx]=n? s/n : 1;
     }
+    const Lig=new Float32Array(nx*ny); // V21t: Hang-Licht, Flanken zur Nordwest-Seite heller, Südost-Hänge dunkler (Licht von oben links)
+    const Lx=-0.5, Ly=0.72, Lz=-0.48, Ll=Math.sqrt(Lx*Lx+Ly*Ly+Lz*Lz);
+    for(let gy=0;gy<ny;gy++) for(let gx=0;gx<nx;gx++){
+      const xm=Math.max(0,gx-1), xp=Math.min(nx-1,gx+1), ym=Math.max(0,gy-1), yp=Math.min(ny-1,gy+1);
+      const dhx=(H[gy*nx+xp]-H[gy*nx+xm])/Math.max(1,(xp-xm)*TILE);
+      const dhz=(H[yp*nx+gx]-H[ym*nx+gx])/Math.max(1,(yp-ym)*TILE);
+      const nl=Math.sqrt(dhx*dhx+1+dhz*dhz);
+      const dot=(0.5*dhx+Ly+0.48*dhz)/(nl*Ll);
+      Lig[gy*nx+gx]=Math.min(1.28,0.62+0.52*Math.max(0,dot));
+    }
+    st.ligArr=Lig;
     const V=[];
     for(let gy=0;gy<MH;gy++) for(let gx=0;gx<MW;gx++){
       const i00=gy*nx+gx, i10=i00+1, i01=(gy+1)*nx+gx, i11=i01+1;
@@ -4427,7 +4438,7 @@ const KG3D=(function(){
     gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
     const sh=new Float32Array(st.terrN);
-    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]];
+    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]]*Lig[st.cIdx[i]];
     st.shArr=sh;
     gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
     gl.bufferData(gl.ARRAY_BUFFER,sh,gl.DYNAMIC_DRAW);
@@ -4448,7 +4459,7 @@ const KG3D=(function(){
       F[gy*nx+gx]=n? ss/n : 1;
     }
     const sh=st.shArr;
-    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]];
+    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]]*st.ligArr[st.cIdx[i]]; // V21t: Hang-Licht bleibt fest, nur der Nebel zieht neu
     st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.terrS);
     st.gl.bufferData(st.gl.ARRAY_BUFFER,sh,st.gl.DYNAMIC_DRAW);
   }
@@ -4750,7 +4761,7 @@ const KG3D=(function(){
     if(!st.on) return '';
     if(!st.tried&&!st.ok) return '3D wird beim Start geprueft';
     if(!st.ok) return '3D AUS: '+st.why;
-    return '3D aktiv · Stand 03.12.';
+    return (S.time-st.showT<6)?'3D aktiv · Stand 03.12.':''; // V21t: der Status-Chip verschwindet nach 6 Sekunden, Fehler-Meldungen bleiben sichtbar
   }
   function syncBtn(){
     const t=chipTxt();
@@ -4760,11 +4771,13 @@ const KG3D=(function(){
   function toggle(){
     st.on=!st.on;
     storeSet('k1944-view3d',st.on?'1':'0');
+    st.showT=S?S.time:0; // V21t: nach jedem Umschalten den Status-Chip kurz wieder zeigen
     if(st.on) init();
     syncBtn();
   }
   function battleSync(){
     st.terKey=''; st.unitTex={}; st.fogS=null;
+    st.showT=S?S.time:0; // V21t: Status-Chip nach Schlachtbeginn kurz zeigen, dann ausblenden
     resetCam(); // V21k: jede neue Schlacht startet mit der Kamera ueber der Kartenmitte
     if(st.on) init();
     syncBtn();
