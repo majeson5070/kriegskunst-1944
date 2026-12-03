@@ -867,9 +867,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22c')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22d')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22c · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22d · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -970,7 +970,7 @@ ok(TAGS.log.children.length===1,'Aa an: die Meldung erscheint wieder');
 section('V21v: Häuser wie aus einer 3D-Engine');
 const css21v=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21v,'V21v')===10,'10 V21v-Markierungen in game.js (die Version-Zeilen tragen jetzt V21w)');
-ok(count(css21v,'shadowQ')===3,'Bodenschatten: Helfer definiert, Häuser und Dorfhäuser rufen ihn auf');
+ok(count(css21v,'shadowQ')===5,'Bodenschatten: Helfer definiert, Häuser, Dorfhäuser, Werk und Turm rufen ihn auf (V22d)');
 ok(count(css21v,'mulC(wpx,1.18)')===2&&count(css21v,'mulC(wpx,1.06)')===0,'Nord-West-Wände deutlich heller als Süd-Ost-Wände');
 ok(count(css21v,'Fensterbank')===2,'Fenster bekommen Bänke und wirken wie Öffnungen');
 ok(count(css21v,'PAL=[')===1&&count(css21v,'34+trnd()*8,20+trnd()*6,trnd')===1,'vier Haus-Paletten mit Zufalls-Generator, keine Zwillinge (V22a-Grundrisse)');
@@ -1167,7 +1167,7 @@ KG3D._st.on=false;
 // ==== 40. V22c: Aufbau wie in den Klassikern, 3D-Fahne am Ort ====
 section('V22c: Aufbau wie in den Klassikern, 3D-Fahne am Ort');
 const css22c=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22c,'V22c')===9,'9 V22c-Markierungen über alle Änderungen');
+ok(count(css22c,'V22c')===7,'7 V22c-Markierungen in game.js (die Version-Zeilen tragen jetzt V22d)');
 ok(count(css22c,'flagB')===2&&count(css22c,'Tuch in drei Segmenten')===1,'Fahne mit Mast und gewelltem Tuch als echter 3D-Koerper (Definition und Aufruf)');
 ok(count(css22c,'townStamp')===3,'Besitzer-Stempel: erobert ein Ort die Seite, baut die 3D-Fahne im selben Frame neu');
 ok(count(css22c,'Eroberungs-Ring, Zone und Hinweis-Chip am Ort zeichnen in beiden Ansichten')===1,'das Orts-Overlay steht in der Karten- und in der Raum-Ansicht');
@@ -1197,6 +1197,28 @@ KG3D.frame();
 TAGS.cv._ctx._texts.length=0;
 render();
 ok(TAGS.cv._ctx._texts.some(function(T){ return T[0]==='Feind hält die Mitte'; }),'der Hinweis-Chip steht jetzt auch in der Raum-Ansicht am Ort');
+KG3D._st.on=false;
+
+// ==== 41. V22d: alles aus dem 2D-Zweig als 3D-Zeichnung ====
+section('V22d: alles aus dem 2D-Zweig als 3D-Zeichnung');
+const css22d=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22d,'V22d')===12,'12 V22d-Markierungen über alle Änderungen');
+ok(count(css22d,'wrackB')===2&&count(css22d,'werkB')===2&&count(css22d,'towerB')===2&&count(css22d,'sandbagB')===2,'Wracks, Werk-Halle, Holzturm und Sandsaecke als echte Koerper (je Definition und Aufruf)');
+ok(count(css22d,'gleiche Stelle und Drehung wie das flache Bild')===1,'die Wracks stehen exakt dort, wo die flache Karte sie malt');
+ok(count(css22d,'echte Halle mit Satteldach')===1,'Werk-Halle mit Satteldach, Tor, Fenster, Anbau und Kran statt kahlen Kasten');
+ok(count(css22d,'Holzbeine und Bruestung')===1,'Holzturm mit schraegen Beinen, Streben, Plattform und Bruestung');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true,'der Frame laeuft mit allen neuen Koerpern');
+ok(KG3D._st.bldgN>8400,'Werk-Halle, Holzturm, Sandsaecke und Wracks vergroessern die Szene ('+KG3D._st.bldgN+' Vertices)');
+ok(KG3D._st.wrackN>=2&&KG3D._st.wrackN<=4,'die Karte zeigt '+KG3D._st.wrackN+' ausgebrannte Panzer als Koerper');
+S.fog.fill(0);
+KG3D.frame();
+ok(KG3D._st.wrackN===0,'ohne erkundeten Boden bleiben die Wracks unsichtbar');
 KG3D._st.on=false;
 
 done();
