@@ -783,4 +783,30 @@ KG3D.frame();
 ok(KG3D._st.bldgN<400,'unerforschte Orte bleiben ohne 3D-Häuser ('+KG3D._st.bldgN+' Vertices)');
 KG3D._st.on=false;
 
+// ==== 27. V21p: Gruppenmarsch in Dreier-Reihen ====
+section('V21p: Gruppenmarsch in Dreier-Reihen');
+const css21p=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21p,'V21p')===3,'drei V21p-Markierungen (Kommentarblock, Helfer, Aufruf)');
+ok(count(css21p,'threeRowOffsets')===2,'Dreier-Reihen-Helfer definiert und aufgerufen');
+ok(count(css21p,'twoRowOffsets')===0,'alte Zwei-Reihen-Formation ist entfernt');
+ok(count(css21p,'immer drei Truppen nebeneinander')===1,'Anleitung erklaert die Dreier-Reihen');
+const mkF=function(){ return {k:{veh:false}}; }, mkV=function(){ return {k:{veh:true}}; };
+const sixF=[mkF(),mkF(),mkF(),mkF(),mkF(),mkF()];
+const o6=threeRowOffsets(sixF,1,0);
+ok(Math.round(o6[0].y)===-58&&Math.round(o6[1].y)===0&&Math.round(o6[2].y)===58,'erste Reihe: drei Fuss-Truppen nebeneinander (links, Mitte, rechts)');
+ok(Math.round(o6[0].x)===0&&Math.round(o6[3].x)===-64,'zweite Reihe steht eine Reihe dahinter (Abstand 64)');
+ok(Math.round(o6[4].y)===0&&Math.round(o6[5].y)===58,'auch die zweite Reihe hat drei Plätze nebeneinander');
+const mixed=[mkF(),mkV(),mkF(),mkV(),mkF(),mkV()];
+const om=threeRowOffsets(mixed,0,1);
+ok(om.length===6,'gemischte Gruppe bekommt sechs Plätze');
+const vRow=Math.round(om[1].y);
+ok(vRow===-64&&Math.round(om[3].y)===-64,'Fahrzeuge stehen eine Reihe hinter der Fuss-Front');
+const fourF=[mkF(),mkF(),mkF(),mkF()];
+const o4=threeRowOffsets(fourF,1,0);
+ok(Math.round(o4[0].x)===0&&Math.round(o4[3].x)===-64&&Math.round(o4[3].y)===-58,'bei vier Fuss-Truppen steht die vierte in einer neuen Reihe vorne links');
+const nineF=[]; for(let i=0;i<9;i++) nineF.push(mkF());
+const o9=threeRowOffsets(nineF,1,0);
+const rows9=[Math.round(o9[0].x),Math.round(o9[3].x),Math.round(o9[6].x)];
+ok(rows9[0]===0&&rows9[1]===-64&&rows9[2]===-128,'neun Truppen bilden drei saubere Reihen hintereinander');
+
 done();

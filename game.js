@@ -480,21 +480,21 @@ function formOffsets(n,form,dx,dy){
   } else { for(let i=0;i<n;i++) out.push({x:px*58*(i-(n-1)/2), y:py*58*(i-(n-1)/2)}); }
   return out;
 }
-// V18d: Gruppenmarsch in zwei Reihen statt alter Formations-Blöcke:
-// Fuss-Truppen (Infanterie) bilden die Vorderreihe Richtung Marschziel,
-// Fahrzeuge (Panzer, Haubitzen, Buffalo) laufen in einer Reihe dahinter.
-// Ohne Infanterie ruecken die Fahrzeuge selbst als Vorderreihe vor.
-function twoRowOffsets(sqs,dx,dy){
+// V21p: Gruppenmarsch in Dreier-Reihen (Nutzer-Wunsch: immer drei nebeneinander):
+// Fuss-Truppen (Infanterie) fuellen die vorderen Reihen (drei nebeneinander, Reihe hinter Reihe),
+// Fahrzeuge (Panzer, Haubitzen, Buffalo) folgen in eigenen Dreier-Reihen dahinter.
+// Ohne Infanterie ruecken die Fahrzeuge selbst als vorderste Reihen vor.
+function threeRowOffsets(sqs,dx,dy){ // V21p: Gruppe marschiert in Dreier-Reihen, Reihe hinter Reihe (Fuss vorne, Fahrzeuge dahinter)
   const px=-dy, py=dx, res=[], rowGap=64, spread=58;
   let nF=0; for(const q of sqs){ if(!q.k.veh) nF++; }
-  const nV=sqs.length-nF;
+  const rowsF=Math.ceil(nF/3); // Fahrzeuge starten immer in einer eigenen Reihe hinter der Fuss-Front
   let fi=0, vi=0;
   for(const q of sqs){
     const foot=!q.k.veh;
     const i=foot?fi++:vi++;
-    const n=foot?nF:nV;
-    const lat=(i-(n-1)/2)*spread;
-    const back=(foot||nF===0)?0:rowGap; // Fahrzeuge nur hinter der Front, wenn es eine gibt
+    const row=foot?Math.floor(i/3):(rowsF+Math.floor(i/3));
+    const lat=(i%3-1)*spread; // drei nebeneinander: links, Mitte, rechts
+    const back=row*rowGap;
     res.push({x:px*lat-dx*back, y:py*lat-dy*back});
   }
   return res;
@@ -510,7 +510,7 @@ function commandMove(S,ids,x,y,side){
   if(L<1){ dx=1; dy=0; L=1; } dx/=L; dy/=L;
   const pxl=-dy, pyl=dx;
   sqs.sort(function(a,b){ return ((a.x-c.x)*pxl+(a.y-c.y)*pyl)-((b.x-c.x)*pxl+(b.y-c.y)*pyl); });
-  const offs=twoRowOffsets(sqs,dx,dy); // V18d: zwei Reihen, Fuss vorne, Fahrzeuge hinten
+  const offs=threeRowOffsets(sqs,dx,dy); // V21p: drei nebeneinander je Reihe
   for(let i=0;i<sqs.length;i++){
     const sq=sqs[i];
     const gx=clamp(x+offs[i].x,12,WW-12), gy=clamp(y+offs[i].y,12,WH-12);
