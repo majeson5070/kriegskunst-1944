@@ -730,9 +730,10 @@ function tickTowns(S,dt){
           pushMsg(S,'Beute aus '+t.name+': +150 Munition, +40 Treibstoff.'); }
         if(t.hq&&was==='e'&&attacker==='p'){ pushMsg(S,'Das Wehrmacht-HQ ist gefallen!'); }
       }
-    } else if(t.owner!=='p'&&pD<=CONTEST_R&&!t.blkMsg){ // V21q: dem Spieler sagen, warum die Eroberung stockt
-      t.blkMsg=e?'feind':'weg';
-      pushMsg(S,'Eroberung von '+t.name+' stockt: '+(e?'Ein Feind hält die Stadtmitte. Besiege oder vertreibe ihn.':'Rücke mit einer Truppe ganz bis zur Stadtmitte vor.'));
+    } else if(t.owner!=='p'&&pD<=CONTEST_R){ // V21q: dem Spieler sagen, warum die Eroberung stockt; V21s: Grund bleibt live aktuell
+      const nb=e?'feind':'weg'; // V21s: Chip am Ort zeigt immer den echten Grund
+      if(!t.blkMsg) pushMsg(S,'Eroberung von '+t.name+' stockt: '+(e?'Ein Feind hält die Stadtmitte. Besiege oder vertreibe ihn.':'Rücke mit einer Truppe ganz bis zur Stadtmitte vor.'));
+      t.blkMsg=nb;
     } else if(t.owner==='p'&&p&&!e){ t.cap=Math.min(100,t.cap+14*dt); }
     else if(t.owner==='e'&&e&&!p){ t.cap=Math.min(100,t.cap+14*dt); }
   }
@@ -1681,6 +1682,23 @@ function drawTownOverlay(c,t){
       c.lineWidth=4; c.shadowColor=c.strokeStyle; c.shadowBlur=8;
       c.beginPath(); c.arc(rc.x,rc.y,52,-Math.PI/2,-Math.PI/2+(1-t.cap/100)*Math.PI*2); c.stroke();
       c.shadowBlur=0;
+    }
+  }
+  // V21s: Blockade-Grund direkt am Ort als Chip anzeigen, nicht nur im Log
+  if(t.owner!=='p'&&t.blkMsg){
+    const bc=worldToScreen(cx,cy-70);
+    if(bc.x>-160&&bc.x<vwpx()+160&&bc.y>-40&&bc.y<vhpx()+40){
+      const txt=t.blkMsg==='feind'?'Feind hält die Mitte':'Bis zur Mitte vorrücken';
+      c.save();
+      c.font='600 11px system-ui,sans-serif';
+      const tw=c.measureText(txt).width;
+      c.fillStyle=t.blkMsg==='feind'?'rgba(122,26,18,0.92)':'rgba(96,66,14,0.92)';
+      c.fillRect(bc.x-tw/2-8,bc.y-11,tw+16,22);
+      c.fillStyle='#fff';
+      c.textAlign='center'; c.textBaseline='middle';
+      c.fillText(txt,bc.x,bc.y);
+      c.textAlign='left'; c.textBaseline='alphabetic';
+      c.restore();
     }
   }
 }

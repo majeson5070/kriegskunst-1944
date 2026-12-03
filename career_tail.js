@@ -860,8 +860,38 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21r')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21s')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21r · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21s · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+
+// ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
+section('V21s: Eroberungs-Grund am Ort sichtbar');
+const css21s=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21s,'V21s')===5,'5 V21s-Markierungen über alle Änderungen');
+ok(count(css21s,'Feind hält die Mitte')===1,'Chip-Text: Feind hält die Mitte');
+ok(count(css21s,'Bis zur Mitte vorrücken')===1,'Chip-Text: Bis zur Mitte vorrücken');
+ok(count(css21s,'stockt:')===1,'Log-Hinweis bleibt genau einmal im Spiel');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+const t30=S.towns.find(function(t){ return t.owner==='e'&&!t.hq; });
+const c30x=t30.x*TILE+16, c30y=t30.y*TILE+16;
+for(const q of S.squads){ if(q.side==='e'){ q.x=c30x+3000; q.y=c30y+3000; } }
+const p30=S.squads.find(function(q){ return q.side==='p'; });
+p30.x=c30x+100; p30.y=c30y; p30.state='ready';
+tickTowns(S,1);
+ok(t30.blkMsg==='weg'&&S.msgs.some(function(m){ return /stockt/.test(m.txt); }),'Truppe 100 px von der Mitte: Grund weg, Log-Meldung einmalig');
+const foe30=S.squads.find(function(q){ return q.side==='e'&&!q.dead; });
+foe30.x=c30x; foe30.y=c30y; foe30.state='ready';
+const logN30=S.msgs.filter(function(m){ return /stockt/.test(m.txt); }).length;
+tickTowns(S,1);
+ok(t30.blkMsg==='feind'&&S.msgs.filter(function(m){ return /stockt/.test(m.txt); }).length===logN30,'Grund wechselt live auf feind, ohne erneute Log-Meldung');
+KG3D._st.on=false;
+S.fog.fill(1);
+cam.x=c30x-240; cam.y=c30y-160; zoom=1;
+render();
+ok(TAGS.cv._ctx._texts.some(function(T){ return T[0]==='Feind hält die Mitte'; }),'Chip zeichnet den Grund direkt an die Stadt');
+foe30.x=c30x+3000; foe30.y=c30y+3000;
+p30.x=c30x; p30.y=c30y;
+tickTowns(S,1);
+ok(t30.blkMsg===null,'Chip verschwindet, sobald die Eroberung weiterläuft');
 
 done();
