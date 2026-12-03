@@ -867,9 +867,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22d')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22e')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22d · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22e · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1202,7 +1202,7 @@ KG3D._st.on=false;
 // ==== 41. V22d: alles aus dem 2D-Zweig als 3D-Zeichnung ====
 section('V22d: alles aus dem 2D-Zweig als 3D-Zeichnung');
 const css22d=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22d,'V22d')===12,'12 V22d-Markierungen über alle Änderungen');
+ok(count(css22d,'V22d')===10,'10 V22d-Markierungen in game.js (die Version-Zeilen tragen jetzt V22e)');
 ok(count(css22d,'wrackB')===2&&count(css22d,'werkB')===2&&count(css22d,'towerB')===2&&count(css22d,'sandbagB')===2,'Wracks, Werk-Halle, Holzturm und Sandsaecke als echte Koerper (je Definition und Aufruf)');
 ok(count(css22d,'gleiche Stelle und Drehung wie das flache Bild')===1,'die Wracks stehen exakt dort, wo die flache Karte sie malt');
 ok(count(css22d,'echte Halle mit Satteldach')===1,'Werk-Halle mit Satteldach, Tor, Fenster, Anbau und Kran statt kahlen Kasten');
@@ -1219,6 +1219,29 @@ ok(KG3D._st.wrackN>=2&&KG3D._st.wrackN<=4,'die Karte zeigt '+KG3D._st.wrackN+' a
 S.fog.fill(0);
 KG3D.frame();
 ok(KG3D._st.wrackN===0,'ohne erkundeten Boden bleiben die Wracks unsichtbar');
+KG3D._st.on=false;
+
+// ==== 42. V22e: das MG-Team mit echter Waffe in beiden Ansichten ====
+section('V22e: das MG-Team mit echter Waffe in beiden Ansichten');
+const css22e=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22e,'V22e')===5,'5 V22e-Markierungen (drei neue Kommentar-Aeste und zwei Versions-Zeilen)');
+ok(count(css22e,'Dreibein')===2&&count(css22e,'Kuehlrippen')===4,'Dreibein und Kuehlrippen am Lauf in der Karten- und in der Raum-Ansicht');
+ok(count(css22e,'Munitionskette')===4&&count(css22e,'c9a54a')===2,'Munitionskette aus Messing-Patronen fuehrt vom Gehaeuse zum Lader (2D und 3D)');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+const mg42e=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+ok(!!mg42e,'die Schlacht startet mit einem eigenen MG-Team');
+cam.x=mg42e.x-240; cam.y=mg42e.y-160; zoom=1;
+const ctx42=document.createElement('canvas').getContext('2d');
+drawSquad(ctx42,mg42e);
+ok(ctx42._ops.filter(function(o){ return o[0]==='rotate'; }).length===2,'die flache Karte dreht die Waffe in Feuer-Richtung (Start-Drehung plus Waffen-Drehung)');
+ok(ctx42._ops.some(function(o){ return o[0]==='quad'; }),'die Munitionskette zeichnet als Bogen, das alte MG war nur ein Strich');
+KG3D._st.on=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+const tex42=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
+ok(KG3D._st.ok===true&&tex42.length>=1,'die Raum-Ansicht baut eine eigene MG-Szene als Textur ('+tex42.length+' Varianten)');
 KG3D._st.on=false;
 
 done();
