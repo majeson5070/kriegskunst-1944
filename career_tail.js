@@ -434,7 +434,10 @@ S.weather='klar';
 const click0=SNDC.click; sndFire('click'); ok(SNDC.click===click0+1,'sndFire zaehlt Klicks');
 sndFire('win'); ok(SNDC.win>=1,'Sieg-Klang gezaehlt');
 const boom0=SNDC.boom; sndFire('boom'); ok(SNDC.boom===boom0+1,'Explosions-Klang gezaehlt');
-ok(SNDC.shot+SNDC.cannon+SNDC.mg>0,'Gefechte oben haben Feuer-Klaenge ausgeloest (shot '+SNDC.shot+', cannon '+SNDC.cannon+')');
+const eSnd=S.squads.find(function(q){ return q.side==='e'&&!q.dead; });
+const pSnd=S.squads.find(function(q){ return q.side==='p'&&!q.dead&&q.key!=='cmd'; });
+if(eSnd&&pSnd){ eSnd.x=pSnd.x+60; eSnd.y=pSnd.y; eSnd.state='ready'; pSnd.state='ready'; loopG(600,900); } // V22c: der kleine Brueckenkopf kaempft in der Rauch-Phase nicht mehr von allein, kurzes Feuergefecht erzwingen
+ok(SNDC.shot+SNDC.cannon+SNDC.mg>0,'ein Feuergefecht loest Feuer-Klaenge aus (shot '+SNDC.shot+', cannon '+SNDC.cannon+')');
 fire(TAGS.btnSnd,'click');
 ok(SNDON===false&&TAGS.btnSnd.textContent==='🔇','Knopf stellt stumm');
 ok(storeGet('k1944-sound')==='0','Stumm-Schalter gespeichert');
@@ -635,7 +638,7 @@ catch(e2){ ok(false,'render: '+(e2&&e2.message)); }
 // ==== 22. V21k: 3D-Landschaft (KG3D, WebGL) ====
 section('V21k: 3D-Landschaft');
 const css21k=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21k,'KG3D')===21,'21 KG3D-Verdrahtungen im Spiel-Code');
+ok(count(css21k,'KG3D')===22,'22 KG3D-Verdrahtungen im Spiel-Code (V22c: die flache Fahne weicht in der Raum-Ansicht dem Koerper)');
 ok(count(css21k,'V21k')===15,'fuenfzehn V21k-Markierungen (der Kamera-Kommentar traegt jetzt V22b)');
 ok(count(css21k,'Probe-First-Mount')===2&&count(css21k,'Kontext-Typ klebt')===1,'Probe-First-Mount: Shader werden auf einer Wegwerf-Canvas geprueft');
 ok(count(css21k,'precision mediump float')===2,'GLSL ES: Pflicht-Genauigkeit in beiden Fragment-Shadern');
@@ -864,9 +867,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22b')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22c')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22b · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22c · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1126,7 +1129,7 @@ ok(t38.blkMsg===null&&t38.cap<100,'Truppe nahe der Mitte: die Eroberung laeuft a
 // ==== 39. V22b: klare Bruecken, freie Einheiten, HQ-Start ====
 section('V22b: klare Bruecken, freie Einheiten, HQ-Start');
 const css22b=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22b,'V22b')===29,'29 V22b-Markierungen über alle Änderungen');
+ok(count(css22b,'V22b')===27,'27 V22b-Markierungen in game.js (die Version-Zeilen tragen jetzt V22c)');
 ok(count(css22b,'Deck quer zum Wasser')===2&&count(css22b,'Gelaender an den offenen')===2,'Bruecken-Deck quer zum Wasser, Gelaender nur an offenen Seiten (2D und 3D gleich)');
 ok(count(css22b,'1+(rnd()<0.3?1:0)')===1,'hoechstens zwei Zufalls-Bruecken je Fluss');
 ok(count(css22b,"sq.key==='art'&&sightOf(S,sq)<6")===1&&count(css22b,'sightOf')===5,'Sicht- und Schussweite-Kreise nur noch bei der Artillerie');
@@ -1159,6 +1162,41 @@ if(f39){
   KG3D._st.terKey='';
   KG3D.frame();
 }
+KG3D._st.on=false;
+
+// ==== 40. V22c: Aufbau wie in den Klassikern, 3D-Fahne am Ort ====
+section('V22c: Aufbau wie in den Klassikern, 3D-Fahne am Ort');
+const css22c=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22c,'V22c')===9,'9 V22c-Markierungen über alle Änderungen');
+ok(count(css22c,'flagB')===2&&count(css22c,'Tuch in drei Segmenten')===1,'Fahne mit Mast und gewelltem Tuch als echter 3D-Koerper (Definition und Aufruf)');
+ok(count(css22c,'townStamp')===3,'Besitzer-Stempel: erobert ein Ort die Seite, baut die 3D-Fahne im selben Frame neu');
+ok(count(css22c,'Eroberungs-Ring, Zone und Hinweis-Chip am Ort zeichnen in beiden Ansichten')===1,'das Orts-Overlay steht in der Karten- und in der Raum-Ansicht');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+const nP40=S.squads.filter(function(q){ return q.side==='p'&&!q.dead; }).length;
+const nE40=S.squads.filter(function(q){ return q.side==='e'&&!q.dead; }).length;
+ok(nP40===5,'kleiner Brueckenkopf: nur fuenf eigene Einheiten am Start');
+ok(nE40===11,'auch die Wehrmacht startet schlank (11 Verbaende) und baut erst im Gefecht auf');
+KG3D._st.on=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.bldgN>6000,'der Frame laeuft mit den Fahnen an allen Orten ('+KG3D._st.bldgN+' Vertices)');
+const t40=S.towns.find(function(t){ return t.owner==='e'&&!t.hq; });
+const st40=KG3D._st.townSt;
+for(const q of S.squads){ if(q.side==='e'){ q.x=-3000; q.y=-3000; } }
+const p40=S.squads.find(function(q){ return q.side==='p'; });
+p40.x=t40.x*TILE+16; p40.y=t40.y*TILE+16; p40.state='ready';
+for(let i40=0;i40<8;i40++) tickTowns(S,1);
+KG3D.frame();
+ok(t40.owner==='p'&&KG3D._st.townSt!==st40,'nach der Eroberung wechselt der Besitzer-Stempel: die 3D-Fahne zeigt die neue Farbe');
+const t40b=S.towns.find(function(t){ return t.owner==='e'&&!t.hq; });
+t40b.blkMsg='feind';
+KG3D.centerAt(t40b.x*TILE+16,t40b.y*TILE+16);
+KG3D.frame();
+TAGS.cv._ctx._texts.length=0;
+render();
+ok(TAGS.cv._ctx._texts.some(function(T){ return T[0]==='Feind hält die Mitte'; }),'der Hinweis-Chip steht jetzt auch in der Raum-Ansicht am Ort');
 KG3D._st.on=false;
 
 done();
