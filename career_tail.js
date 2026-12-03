@@ -867,9 +867,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22e')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22f')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22e · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22f · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1224,7 +1224,7 @@ KG3D._st.on=false;
 // ==== 42. V22e: das MG-Team mit echter Waffe in beiden Ansichten ====
 section('V22e: das MG-Team mit echter Waffe in beiden Ansichten');
 const css22e=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22e,'V22e')===5,'5 V22e-Markierungen (drei neue Kommentar-Aeste und zwei Versions-Zeilen)');
+ok(count(css22e,'V22e')===3,'3 V22e-Markierungen in game.js (die Version-Zeilen tragen jetzt V22f)');
 ok(count(css22e,'Dreibein')===2&&count(css22e,'Kuehlrippen')===4,'Dreibein und Kuehlrippen am Lauf in der Karten- und in der Raum-Ansicht');
 ok(count(css22e,'Munitionskette')===4&&count(css22e,'c9a54a')===2,'Munitionskette aus Messing-Patronen fuehrt vom Gehaeuse zum Lader (2D und 3D)');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1242,6 +1242,31 @@ KG3D.battleSync();
 KG3D.frame();
 const tex42=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
 ok(KG3D._st.ok===true&&tex42.length>=1,'die Raum-Ansicht baut eine eigene MG-Szene als Textur ('+tex42.length+' Varianten)');
+KG3D._st.on=false;
+
+// ==== 43. V22f: MG-Mannschaft als echte WW2-Soldaten ====
+section('V22f: MG-Mannschaft als echte WW2-Soldaten');
+const css22f=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22f,'V22f')===8,'8 V22f-Markierungen (sechs Kommentar-Aeste und zwei Versions-Zeilen)');
+ok(count(css22f,'Stahlhelm')===3&&count(css22f,'Tellerhelm')===3,'Helm-Silhouette je Seite: Stahlhelm der Wehrmacht, weiter Tellerhelm der Alliierten (2D und 3D)');
+ok(count(css22f,'Schuetze liegt hinter der Waffe')===1&&count(css22f,'Fernglas')===2,'der Schuetze liegt hinter der Waffe, der Beobachter traegt das Fernglas');
+ok(count(css22f,'Patronenkiste')===3&&count(css22f,'Gurtzeug')===2,'Patronenkiste beim Lader und Gurtzeug auf den Uniformen (2D und 3D)');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+const mg43f=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+ok(!!mg43f,'die Schlacht startet mit einem eigenen MG-Team');
+cam.x=mg43f.x-240; cam.y=mg43f.y-160; zoom=1;
+const ctx43=document.createElement('canvas').getContext('2d');
+drawSquad(ctx43,mg43f);
+ok(ctx43._ops.filter(function(o){ return o[0]==='rotate'; }).length===2,'trotz Liegend-Figur kein drittes rotate: die Bauchlage laeuft ueber die Ellipsen-Drehung');
+ok(ctx43._ops.some(function(o){ return o[0]==='ellipse'&&Math.abs(o[2])>4&&Math.abs(o[2])>Math.abs(o[3])*1.5; }),'der liegende Schuetze ist ein Laengs-Koerper aus einer breiten Ellipse');
+ok(ctx43._ops.filter(function(o){ return o[0]==='ellipse'; }).length>=6,'Koepfe und Schatten der drei Mann sind als Ellipsen gezeichnet');
+KG3D._st.on=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+const tex43=Object.keys(KG3D._st.unitTex).filter(function(k){ return k.indexOf('|mg|')>=0; });
+ok(KG3D._st.ok===true&&tex43.some(function(k){ return k[0]==='p'; })&&tex43.some(function(k){ return k[0]==='e'; }),'beide Seiten bauen ihre eigene MG-Soldaten-Szene ('+tex43.length+' Texturen)');
 KG3D._st.on=false;
 
 done();
