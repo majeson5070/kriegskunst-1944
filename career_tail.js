@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22i')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22j')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22i · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22j · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1320,7 +1320,7 @@ KG3D._st.on=false;
 // ==== 46. V22i: Zeiger auf den eigenen Koerper-Puffer (MG-Team sichtbar auf echten Geraeten) ====
 section('V22i: Zeiger auf den eigenen Koerper-Puffer (MG-Team sichtbar auf echten Geraeten)');
 const css22i=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22i,'V22i')===3,'3 V22i-Markierungen (eine Fix-Stelle und zwei Versions-Zeilen)');
+ok(count(css22i,'V22i')===1,'1 V22i-Markierung: die Fix-Stelle bleibt, die Version-Zeilen tragen jetzt V22j');
 ok(count(css22i,'Zeiger auf den eigenen Puffer stellen')===1,'der Fix-Kommentar nennt die Ursache: fremde Ecken-Zeiger lassen den Trupp unsichtbar werden');
 ok(count(css22i,"att(gl,st.progF,'aP',3,28,0)")===3,'drei Zeiger-Aufrufe im Flachfarben-Gang: Baeume, Gebaeude und der eigene Koerper-Puffer');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1330,6 +1330,26 @@ KG3D.battleSync();
 KG3D.frame();
 ok(KG3D._st.ok===true&&KG3D._st.unitBN>2000,'der Koerper-Aufbau laeuft weiter ('+KG3D._st.unitBN+' Ecken)');
 ok(!GLM._n.orphanDraws,'kein einziger Zeichen-Aufruf mit fremden Ecken-Zeigern ('+(GLM._n.orphanDraws||0)+' verwaist)');
+KG3D._st.on=false;
+
+// ==== 47. V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt ====
+section('V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt');
+const css22j=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22j,'V22j')===15,'15 V22j-Markierungen (13 Stellen im Spiel-Code und zwei Versions-Zeilen)');
+ok(count(css22j,'rodR')===9,'neun runde Stangen: Lauf, Ring am Lauf, drei Beine, beide Arme des Schuetzen und die Lader-Hand');
+ok(count(css22j,'helmK')===4,'die Helm-Rundung als eigene Form, dreimal im Einsatz');
+ok(count(css22j,'bagTop')===3&&count(css22j,'Erdscheibe')===1&&count(css22j,'Lehmscheibe')===1,'Kissen-Deckel auf den Saecken, Erdscheibe als Form und Lehmscheibe unter der Stellung');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>6000,'die runden Formen geben dem Koerper deutlich mehr Flaechen ('+KG3D._st.unitBN+' Ecken)');
+ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf ('+(GLM._n.orphanDraws||0)+')');
+const mg47=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+if(mg47){ const aBN47=KG3D._st.unitBN; mg47.hp=mg47.maxhp*0.5; KG3D.frame();
+  ok(KG3D._st.unitBN<aBN47,'bei Verlusten schrumpft der rundere Koerper genauso ('+aBN47+' zu '+KG3D._st.unitBN+' Ecken)');
+}
 KG3D._st.on=false;
 
 done();
