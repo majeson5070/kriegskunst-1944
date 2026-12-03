@@ -4652,12 +4652,12 @@ const KG3D=(function(){
     if(!st.on) return '';
     if(!st.tried&&!st.ok) return '3D wird beim Start geprueft';
     if(!st.ok) return '3D AUS: '+st.why;
-    return '3D aktiv · Stand 02.12.';
+    return '3D aktiv · Stand 03.12.';
   }
   function syncBtn(){
     const t=chipTxt();
     if(t!==st.chipTxt){ st.chipTxt=t; if(st.chip) st.chip.textContent=t; }
-    if(st.btn) st.btn.textContent=st.on?'🗺':'🧊';
+    if(st.btn){ st.btn.textContent='3D'; st.btn.className=(st.on&&st.ok)?'btn on':'btn'; } // V21n: Klartext 3D und Leuchten, wenn die Ansicht an ist
   }
   function toggle(){
     st.on=!st.on;
@@ -4681,7 +4681,7 @@ const KG3D=(function(){
   try{
     const b3=document.createElement('button');
     b3.id='btn3d'; b3.className='btn'; b3.title='3D-Ansicht an/aus';
-    b3.textContent='🧊';
+    b3.textContent='3D'; b3.style.fontWeight='700'; // V21n: Klartext statt Eis-Wuerfel, damit jeder den Knopf sofort findet
     const ref=$('btnSnd');
     if(ref&&ref.parentNode&&ref.parentNode.appendChild) ref.parentNode.appendChild(b3);
     b3.onclick=function(){ KG3D.toggle(); };

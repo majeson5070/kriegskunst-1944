@@ -750,4 +750,18 @@ ok(Math.abs(pa21.x-1194/2)<40&&Math.abs(pa21.y-810/2)<40,'Zielpunkt unter der Ka
 const pb21=KG3D.pick(597,405);
 ok(Math.abs(pb21.x-WW/2)<140&&Math.abs(pb21.y-WH/2)<140,'Strahl durch die Bildmitte trifft die Karte auch im schräfen Blick');
 
+// ==== 25. V21n: 3D-Knopf sichtbar ====
+section('V21n: 3D-Knopf sichtbar');
+const css21n=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21n,'V21n')===2,'zwei V21n-Markierungen (Knopf-Beschriftung und Leucht-Zustand)');
+ok(count(css21n,"b3.textContent='3D'")===1,'Knopf heisst jetzt im Klartext 3D');
+ok(count(css21n,'🧊')===0,'Eis-Wuerfel-Symbol ist komplett entfernt');
+ok(count(css21n,'3D-ANSICHT')===1,'Anleitung erklaert die 3D-Ansicht');
+ok(count(css21n,'Stand 03.12.')===1,'Status-Chip nennt den aktuellen Stand');
+ok(KG3D._st.btn&&KG3D._st.btn.textContent==='3D','der echte Knopf traegt die Aufschrift 3D');
+KG3D._st.on=false; KG3D.syncBtn();
+ok(KG3D._st.btn.className==='btn','ohne 3D leuchtet der Knopf nicht');
+KG3D._st.on=true; KG3D.syncBtn();
+ok(KG3D._st.btn.className==='btn on','mit 3D leuchtet der Knopf (btn on)');
+
 done();
