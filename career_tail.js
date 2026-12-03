@@ -863,9 +863,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21x')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21y')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21x · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21y · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1007,7 +1007,7 @@ KG3D._st.on=false;
 // ==== 35. V21x: 3D als Standard, Baeume und Bruecken als Koerper ====
 section('V21x: 3D als Standard, Baeume und Bruecken als Koerper');
 const css21x=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21x,'V21x')===10,'10 V21x-Markierungen über alle Änderungen');
+ok(count(css21x,'V21x')===8,'8 V21x-Markierungen in game.js (die Version-Zeilen tragen jetzt V21y)');
 ok(count(css21x,"on:(storeGet('k1944-view3d')!=='0')")===1,'3D ist der Standard: gespeichert wird nur das Abschalten');
 ok(count(css21x,"(st.on&&st.ok)?'2D':'3D'")===1,'der Knopf bietet in der 3D-Ansicht den Wechsel zu 2D an');
 ok(count(css21x,'drawForestStatic')===3,'gemalte Baeume nur noch fuer die flache Karte, die 3D-Textur bleibt sauber');
@@ -1043,6 +1043,34 @@ if(f35){
   ok(KG3D._st.bldgN<400,'ohne erkundeten Nebel bleiben Bruecken und Haeuser unsichtbar');
 }
 ok(!!terrC3&&terrC3.width===WW&&terrC3.height===WH,'die saubere 3D-Boden-Textur bleibt erhalten');
+KG3D._st.on=false;
+
+// ==== 36. V21y: Haeuser und Bruecken erscheinen beim Erkunden, Deck ueber dem Wasser ====
+section('V21y: Haeuser und Bruecken erscheinen beim Erkunden');
+const css21y=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21y,'V21y')===7,'7 V21y-Markierungen über alle Änderungen');
+ok(count(css21y,'fogEStamp')===3&&count(css21y,'fogDirty')===5,'Erkundungs-Stempel markiert Baeume und Haeuser zum Neu-Bau');
+ok(count(css21y,'TC.BRIDGE?1.5')===1&&count(css21y,'Bruecken-Deck steht ueber dem Wasser')===1,'Bruecken-Deck liegt ueber dem Wasser statt darunter');
+ok(count(css21y,'Bruecken-Deck bleibt eben')===1,'Bruecken-Ecken werden nicht ans Wasser gezogen');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+KG3D.battleSync();
+KG3D.frame(); // V21y: 3D startet sofort, fast die ganze Karte ist noch unerforscht
+const t36=KG3D._st.treeN, b36=KG3D._st.bldgN;
+S.fog.fill(3); // der Spieler erkundet die Karte im Laufe des Gefechts
+KG3D.frame(); // ohne terKey-Reset: der Neu-Bau muss von alleine kommen
+ok(KG3D._st.treeN>t36&&KG3D._st.bldgN>b36,'beim Erkunden erscheinen Baeume und Haeuser sofort ('+t36+' zu '+KG3D._st.treeN+', '+b36+' zu '+KG3D._st.bldgN+')');
+let bp36=null;
+outer36:
+for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ if(S.map[y*MW+x]===TC.BRIDGE){ bp36=[x,y]; break outer36; } }
+ok(!!bp36,'die Karte hat eine Bruecke');
+if(bp36){
+  ok(KG3D.hAt(bp36[0]*TILE+16,bp36[1]*TILE+16)===1.5,'das Bruecken-Deck liegt auf Hoehe 1.5 ueber dem Wasser');
+}
+S.fog.fill(0);
+KG3D.frame();
+ok(KG3D._st.treeN===0,'ohne erkundeten Wald stehen keine Baeume mehr');
 KG3D._st.on=false;
 
 done();
