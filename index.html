@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22f · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22g · 3. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22f · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22g · 3. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -2125,6 +2125,14 @@ function drawSquad(c,sq){
       c.moveTo(5,0); c.lineTo(1.5,-4.5);
       c.moveTo(5,0); c.lineTo(-3.5,0);
       c.stroke();
+      // V22g: Sandsack-Stellung wie bei Company of Heroes: das MG feuert ueber die Deckung
+      for(let i22g=0;i22g<4;i22g++){
+        const sy22g=-4.7+i22g*3.15;
+        c.fillStyle=(i22g%2)?'#8a7c5c':'#95876a';
+        cRoundRect(c,7.6,sy22g-1.35,4.2,2.7,1.2); c.fill();
+        c.fillStyle='rgba(255,246,214,0.22)'; c.fillRect(7.9,sy22g-1.15,3.6,0.75);
+        c.fillStyle='rgba(0,0,0,0.25)'; c.fillRect(7.9,sy22g+0.65,3.6,0.6);
+      }
       c.strokeStyle=pal.weapon; c.lineWidth=2.1;
       c.beginPath(); c.moveTo(1.5,0); c.lineTo(13.5,0); c.stroke(); // Lauf
       c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=0.7;
@@ -5412,6 +5420,17 @@ const KG3D=(function(){
       }
       c.fillStyle='#c9a583'; c.beginPath(); c.ellipse(51.5,64.6,2.1,1.8,0,0,7); c.fill(); // Gesicht des Laders
       c.fillStyle='#c9a583'; c.beginPath(); c.arc(45.4,77.4,1.4,0,7); c.arc(47.9,76.6,1.4,0,7); c.fill(); // Haende fuehren die Kette in die Kiste
+      // V22g: Sandsack-Reihe vorn wie bei Company of Heroes, die Mannschaft steht dahinter
+      for(let r22g=0;r22g<2;r22g++){
+        const n22g=(r22g===0)?3:4, yc22g=(r22g===0)?82.5:86;
+        for(let i22g=0;i22g<n22g;i22g++){
+          const bx22g=(r22g===0)?(7.75+i22g*9.5):(3.25+i22g*9.5);
+          c.fillStyle=((i22g+r22g)%2)?'#8a7c5c':'#95876a';
+          cRoundRect(c,bx22g,yc22g-3,9.5,6,2); c.fill();
+          c.fillStyle='rgba(255,246,214,0.22)'; c.fillRect(bx22g+1.2,yc22g-2.1,7.1,1.1);
+          c.fillStyle='rgba(0,0,0,0.22)'; c.fillRect(bx22g+1.2,yc22g+1.2,7.1,1);
+        }
+      }
     } else {
       const bd=c.createLinearGradient(24,54,40,84); bd.addColorStop(0,pal.cloth2); bd.addColorStop(1,pal.cloth);
       c.fillStyle=bd; c.beginPath(); c.arc(32,70,11,0,7); c.fill();
