@@ -863,9 +863,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21z')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22a')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21z · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22a · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -969,7 +969,7 @@ ok(count(css21v,'V21v')===10,'10 V21v-Markierungen in game.js (die Version-Zeile
 ok(count(css21v,'shadowQ')===3,'Bodenschatten: Helfer definiert, Häuser und Dorfhäuser rufen ihn auf');
 ok(count(css21v,'mulC(wpx,1.18)')===2&&count(css21v,'mulC(wpx,1.06)')===0,'Nord-West-Wände deutlich heller als Süd-Ost-Wände');
 ok(count(css21v,'Fensterbank')===2,'Fenster bekommen Bänke und wirken wie Öffnungen');
-ok(count(css21v,'PAL=[')===1&&count(css21v,'20+trnd()*6,14+trnd()*5,trnd')===1,'vier Haus-Paletten mit Zufalls-Generator, keine Zwillinge');
+ok(count(css21v,'PAL=[')===1&&count(css21v,'34+trnd()*8,20+trnd()*6,trnd')===1,'vier Haus-Paletten mit Zufalls-Generator, keine Zwillinge (V22a-Grundrisse)');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
 KG3D._st.on=true;
@@ -983,15 +983,15 @@ KG3D._st.on=false;
 // ==== 34. V21w: saubere 3D-Textur, Häuser mit Abstand ====
 section('V21w: saubere 3D-Textur, Häuser mit Abstand');
 const css21w=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21w,'V21w')===7,'7 V21w-Markierungen in game.js (die Version-Zeilen tragen jetzt V21x)');
+ok(count(css21w,'V21w')===5,'5 V21w-Markierungen in game.js (die Layout-Kommentare tragen jetzt V22a)');
 ok(count(css21w,'terrC3')===6&&count(css21w,'texFor(terrC3||terrC)')===1,'die 3D-Ansicht nutzt eine eigene Boden-Textur ohne die gemalten 2D-Häuser');
 ok(count(css21w,'atmoPass')===3,'Atmosphäre einmal für die 2D-Karte, einmal für die 3D-Textur');
-ok(count(css21w,'[[-40,-16]')===2,'beide Häuser-Layouts (2D und 3D) haben garantierten Abstand');
+ok(count(css21w,'[[-58,-8]')===2,'beide Häuser-Layouts (2D und 3D) haben garantierten Abstand');
 const m34a=css21w.match(/const houses=(\[\[.*?\]\]);/), m34b=css21w.match(/const toff=(\[\[.*?\]\]);/);
 ok(!!m34a&&!!m34b&&m34a[1]===m34b[1],'2D-Häuser und 3D-Häuser stehen an denselben Stellen');
 const lay34=JSON.parse(m34a[1]);
 let ok34=true;
-for(let i34=0;i34<lay34.length;i34++) for(let j34=i34+1;j34<lay34.length;j34++){ const dx34=Math.abs(lay34[i34][0]-lay34[j34][0]), dz34=Math.abs(lay34[i34][1]-lay34[j34][1]); if(dx34<=30&&dz34<=23) ok34=false; }
+for(let i34=0;i34<lay34.length;i34++) for(let j34=i34+1;j34<lay34.length;j34++){ const dx34=Math.abs(lay34[i34][0]-lay34[j34][0]), dz34=Math.abs(lay34[i34][1]-lay34[j34][1]); if(dx34<=46&&dz34<=30) ok34=false; }
 ok(ok34,'alle Häuser-Paare haben Mindest-Abstand: keine Überlappung mehr');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 ok(!!terrC3&&terrC3.width===WW&&terrC3.height===WH,'nach dem Gelände-Aufbau existiert die saubere 3D-Textur in voller Größe');
@@ -1076,7 +1076,7 @@ KG3D._st.on=false;
 // ==== 37. V21z: keine eingebrannten 2D-Objekte in der 3D-Welt ====
 section('V21z: keine eingebrannten 2D-Objekte in der 3D-Welt');
 const css21z=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21z,'V21z')===6,'6 V21z-Markierungen über alle Änderungen');
+ok(count(css21z,'V21z')===4,'4 V21z-Markierungen (nur noch Kommentare in game.js, die Version-Zeilen tragen V22a)');
 ok(count(css21z,'drawBridgeStatic')===2&&count(css21z,'drawWrackStatic')===2,'Gelaender und Wracks werden nur noch fuer die flache Karte gemalt');
 const pBaseZ=css21z.indexOf('const terrBase='), pBrZ=css21z.indexOf('drawBridgeStatic(c);'), pWrZ=css21z.indexOf('drawWrackStatic(c);'), pT3Z=css21z.indexOf('terrC3=document.createElement');
 ok(pBaseZ>0&&pBrZ>pBaseZ&&pWrZ>pBaseZ,'Gelaender und Wracks werden erst NACH dem Basis-Schnitt gemalt, also nur ins 2D-Bitmap');
@@ -1092,4 +1092,30 @@ KG3D.frame();
 ok(KG3D._st.ok===true&&KG3D._st.bldgN>6000,'der 3D-Frame laeuft mit der sauberen Textur ('+KG3D._st.bldgN+' Vertices)');
 KG3D._st.on=false;
 
+// ==== 38. V22a: grosse Gebaeude, sichtbare Eroberungs-Zone ====
+section('V22a: grosse Gebaeude, sichtbare Eroberungs-Zone');
+const css22a=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22a,'V22a')===14,'14 V22a-Markierungen über alle Änderungen');
+ok(count(css22a,'34+rnd()*8')===1&&count(css22a,'34+trnd()*8')===1,'Dorf-Haeuser: 2D-Malerei und 3D-Koerper gleich gross und deutlich groesser');
+ok(count(css22a,'hw=14+(rn?rn():0)*5')===1&&count(css22a,'w=(52*sc)')===1,'Haus-Hoehe wie ein richtiges Haus, eigene Haeuser im selben Wuchs');
+ok(count(css22a,'const w=10, hh=14')===1,'Einheiten-Pylon schlichter: Haeuser dominieren das Bild');
+ok(count(css22a,'CONTEST_R=220')===1&&count(css22a,'Stadt-Mitte')===1,'Hinweis-Chip erscheint frueher, die Stadtmitte ist mit einem Brunnen markiert');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+S.fog.fill(3); // alles erkundet: alle grossen Koerper sind gebaut
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.bldgN>6000,'die groesseren Gebaeude laufen sauber durch den Frame ('+KG3D._st.bldgN+' Vertices)');
+KG3D._st.on=false;
+const t38=S.towns.find(function(t){ return t.owner==='e'&&!t.hq; });
+const c38x=t38.x*TILE+16, c38y=t38.y*TILE+16;
+for(const q of S.squads){ if(q.side==='e'){ q.x=c38x+3000; q.y=c38y+3000; } }
+const p38=S.squads.find(function(q){ return q.side==='p'; });
+p38.x=c38x+200; p38.y=c38y; p38.state='ready';
+tickTowns(S,1);
+ok(t38.blkMsg==='weg','Hinweis aus 200 px Entfernung: der Grund kommt frueher zum Spieler');
+p38.x=c38x+60; p38.y=c38y;
+tickTowns(S,1);
+ok(t38.blkMsg===null&&t38.cap<100,'Truppe nahe der Mitte: die Eroberung laeuft an');
 done();
