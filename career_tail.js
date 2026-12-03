@@ -857,4 +857,11 @@ KG3D.frame();
 ok(KG3D._st.bldgN>5000,'Häuser mit Firstband, Fenstern, Tür und Schornstein ('+KG3D._st.bldgN+' Vertices)');
 KG3D._st.on=false;
 
+// ==== 29. V21r: Spiel-Stand sichtbar ====
+section('V21r: Spiel-Stand sichtbar');
+const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21r,'Spiel-Stand: V21r')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
+ok(css21r.indexOf('V21r · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+
 done();
