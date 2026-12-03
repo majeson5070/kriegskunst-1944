@@ -678,6 +678,8 @@ function mkGL(){
   g.enableVertexAttribArray=function(){}; g.vertexAttribPointer=function(){};
   g.uniformMatrix4fv=function(l,tr,v){ for(let i=0;i<v.length;i++){ if(v[i]!==v[i]) g._n.nan++; } };
   g.uniform1i=function(){};
+  g.uniform3f=function(){}; // V21u: Distanz-Nebel (uSky)
+  g.disableVertexAttribArray=function(){}; // V21u: aZ nach dem Gelaende abschalten
   g.createTexture=function(){ return {t:1}; };
   g.bindTexture=function(){}; g.texParameteri=function(){};
   g.texImage2D=function(){ g._n.tex++; };
@@ -737,12 +739,12 @@ ok(zoom<4&&zoom>0.24,'2D: Zoom-Rückgang wirkt weiter');
 section('V21m: Schräger von oben');
 const css21m=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21m,'V21m')===1,'eine V21m-Markierung (Kamera-Winkel)');
-ok(count(css21m,'el:0.58')===1&&count(css21m,'el:0.72')===0,'Kamera-Standardwinkel 0.58 rad (V21t noch schräger als 0.72)');
-ok(KG3D._st.el===0.58,'Kamera-Objekt startet wirklich mit dem neuen Winkel');
+ok(count(css21m,'el:0.45')===1&&count(css21m,'el:0.58')===0,'Kamera-Standardwinkel 0.58 rad (V21u: noch tiefer auf 0.45)');
+ok(KG3D._st.el===0.45,'Kamera-Objekt startet wirklich mit dem neuen Winkel');
 KG3D._st.zf=1;
 const pm21=KG3D.camCalc(1194,810);
 const ratio21m=pm21.eye[1]/pm21.dist;
-ok(ratio21m>0.52&&ratio21m<0.58,'Blick kommt noch schräger: Kamera-Höhe '+Math.round(ratio21m*100)+' % der Distanz (vorher 66 %)');
+ok(ratio21m>0.40&&ratio21m<0.47,'Blick kommt noch flacher übers Feld: Kamera-Höhe '+Math.round(ratio21m*100)+' % der Distanz (vorher 54 %)');
 ok(!Array.prototype.some.call(pm21.m,function(v){ return v!==v; }),'Kamera-Matrix ohne NaN im schräfen Winkel');
 KG3D._st.cx=WW/2; KG3D._st.cy=WH/2; KG3D._st.zf=1; KG3D._st.cc=null;
 const pa21=KG3D.project(WW/2,WH/2);
@@ -768,11 +770,11 @@ ok(KG3D._st.btn.className==='btn on','mit 3D leuchtet der Knopf (btn on)');
 section('V21o: Orte in 3D, Hügel deutlicher');
 const css21o=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css21o,'V21o')===3,'drei V21o-Markierungen (Hügel-Höhe, Orts-Schleife, Dorfhaus-Helfer)');
-ok(count(css21o,'TC.HILL?34')===1,'Hügel ragen mit Höhe 34 heraus (V21t: vorher 22, davor 15)');
+ok(count(css21o,'TC.HILL?46')===1,'Hügel ragen mit Höhe 46 heraus (V21u: vorher 34, davor 22, ursprünglich 15)');
 ok(count(css21o,'townHouseB')===2,'Dorfhaus-Helfer definiert und aufgerufen');
 const save21o=[];
 for(let y21o=9;y21o<=11;y21o++) for(let x21o=9;x21o<=11;x21o++){ save21o.push(S.map[y21o*MW+x21o]); S.map[y21o*MW+x21o]=TC.HILL; }
-ok(Math.round(KG3D.hAt(10*TILE+16,10*TILE+16))===34,'ein 3x3-Hügel-Feld hebt sich klar als Plateau ab (Höhe 34, V21t erhöht)');
+ok(Math.round(KG3D.hAt(10*TILE+16,10*TILE+16))===46,'ein 3x3-Hügel-Feld hebt sich klar als Plateau ab (Höhe 46, V21u erhöht)');
 for(let y21o=9;y21o<=11;y21o++) for(let x21o=9;x21o<=11;x21o++){ S.map[y21o*MW+x21o]=save21o.shift(); }
 KG3D._st.on=true;
 S.fog.fill(1); KG3D._st.terKey='';
@@ -860,9 +862,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V21t')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V21u')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V21t · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V21u · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -897,9 +899,9 @@ ok(t30.blkMsg===null,'Chip verschwindet, sobald die Eroberung weiterläuft');
 // ==== 31. V21t: 3D deutlich tiefer, weniger Schrift im Feld ====
 section('V21t: 3D deutlich tiefer, weniger Schrift im Feld');
 const css21t=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21t,'V21t')===12,'12 V21t-Markierungen über alle Änderungen');
-ok(count(css21t,'el:0.58')===1&&count(css21t,'el:0.72')===0,'Kamera noch schräger: die Tiefe ist sofort sichtbar');
-ok(count(css21t,'TC.HILL?34')===1&&count(css21t,'TC.HILL?22')===0,'Hügel-Höhe 34 statt 22');
+ok(count(css21t,'V21t')===10,'10 V21t-Markierungen in game.js (die Version-Zeilen tragen jetzt V21u)');
+ok(count(css21t,'el:0.45')===1&&count(css21t,'el:0.72')===0,'Kamera noch schräger: die Tiefe ist sofort sichtbar');
+ok(count(css21t,'TC.HILL?46')===1&&count(css21t,'TC.HILL?22')===0,'Hügel-Höhe 46 statt 22');
 ok(count(css21t,'Hang-Licht')===2,'Hänge bekommen Licht von Nordwest (Aufbau und Nebel-Update)');
 ok(count(css21t,'Gruppe: Rahmen um Truppen ziehen')===1&&count(css21t,'Oder Truppen einzeln antippen')===0,'Gruppen-Hinweis ist kurz, der alte Langtext ist weg');
 ok(count(css21t,'S.msgs.slice(-2)')===1&&count(css21t,'S.msgs.slice(-4)')===0,'Log zeigt nur die zwei neuesten Meldungen');
@@ -923,5 +925,40 @@ ok(TAGS.log.children.length===2,'Log zeigt höchstens zwei Meldungen gleichzeiti
 S.time+=11; updateHUD();
 ok(TAGS.log.children.length===0,'alte Meldungen verschwinden ganz statt halb sichtbar zu bleiben');
 KG3D._st.on=false;
+
+// ==== 32. V21u: Tiefe wie ein Feld-Blick, Aa-Knopf ====
+section('V21u: Tiefe wie ein Feld-Blick, Aa-Knopf');
+const css21u=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21u,'V21u')===15,'15 V21u-Markierungen über alle Änderungen');
+ok(count(css21u,'el:0.45')===1&&count(css21u,'el:0.58')===0,'Kamera noch einmal tiefer: der Blick geht übers Feld');
+ok(count(css21u,'TC.HILL?46')===1&&count(css21u,'TC.HILL?34')===0,'Hügel-Höhe 46 statt 34');
+ok(count(css21u,'attribute float aZ')===1&&count(css21u,'uniform vec3 uSky')===1,'Distanz-Nebel: ferne Teile lösen sich in den Himmelston');
+ok(count(css21u,'updHaze')===2,'Nebel-Berechnung definiert und im Frame aufgerufen');
+ok(count(css21u,'k1944-labels')===2&&count(css21u,'btnLbl')===1,'Aa-Knopf schaltet die Beschriftung und merkt sich die Wahl');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+KG3D._st.on=true;
+KG3D.battleSync();
+KG3D.frame();
+const hz32=KG3D._st.hazeArr;
+let hzMin32=1, hzMax32=0;
+if(hz32) for(let i=0;i<hz32.length;i++){ if(hz32[i]<hzMin32) hzMin32=hz32[i]; if(hz32[i]>hzMax32) hzMax32=hz32[i]; }
+ok(!!hz32&&hz32.length>20000&&hzMax32>0.2&&hzMin32===0,'Distanz-Nebel auf dem Gelände: nah klar ('+hzMin32.toFixed(2)+'), fern verhangen ('+hzMax32.toFixed(2)+')');
+ok(KG3D._st.ok===true,'Frame läuft mit Nebel-Kanal ohne Fehler');
+KG3D._st.on=false;
+S.fog.fill(1);
+const t32=S.towns[0];
+cam.x=t32.x*TILE+16-240; cam.y=t32.y*TILE+16-160; zoom=1;
+LABELS=false;
+TAGS.cv._ctx._texts.length=0; // Mock sammelt alle Texte: fuer den ABSENT-Check erst leeren
+render();
+ok(!TAGS.cv._ctx._texts.some(function(T){ return T[0]===t32.name; }),'Aa aus: kein Ortsname auf der Karte');
+S.msgs.length=0; pushMsg(S,'Meldung M'); updateHUD();
+ok(TAGS.log.children.length===0,'Aa aus: keine Meldungen im Log');
+LABELS=true;
+render();
+ok(TAGS.cv._ctx._texts.some(function(T){ return T[0]===t32.name; }),'Aa an: der Ortsname steht wieder da');
+updateHUD();
+ok(TAGS.log.children.length===1,'Aa an: die Meldung erscheint wieder');
 
 done();
