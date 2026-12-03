@@ -646,7 +646,7 @@ ok(KG3D._st.ok===false,'ohne echtes WebGL bleibt die Engine aus (Node-Mock liefe
 ok(typeof KG3D.pick==='function'&&typeof KG3D.project==='function'&&typeof KG3D.hAt==='function','Kamera-Mathematik ist ohne WebGL testbar');
 sizeEl(TAGS.cv,1194,810);
 curMap={ type:'fluss', seed:71 }; newBattle('british','veteran');
-ok(KG3D.hAt(16,16)>=-7&&KG3D.hAt(16,16)<=15,'Gelaende-Hoehe am Startfeld liegt im Rahmen');
+ok(KG3D.hAt(16,16)>=-7&&KG3D.hAt(16,16)<=23,'Gelaende-Hoehe am Startfeld liegt im Rahmen');
 const pc21=KG3D.camCalc(1194,810);
 ok(pc21.eye[1]>0&&pc21.m.length===16&&!Array.prototype.some.call(pc21.m,function(v){ return v!==v; }),'Kamera-Matrix vollstaendig und ohne NaN');
 const pr21=KG3D.project(WW/2,WH/2);
@@ -763,5 +763,24 @@ KG3D._st.on=false; KG3D.syncBtn();
 ok(KG3D._st.btn.className==='btn','ohne 3D leuchtet der Knopf nicht');
 KG3D._st.on=true; KG3D.syncBtn();
 ok(KG3D._st.btn.className==='btn on','mit 3D leuchtet der Knopf (btn on)');
+
+// ==== 26. V21o: Orte in 3D, Hügel deutlicher ====
+section('V21o: Orte in 3D, Hügel deutlicher');
+const css21o=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css21o,'V21o')===3,'drei V21o-Markierungen (Hügel-Höhe, Orts-Schleife, Dorfhaus-Helfer)');
+ok(count(css21o,'TC.HILL?22')===1,'Hügel ragen mit Höhe 22 statt 15 heraus');
+ok(count(css21o,'townHouseB')===2,'Dorfhaus-Helfer definiert und aufgerufen');
+const save21o=[];
+for(let y21o=9;y21o<=11;y21o++) for(let x21o=9;x21o<=11;x21o++){ save21o.push(S.map[y21o*MW+x21o]); S.map[y21o*MW+x21o]=TC.HILL; }
+ok(Math.round(KG3D.hAt(10*TILE+16,10*TILE+16))===22,'ein 3x3-Hügel-Feld hebt sich klar als Plateau ab (Höhe 22)');
+for(let y21o=9;y21o<=11;y21o++) for(let x21o=9;x21o<=11;x21o++){ S.map[y21o*MW+x21o]=save21o.shift(); }
+KG3D._st.on=true;
+S.fog.fill(1); KG3D._st.terKey='';
+KG3D.frame();
+ok(KG3D._st.bldgN>2000,'alle erkundeten Orte bauen 3D-Häuser ('+KG3D._st.bldgN+' Vertices)');
+S.fog.fill(0); KG3D._st.terKey='';
+KG3D.frame();
+ok(KG3D._st.bldgN<400,'unerforschte Orte bleiben ohne 3D-Häuser ('+KG3D._st.bldgN+' Vertices)');
+KG3D._st.on=false;
 
 done();
