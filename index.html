@@ -398,7 +398,7 @@
       </ul>
       <h2>GELÄNDE</h2>
       <ul>
-        <li><b>Wald:</b> bremst, +25% Deckung, für Panzer unpassierbar. <b>Hügel:</b> +35% Deckung, ebenfalls für Panzer gesperrt.</li>
+        <li><b>Wald:</b> bremst, +25% Deckung, für Panzer unpassierbar. <b>Hügel:</b> +35% Deckung, bremsen alle Truppen. Panzer und Fahrzeuge können jetzt ebenfalls auf Hügel hinauffahren.</li>
         <li><b>Weg/Straße:</b> +35% Tempo. <b>Fluss:</b> nur über Brücken. Panzerabwehr ist stark gegen Panzer.</li>
       </ul>
       <h2>MORAL</h2>
@@ -409,6 +409,8 @@
       <h2>ORTE EROBERN</h2>
       <ul>
         <li>Halte eine Truppe im Ort, bis der Eroberungsring voll ist (kein Verteidiger in der Nähe).</li>
+        <li>Klappt die Eroberung nicht: Steht ein Feind zu nahe an der Stadtmitte, stockt der Ring. Besiege oder vertreibe ihn. Deine Truppe muss außerdem ganz bis zur Stadtmitte vorrücken. Das Spiel sagt dir im Meldungs-Log, was gerade im Weg steht.</li>
+        <li>Nach der Eroberung weht die Fahne deiner Armee über dem Ort: Union Jack (Briten), Kanada-Flagge oder US-Flagge.</li>
         <li>Verstärkung kommt für jeden eroberten Ort. Verlierst du den Ort wieder, holt sich die Wehrmacht alles zurück.</li>
       </ul>
       <h2>3D-ANSICHT</h2>
@@ -436,7 +438,7 @@ const TC={GRASS:0,FOREST:1,HILL:2,WATER:3,BRIDGE:4,ROAD:5};
 const TER=[
   {name:'Wiese',   spd:1.00, def:0.00, block:false, noVeh:false},
   {name:'Wald',    spd:0.55, def:0.25, block:false, noVeh:true },
-  {name:'Huegel',  spd:0.72, def:0.35, block:false, noVeh:true },
+  {name:'Huegel',  spd:0.72, def:0.35, block:false, noVeh:false}, // V21q: Panzer und Fahrzeuge koennen Huegel erklimmen
   {name:'Fluss',   spd:0.00, def:0.00, block:true , noVeh:false},
   {name:'Bruecke', spd:1.00, def:-0.05,block:false, noVeh:false},
   {name:'Strasse', spd:1.35, def:-0.08,block:false, noVeh:false}
@@ -1136,14 +1138,16 @@ function sqSpeed(S,sq){ return sq.k.sp*FORMS[S.form[sq.side]].spd*(sq.state==='f
 function tickTowns(S,dt){
   for(const t of S.towns){
     const cx=t.x*TILE+16, cy=t.y*TILE+16;
-    let p=false, e=false;
+    let p=false, e=false, pD=1e9;
     for(const q of S.squads){
       if(q.dead||q.gone||q.state==='flee') continue;
       const d=Math.hypot(q.x-cx,q.y-cy);
       if(d<=CAPTURE_R){ if(q.side==='p') p=true; else e=true; }
+      if(q.side==='p'&&d<pD) pD=d;
     }
     const attacker=(p&&!e&&t.owner!=='p')?'p':((e&&!p&&t.owner!=='e')?'e':null);
     if(attacker){
+      t.blkMsg=null; // V21q: Eroberung läuft, alter Hinweis ist erledigt
       t.cap-=CAP_RATE*dt;
       if(t.cap<=0){
         t.cap=50; const was=t.owner; t.owner=attacker;
@@ -1158,6 +1162,9 @@ function tickTowns(S,dt){
           pushMsg(S,'Beute aus '+t.name+': +150 Munition, +40 Treibstoff.'); }
         if(t.hq&&was==='e'&&attacker==='p'){ pushMsg(S,'Das Wehrmacht-HQ ist gefallen!'); }
       }
+    } else if(t.owner!=='p'&&pD<=CONTEST_R&&!t.blkMsg){ // V21q: dem Spieler sagen, warum die Eroberung stockt
+      t.blkMsg=e?'feind':'weg';
+      pushMsg(S,'Eroberung von '+t.name+' stockt: '+(e?'Ein Feind hält die Stadtmitte. Besiege oder vertreibe ihn.':'Rücke mit einer Truppe ganz bis zur Stadtmitte vor.'));
     } else if(t.owner==='p'&&p&&!e){ t.cap=Math.min(100,t.cap+14*dt); }
     else if(t.owner==='e'&&e&&!p){ t.cap=Math.min(100,t.cap+14*dt); }
   }
@@ -2055,6 +2062,28 @@ function kSpace(sq){
   if(sq.k.pl===3) return [[-11,5],[11,5],[0,-7]];
   return [[-9,-8],[9,-8],[-9,8],[9,8]];
 }
+function drawFlag(c,x,y,side,fac){ // V21q: echte Landesfahne hissen: Briten, Kanada oder USA
+  const w=15,h=10;
+  if(side!=='p'){ c.fillStyle='#a33c2e'; c.fillRect(x,y,w,h); c.fillStyle='rgba(20,20,20,0.8)'; c.fillRect(x,y+3,w,1.5); c.fillRect(x,y+6,w,1.5); return; }
+  if(fac==='usa'){
+    c.fillStyle='#b22234'; c.fillRect(x,y,w,h);
+    c.fillStyle='#f2f2f2';
+    for(let i=1;i<7;i+=2) c.fillRect(x,y+i*h/7,w,h/7);
+    c.fillStyle='#3c3b6e'; c.fillRect(x,y,w*0.42,h*0.55);
+    return;
+  }
+  if(fac==='canada'){
+    c.fillStyle='#d52b1e'; c.fillRect(x,y,w,h);
+    c.fillStyle='#f2f2f2'; c.fillRect(x+w*0.25,y,w*0.5,h);
+    c.fillStyle='#d52b1e'; c.fillRect(x+w*0.42,y+h*0.26,w*0.16,h*0.48);
+    return;
+  }
+  c.fillStyle='#00247d'; c.fillRect(x,y,w,h);
+  c.strokeStyle='#f2f2f2'; c.lineWidth=1.6;
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x+w,y+h); c.moveTo(x+w,y); c.lineTo(x,y+h); c.stroke();
+  c.fillStyle='#f2f2f2'; c.fillRect(x+w*0.38,y,w*0.24,h); c.fillRect(x,y+h*0.36,w,h*0.28);
+  c.fillStyle='#cf142b'; c.fillRect(x+w*0.45,y,w*0.10,h); c.fillRect(x,y+h*0.43,w,h*0.14);
+}
 function drawTownOverlay(c,t){
   const cx=t.x*TILE+16, cy=t.y*TILE+16;
   const sc=worldToScreen(cx,cy-30);
@@ -2064,8 +2093,9 @@ function drawTownOverlay(c,t){
   c.strokeStyle='#3a342a'; c.lineWidth=1.5;
   c.beginPath(); c.moveTo(pole.x,pole.y); c.lineTo(pole.x,pole.y-20); c.stroke();
   const fw=Math.sin(S.time*2.4+t.x)*1.5;
-  c.fillStyle=t.owner==='p'?FACTIONS[S.fac].tint:'#a33c2e';
-  c.beginPath(); c.moveTo(pole.x,pole.y-20); c.lineTo(pole.x+12+fw,pole.y-17); c.lineTo(pole.x,pole.y-14); c.closePath(); c.fill();
+  c.save(); c.translate(fw*0.5,0); // V21q: Fahne weht leicht im Wind
+  drawFlag(c,pole.x,pole.y-20,t.owner,S.fac);
+  c.restore();
   // Eroberungsring
   if(t.cap<99.5){
     const rc=worldToScreen(cx,cy);
@@ -4910,6 +4940,7 @@ const KG3D=(function(){
     quadC(V,[x0,y1,z1].concat(rS),[x0,yr,zm].concat(rS),[x1,yr,zm].concat(rS),[x1,y1,z1].concat(rS));
     tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
+    detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: Firstband, Fenster, Tür, Schornstein
   }
   function townHouseB(V,x,z,w,d){ // V21o: Dorfhäuser, etwas breiter als der gemalte Grundriss, damit die Farbe nie durchschaut
     const wpx=hx('#7d7466'), rpx=hx('#8a5f4a');
@@ -4925,15 +4956,45 @@ const KG3D=(function(){
     quadC(V,[x0,y1,z1].concat(rS),[x0,yr,zm].concat(rS),[x1,yr,zm].concat(rS),[x1,y1,z1].concat(rS));
     tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
+    detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: auch Dorfhäuser mit Fenstern und Schornstein
+  }
+  function boxC(V,x0,x1,y0,y1,z0,z1,c){ // V21q: freier Quader mit Licht von Nord-West
+    const cN=mulC(c,1.06), cS=mulC(c,0.8), cW=mulC(c,0.95), cT=mulC(c,1.0);
+    quadC(V,[x0,y0,z0].concat(cN),[x1,y0,z0].concat(cN),[x1,y1,z0].concat(cN),[x0,y1,z0].concat(cN));
+    quadC(V,[x0,y0,z1].concat(cS),[x0,y1,z1].concat(cS),[x1,y1,z1].concat(cS),[x1,y0,z1].concat(cS));
+    quadC(V,[x0,y0,z0].concat(cW),[x0,y1,z0].concat(cW),[x0,y1,z1].concat(cW),[x0,y0,z1].concat(cW));
+    quadC(V,[x1,y0,z0].concat(cS),[x1,y0,z1].concat(cS),[x1,y1,z1].concat(cS),[x1,y1,z0].concat(cS));
+    quadC(V,[x0,y1,z0].concat(cT),[x1,y1,z0].concat(cT),[x1,y1,z1].concat(cT),[x0,y1,z1].concat(cT));
+  }
+  function detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx){ // V21q: Firstband, Fenster, Tür und Schornstein
+    const dk=[0.10,0.11,0.13], gl=[1.0,0.9,0.5];
+    quadC(V,[x0+2,yr-1.1,zm].concat(dk),[x1-2,yr-1.1,zm].concat(dk),[x1-2,yr,zm].concat(dk),[x0+2,yr,zm].concat(dk));
+    const zf=z1+0.35, xm=(x0+x1)/2, wwd=Math.max(3,(x1-x0)*0.16), wy=y0+(y1-y0)*0.42, wh=(y1-y0)*0.34;
+    quadC(V,[x0+3,wy,zf].concat(gl),[x0+3+wwd,wy,zf].concat(gl),[x0+3+wwd,wy+wh,zf].concat(gl),[x0+3,wy+wh,zf].concat(gl));
+    quadC(V,[x1-3-wwd,wy,zf].concat(dk),[x1-3,wy,zf].concat(dk),[x1-3,wy+wh,zf].concat(dk),[x1-3-wwd,wy+wh,zf].concat(dk));
+    quadC(V,[xm-2.4,y0,zf].concat(dk),[xm+2.4,y0,zf].concat(dk),[xm+2.4,y0+(y1-y0)*0.64,zf].concat(dk),[xm-2.4,y0+(y1-y0)*0.64,zf].concat(dk));
+    const chx=x0+(x1-x0)*0.24, chb=y1+(yr-y1)*0.35, chT=yr+3.5;
+    boxC(V,chx-2.6,chx+2.6,chb,chT,zm-4.2,zm-1,hx('#8a5f4a'));
+  }
+  function slitB(V,x,z){ // V21q: Schießscharte auf der Kameraseite des Bunkers
+    const y0=hAt(x,z)-1, y1=y0+5, zf=z+8.35, dk=[0.08,0.09,0.10];
+    quadC(V,[x-6,y1-1.6,zf].concat(dk),[x+6,y1-1.6,zf].concat(dk),[x+6,y1-0.6,zf].concat(dk),[x-6,y1-0.6,zf].concat(dk));
+  }
+  function roofT(V,x,z){ // V21q: kleines Spitzdach für den Wachturm
+    const y0=hAt(x,z)-1, yb=y0+24, yt=yb+6, c=hx('#4d4238');
+    tri(V,x-5,yb,z-5,c[0],c[1],c[2], x+5,yb,z-5,c[0],c[1],c[2], x,yt,z,c[0],c[1],c[2]);
+    tri(V,x-5,yb,z+5,c[0],c[1],c[2], x,yt,z,c[0],c[1],c[2], x+5,yb,z+5,c[0],c[1],c[2]);
+    tri(V,x-5,yb,z-5,c[0],c[1],c[2], x,yt,z,c[0],c[1],c[2], x-5,yb,z+5,c[0],c[1],c[2]);
+    tri(V,x+5,yb,z-5,c[0],c[1],c[2], x+5,yb,z+5,c[0],c[1],c[2], x,yt,z,c[0],c[1],c[2]);
   }
   function buildBldg(){
     const V=[];
     const vis=function(o){ if(o.side!=='e') return 1; return (tileFog(S,Math.floor(o.x/TILE),Math.floor(o.y/TILE))&2)?1:0; };
     for(const h of S.houses){ if(!vis(h)) continue; houseB(V,h,1,1); }
     for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,1.3,1); }
-    for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,20,16,5,hx('#6a675a'),1); }
+    for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,20,16,5,hx('#6a675a'),1); slitB(V,b.x,b.y); } // V21q: Bunker mit Schießscharte
     for(const w of S.werks){ if(!vis(w)) continue; boxB(V,w.x,w.y,26,20,7,hx('#5c5850'),1); }
-    for(const t of S.towers){ if(!vis(t)) continue; boxB(V,t.x,t.y,7,7,24,hx('#6a5a44'),1); }
+    for(const t of S.towers){ if(!vis(t)) continue; boxB(V,t.x,t.y,7,7,24,hx('#6a5a44'),1); roofT(V,t.x,t.y); } // V21q: Wachturm mit Spitzdach
     for(const t of S.towns){ // V21o: jeder Ort bekommt seine fünf Häuser als echte 3D-Körper
       if(!(tileFog(S,t.x,t.y)&1)) continue;
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
