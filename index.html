@@ -76,6 +76,9 @@
   .zahlen b{ color:var(--text); }
   #homeDocs{ display:flex; flex-wrap:wrap; gap:10px; }
   #homeDocs .bigbtn{ flex:1 1 150px; min-width:0; margin-top:0; padding:13px 8px; font-size:13px; border-radius:16px; }
+  #dioBar{ position:fixed; top:10px; left:50%; transform:translateX(-50%) translateZ(0); z-index:60; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; max-width:94vw; padding:10px 12px; border-radius:16px; background:radial-gradient(ellipse at center, rgba(10,12,9,0.88) 0%, rgba(6,7,5,0.97) 100%); border:1px solid rgba(232,180,106,0.25); } // V23a: die Schau-Leiste schwebt oben ueber dem Diorama
+  #dioBar .bigbtn{ margin-top:0; padding:10px 12px; font-size:12px; border-radius:12px; }
+  #dioName{ color:#e8b46a; font-size:13px; letter-spacing:0.06em; }
 
   .bar{ height:6px; border-radius:4px; background:rgba(0,0,0,0.45); margin:4px 0; overflow:hidden; border:1px solid rgba(255,255,255,0.06); }
   .bar i{ display:block; height:100%; border-radius:4px; transition:width .3s ease; }
@@ -233,13 +236,20 @@
       <div id="homeDocs">
         <button class="bigbtn" id="btnTask">📜 AUFGABE ANSEHEN</button>
         <button class="bigbtn" id="btnNums">📈 DER KRIEG NACH ZAHLEN</button>
+        <button class="bigbtn" id="btnDio">🎖 DIORAMA: EINHEITEN-SCHAU</button>
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22v · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V23a · 4. Dezember 2026</div>
     </div>
   </div>
 
+    <div id="dioBar" class="hide"> // V23a: die Schau-Leiste des Dioramas
+      <span id="dioName">Einheit antippen</span>
+      <button class="bigbtn" id="dioArmy">Armee</button>
+      <button class="bigbtn" id="dioMarch">Bild: MARSCH</button>
+      <button class="bigbtn" id="btnDioBack">✖ ZURÜCK</button>
+    </div>
     <div id="ovTask" class="ovl hide">
     <div class="card panel">
       <h1>AUFGABE</h1>
@@ -451,7 +461,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22v · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V23a · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1204,6 +1214,7 @@ function tickTowns(S,dt){
 }
 function tick(S,dt){
   S.time+=dt;
+  if(S.dio) return; // V23a: im Diorama zaehlt nur der Takt, keine Wirtschaft, kein Kampf, keine KI
   tickEconomy(S,dt);
   tickProd(S,dt);
   updateFog(S);
@@ -2951,6 +2962,26 @@ $('btnTask').onclick=function(){ $('ovTask').classList.remove('hide'); if(S) S.p
 $('btnTaskBack').onclick=function(){ $('ovTask').classList.add('hide'); };
 $('btnNums').onclick=function(){ $('ovNums').classList.remove('hide'); if(S) S.pause=true; };
 $('btnNumsBack').onclick=function(){ $('ovNums').classList.add('hide'); };
+// ==== V23a: Diorama, die Einheiten-Schau ====
+$('btnDio').onclick=function(){ newDiorama(S&&S.fac?S.fac:'british'); };
+$('btnDioBack').onclick=function(){ // V23a: zurueck zur Hauptseite, Karten-Wahl zurueckgeben
+  if(S) S.dio=false;
+  $('dioBar').classList.add('hide');
+  if(dioSaved23a){ curMap=dioSaved23a; dioSaved23a=null; }
+  goHomeMenu();
+};
+$('dioArmy').onclick=function(){ // V23a: durch die drei Armeen schalten, die Farben bauen neu
+  if(!S||!S.dio) return;
+  const ks=Object.keys(FACTIONS);
+  S.fac=ks[(ks.indexOf(S.fac)+1)%ks.length];
+  dioSync23a(); KG3D.battleSync();
+};
+$('dioMarch').onclick=function(){ // V23a: zwischen Takt und Ruhe-Bild umschalten
+  if(!S||!S.dio) return;
+  S.dioMarch=!S.dioMarch;
+  for(const q of S.squads){ q.path=(S.dioMarch&&!KINDS[q.key].veh)?[{x:q.x+50,y:q.y}]:null; q.pi=0; }
+  dioSync23a();
+};
 $('btnHome').onclick=function(){ goHomeMenu(); };
 $('btnGrp').onclick=function(){ toggleGroup(); };
 $('btnMap').onclick=function(){ // V18d: Gelände, Nummer UND Angriffsrichtung komplett neu würfeln
@@ -3257,6 +3288,7 @@ function refreshBuild(){
 function updateHUD(){
   if(!S||!started) return;
   KG3D.syncBtn(); // V21k: Status-Chip der 3D-Ansicht aktuell halten
+  if(S.dio){ const q=SEL[0]; $('dioName').textContent=(q&&!q.dead)?KINDS[q.key].name:'Einheit antippen'; } // V23a: die Schau zeigt die angetippte Einheit
   $('cntP').textContent=counts(S).p;
   $('cntE').textContent=counts(S).e;
   const tc=townCounts(S);
@@ -4869,6 +4901,43 @@ function newBattle(facKey,diffKey,dirKey){
   pushMsg(S,'Karte: '+mapNameF(S.mapType)+'. Viel Erfolg, '+S.hero+'!');
   pushMsg(S,'Sterne: 1 für den Sieg, 2 bei höchstens 25 % Verlusten, 3 ohne Fahrzeug-Verlust und unter 10 Minuten.'); // V18f
   pushMsg(S,'Bonus-Ziele: '+S.bonus.map(function(g){ return g.label+': '+g.txt; }).join(' · ')); // V18f
+}
+// ==== V23a: das Diorama, die Einheiten-Schau ohne Gefecht ====
+const DIOK23a=['inf','mg','at','art','medi','pionier','cmd','tank','lvt']; // V23a: alle neun Typen der Schau, jede Seite einmal komplett
+let dioSaved23a=null; // V23a: die eigene Karten-Wahl des Nutzers bleibt erhalten, die Schau nutzt offenen Boden
+function dioSync23a(){ // V23a: Knopf-Texte der Schau-Leiste nachziehen
+  $('dioArmy').textContent=FACTIONS[S.fac].flag+' '+FACTIONS[S.fac].land;
+  $('dioMarch').textContent=S.dioMarch?'Bild: RUHEN':'Bild: MARSCH';
+}
+function newDiorama(facKey){ // V23a: jede Einheit beider Seiten auf offenem Boden, zum Anschauen und Pruefen ohne Gefecht
+  dioSaved23a={ type:curMap.type, seed:curMap.seed };
+  curMap={ type:'steppe', seed:11 }; // offener Boden ohne Wasser und Waelder zwischen den Reihen
+  newBattle(facKey||'british','rekrut');
+  S.dio=true; S.dioMarch=true; // V23a: Schau-Modus an, Fuss-Truppen starten im Takt
+  S.squads.length=0; S.sid=1; S.msgs.length=0; S.bonus=[]; S.prod=[]; S.eprod=null;
+  S.bunkers.length=0; S.werks.length=0; S.houses.length=0; S.kasernes.length=0; S.towers.length=0;
+  const cx=WW/2, cy=WH/2; let fi=0, ei=0;
+  for(const kk of DIOK23a){ // V23a: eigene Reihen oben, Wehrmacht unten, alle schauen zum Betrachter
+    const veh=(kk==='tank'||kk==='lvt');
+    const sq=makeSquad(S,'p',kk,cx+(veh?(kk==='tank'?-80:80):(fi-3)*96),cy+(veh?-330:-170));
+    sq.face=Math.PI/2; fi+=veh?0:1;
+    if(!veh){ sq.path=[{x:sq.x+50,y:sq.y}]; sq.pi=0; } // V23a: Fuss-Truppen laufen im Takt an Ort und Stelle
+  }
+  for(const kk of DIOK23a){
+    const veh=(kk==='tank'||kk==='lvt');
+    const sq=makeSquad(S,'e',kk,cx+(veh?(kk==='tank'?-80:80):(ei-3)*96),cy+(veh?210:80));
+    sq.face=Math.PI/2; ei+=veh?0:1;
+    if(!veh){ sq.path=[{x:sq.x+50,y:sq.y}]; sq.pi=0; }
+  }
+  S.fog.fill(3); // V23a: die ganze Schau ist frei sichtbar
+  cam.x=cx-vwpx()/zoom/2; cam.y=(cy-90)-vhpx()/zoom/2;
+  $('top').style.display='none'; $('bottom').style.display='none';
+  $('miniwrap').style.display='none'; $('zoomcol').style.display='none';
+  $('scrHome').classList.add('hide'); $('ovEnd').classList.add('hide'); $('ovHelp').classList.add('hide');
+  $('dioBar').classList.remove('hide');
+  dioSync23a();
+  pushMsg(S,'Diorama: alle Einheiten beider Seiten im Blick, antippen zeigt den Namen.');
+  KG3D.battleSync();
 }
 let gameLoopPrev=0;
 function gameLoopCore(t){
