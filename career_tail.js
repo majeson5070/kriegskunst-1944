@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22k')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22l')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22k · 3. Dezember 2026')>0,'Datum der Anzeige ist der 3. Dezember 2026');
+ok(css21r.indexOf('V22l · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1335,8 +1335,8 @@ KG3D._st.on=false;
 // ==== 47. V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt ====
 section('V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt');
 const css22j=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22j,'V22j')===13,'13 V22j-Markierungen im Spiel-Code (die Version-Zeilen tragen jetzt V22k)');
-ok(count(css22j,'rodR')===9,'neun runde Stangen: Lauf, Ring am Lauf, drei Beine, beide Arme des Schuetzen und die Lader-Hand');
+ok(count(css22j,'V22j')===7,'7 V22j-Markierungen im Spiel-Code (die Version-Zeilen tragen jetzt V22l)');
+ok(count(css22j,'rodR')===11,'elf runde Stangen: Lauf, Endstueck, drei Beine, Arme, Gewehre und Raeder der Haubitze');
 ok(count(css22j,'helmK')===4,'die Helm-Rundung als eigene Form, dreimal im Einsatz');
 ok(count(css22j,'bagTop')===3&&count(css22j,'Erdscheibe')===1&&count(css22j,'Lehmscheibe')===1,'Kissen-Deckel auf den Saecken, Erdscheibe als Form und Lehmscheibe unter der Stellung');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1355,11 +1355,11 @@ KG3D._st.on=false;
 // ==== 48. V22k: geformte Menschen-Gestalten statt Klotz-Koerper ====
 section('V22k: geformte Menschen-Gestalten statt Klotz-Koerper');
 const css22k=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22k,'V22k')===15,'15 V22k-Markierungen (13 Stellen im Spiel-Code und zwei Versions-Zeilen)');
-ok(count(css22k,'torsoK')===9,'der geformte Koerper-Helfer ist neunmal im Einsatz: Ruempfe, Beine und Oberschenkel');
-ok(count(css22k,'limbK')===8,'die schmalen Glieder (dreimal Nacken, vier Unterschenkel und der Helfer selbst) stehen acht Mal');
+ok(count(css22k,'V22k')===2,'zwei V22k-Markierungen (die zwei Helfer-Kommentare, die Version-Zeilen tragen jetzt V22l)');
+ok(count(css22k,'torsoK')===13,'der geformte Koerper-Helfer ist dreizehnmal im Einsatz: Ruempfe, Beine und Kniee aller Figuren');
+ok(count(css22k,'limbK')===13,'die schmalen Glieder (Arme, Unterschenkel und der Helfer selbst) stehen dreizehn Mal');
 ok(count(css22k,'Bauchlage')===2&&count(css22k,'Kniestand')===2,'der Schuetze liegt in echter Bauchlage, Lader und Beobachter knien im Kniestand');
-ok(count(css22k,'Nacken')===4,'der Nacken verbindet Helm und Schultern bei allen drei Figuren');
+ok(count(css22k,'Nacken')===1,'der Helfer-Kommentar nennt den Nacken fuer Hals und Wade');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
 S.fog.fill(3);
@@ -1371,6 +1371,44 @@ const mg48=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead
 if(mg48){ const aBN48=KG3D._st.unitBN; mg48.hp=mg48.maxhp*0.5; KG3D.frame();
   ok(KG3D._st.unitBN<aBN48,'bei Verlusten schrumpft auch die geformte Mannschaft ('+aBN48+' zu '+KG3D._st.unitBN+' Ecken)');
 }
+KG3D._st.on=false;
+
+// ==== 49. V22l: alle Fuss-Teams als ganze Figuren, jede Armee im eigenen Look ====
+section('V22l: alle Fuss-Teams als ganze Figuren, jede Armee im eigenen Look');
+const css22l=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22l,'V22l')===33,'33 V22l-Markierungen (31 Stellen im Spiel-Code und zwei Versions-Zeilen)');
+ok(count(css22l,'figK')===5&&count(css22l,'footBody')===2,'der Figuren-Helfer fuer jede Haltung, der Team-Koerper und seine Verdrahtung');
+ok(count(css22l,'Brodie')===2,'der Brodie als Helm der Briten und Kanadier, der Text nennt ihn beim Namen');
+ok(count(css22l,'squadPal')===5,'die Armee-Palette faerbt Uniform und Helm je Nation');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>30000,'alle Fuss-Teams als Figuren geben dem Feld deutlich mehr Flaechen ('+KG3D._st.unitBN+' Ecken)');
+ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf ('+(GLM._n.orphanDraws||0)+')');
+const inf49=S.squads.find(function(q){ return q.key==='inf'&&q.side==='p'&&!q.dead; });
+const gInf49=KG3D._st.unitG['british|inf|'+(inf49?Math.max(0,Math.min(4,Math.floor(inf49.hp/inf49.maxhp*4.999))):4)];
+ok(inf49&&gInf49&&gInf49.verts.length===0,'der Schuetzen-Trupp zeichnet sich als Figuren, nicht als flaches Bild');
+const gTank49=KG3D._st.unitG['wm|tank|4'];
+ok(gTank49&&gTank49.verts.length>0,'Panzer bleiben flache Bilder mit eigenem Aufbau ('+gTank49.verts.length+' Ecken)');
+if(inf49){ const aBN49=KG3D._st.unitBN; inf49.hp=inf49.maxhp*0.5; KG3D.frame();
+  ok(KG3D._st.unitBN<aBN49,'bei Verlusten schrumpft der Trupp, eine Figur geht ab ('+aBN49+' zu '+KG3D._st.unitBN+' Ecken)');
+}
+KG3D._st.on=false;
+newBattle('usa','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>30000,'die US-Armee zeichnet ihre Figuren mit rundem Helm und eigenen Farben ('+KG3D._st.unitBN+' Ecken)');
+KG3D._st.on=false;
+newBattle('canada','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>30000,'die Kanadier zeichnen ihre Figuren mit Brodie und Gruen-Tonen ('+KG3D._st.unitBN+' Ecken)');
 KG3D._st.on=false;
 
 done();
