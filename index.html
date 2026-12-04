@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22l · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22m · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22l · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22m · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5477,23 +5477,25 @@ const KG3D=(function(){
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
     const crn=[];
-    for(let k=0;k<4;k++){
-      const a=k/4*6.2832+0.4;
+    for(let k=0;k<6;k++){ // V22m: sechs Seiten, auch Lauf und Raeder lesen sich rund
+      const a=k/6*6.2832+0.4;
       crn.push([Math.cos(a)*px+Math.sin(a)*qx, Math.cos(a)*py2+Math.sin(a)*qy, Math.cos(a)*pz+Math.sin(a)*qz, a]);
     }
     const eA=crn.map(function(o){ return [A[0]+o[0]*r,A[1]+o[1]*r,A[2]+o[2]*r]; });
     const eB=crn.map(function(o){ return [B[0]+o[0]*r,B[1]+o[1]*r,B[2]+o[2]*r]; });
-    for(let k=0;k<4;k++){
-      const k2=(k+1)%4;
+    for(let k=0;k<6;k++){
+      const k2=(k+1)%6;
       const nx=(crn[k][0]+crn[k2][0])/2, nz=(crn[k][2]+crn[k2][2])/2;
       const cc=mulC(c,li22j(Math.atan2(nz,nx)));
       quadC(V,eA[k].concat(cc),eA[k2].concat(cc),eB[k2].concat(cc),eB[k].concat(cc));
     }
     const ccE=mulC(c,0.5);
-    quadC(V,eB[0].concat(ccE),eB[1].concat(ccE),eB[2].concat(ccE),eB[3].concat(ccE));
+    for(let k=0;k<6;k++){ const k2=(k+1)%6; // V22m: rundes End-Stueck als Faecher statt Platte
+      tri(V,B[0],B[1],B[2],ccE[0],ccE[1],ccE[2], eB[k][0],eB[k][1],eB[k][2],ccE[0],ccE[1],ccE[2], eB[k2][0],eB[k2][1],eB[k2][2],ccE[0],ccE[1],ccE[2]);
+    }
   }
   function helmK(V,Q,cx,cz,r,y0,h,c,style){ // V22l: Helm je Armee: Wehrmacht hoch mit Rand, Briten und Kanadier flach mit weitem Schirm, US mit schmalem Rand
-    const N=5, NBand=4, a00=0.4;
+    const N=8, NBand=4, a00=0.4; // V22m: der Helm als rundliche Kuppel statt Kant-Becher
     const hE=(style==='brit')?h*0.62:h; // V22l: der Brodie der West-Alliierten ist deutlich flacher
     let ring=[];
     for(let i=0;i<=N;i++){ const a=i/N*6.2832+a00; ring.push(Q(cx+Math.cos(a)*r,cz+Math.sin(a)*r,y0)); }
@@ -5561,7 +5563,7 @@ const KG3D=(function(){
     if(Math.abs(uy)<0.99){ px=uz; py2=0; pz=-ux; } else { px=1; py2=0; pz=0; }
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
-    const N=5, NB=3, a00=0.4;
+    const N=8, NB=3, a00=0.4; // V22m: acht Radial-Segmente, der Koerper liest sich als runde Gestalt
     const rad=[r0, (r0+r1)*0.55, r1*0.97, r1];
     let ring0=null, ring=null;
     for(let b2=0;b2<=NB;b2++){
@@ -5597,7 +5599,7 @@ const KG3D=(function(){
     if(Math.abs(uy)<0.99){ px=uz; py2=0; pz=-ux; } else { px=1; py2=0; pz=0; }
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
-    const N=4, a00=0.4;
+    const N=7, a00=0.4; // V22m: schlanke Rundung, auch duenne Glieder ohne Kanten
     const rA=[], rB=[];
     for(let i=0;i<=N;i++){
       const a=i/N*6.2832+a00;
@@ -5674,10 +5676,7 @@ const KG3D=(function(){
     const n=Math.max(1,Math.round(pl*(0.25+0.75*hpF)));
     const waffe=!(sq.key==='medi'||sq.key==='cmd');
     const pose=(sq.key==='at'||sq.key==='art')?'knie':'stand';
-    const shY=gy+1.4, shC=[0.03,0.05,0.03,0.24];
-    const sw=Math.max(18,n*9);
-    V.push(sq.x-sw,shY,sq.y-sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x+sw,shY,sq.y-sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x+sw,shY,sq.y+sw*0.6,shC[0],shC[1],shC[2],shC[3]);
-    V.push(sq.x-sw,shY,sq.y-sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x+sw,shY,sq.y+sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x-sw,shY,sq.y+sw*0.6,shC[0],shC[1],shC[2],shC[3]); // V22l: ein weicher Schatten unter der Gruppe
+    // V22m: kein Boden-Rechteck mehr unter der Gruppe, die Figuren stehen direkt auf der Karte
     for(let i=0;i<n;i++){
       const lz=(i-(n-1)/2)*8.5;
       figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,waffe?'waffe':'frei',sd+i*5.7);
@@ -5700,14 +5699,7 @@ const KG3D=(function(){
     const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
     const gy=hAt(sq.x,sq.y);
     const sd=sq.x*7.31+sq.y*3.7;
-    disc22j(V,sq.x,sq.y,gy+1.0,64,54,hx('#5c5340'),11,sd); // V22j: Lehmscheibe unter der Stellung, sie sitzt im Boden statt darauf
-    // V22h: weicher Bodenschatten nach Suedost, wie ihn die Haeuser tragen
-    const shY=gy+1.7, shC=[0.03,0.05,0.03,0.26];
-    V.push(sq.x-60,shY,sq.y-42,shC[0],shC[1],shC[2],shC[3], sq.x+85,shY,sq.y-42,shC[0],shC[1],shC[2],shC[3], sq.x+85,shY,sq.y+28,shC[0],shC[1],shC[2],shC[3]);
-    V.push(sq.x-60,shY,sq.y-42,shC[0],shC[1],shC[2],shC[3], sq.x+85,shY,sq.y+28,shC[0],shC[1],shC[2],shC[3], sq.x-60,shY,sq.y+28,shC[0],shC[1],shC[2],shC[3]);
-    const wall=hx('#6d6353');
-    for(let i=0;i<4;i++){ const j=fr22j(sd+i*1.7), bx=28+(j-0.5)*5.5, bz=-25+i*17+(j-0.5)*7.5, bw=15+j*3.4, bg0=gy+j*2.0, bt=gy+7.4+j*3.0, bc=mulC(wall,0.88+j*0.24); boxR(V,Q,bx,bz,bw,20,bg0,bt,bc); bagTop(V,Q,bx,bz,bw,20,bg0,bt,bc); } // Wall vorn, der Lauf ragt darueber
-    for(let i=0;i<3;i++){ const j=fr22j(sd+9+i*1.7), bx=22.5+(j-0.5)*5.5, bz=-17+i*17+(j-0.5)*7.5, bw=14+j*3.0, bg0=gy+6.9+j*1.6, bt=gy+10.6+j*2.6, bc=mulC(wall,0.88+j*0.24); boxR(V,Q,bx,bz,bw,19,bg0,bt,bc); bagTop(V,Q,bx,bz,bw,19,bg0,bt,bc); } // zweite Lage, versetzt
+    // V22m: ohne Wall und ohne Scheibe, nur die Waffe und zwei Figuren, nichts wandert mehr mit dem Trupp
     const gun=hx('#3f4348'), gunD=hx('#2c2f33');
     boxR(V,Q,7,0,19,13,gy+8.8,gy+14.2,gun); // Gehaeuse
     rodR(V,Q,16,0,gy+12.4, 33,0,gy+12.4, 1.35,gun); // V22j: der Lauf als Zylinder, kein Brett mehr
@@ -5719,15 +5711,20 @@ const KG3D=(function(){
     const pal=squadPal(S,sq);
     const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
     const style=(sq.side==='e')?'wm':(S.fac==='usa'?'us':'brit'); // V22l: jede Armee mit eigenem Helm und eigenen Uniform-Farben
-    figK(V,Q,-19,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1); // V22l: der Schuetze als ganze Figur in der Bauchlage an der Waffe
+    figK(V,Q,-19,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1); // V22m: der Schuetze als ganze Figur hinter dem Lauf
     const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
-    if(b>=2){ // V22h: der Lader kniet an der Munitionskiste, bei Verlusten faellt er zuerst weg
-      figK(V,Q,-13,-32,'knie',gy,uni,hel,skn,style,'vorn',sd+3); // V22l: der Lader als kniende Figur, beide Haende zur Kiste
+    if(b>=3){ // V22h: der Lader kniet an der Munitionskiste, bei Verlusten faellt er zuerst weg
+      figK(V,Q,-13,-32,'knie',gy,uni,hel,skn,style,'vorn',sd+3); // V22m: der Lader als zweite Figur an der Waffe
       boxR(V,Q,-3,-36,20,14,gy+2.6,gy+15,hx('#4a3d2b'));
     }
-    if(b>=3){ // V22h: der Beobachter deckt die Flanke
-      figK(V,Q,-10,36,'knie',gy,uni,hel,skn,style,'waffe',sd+7); // V22l: der Beobachter als kniende Figur mit Gewehr
+  }
+  function unitStamp22m(){ // V22m: Zustand-Stempel der Truppen, kleine Bewegungen bauen den Puffer nicht neu, das Ruckeln hoert auf
+    let s='';
+    for(const sq of S.squads){
+      if(sq.gone||sq.dead) continue;
+      if(sq.side==='p'||squadVisibleF(S,sq)) s+=sq.id+'|'+Math.round(sq.x*0.5)+','+Math.round(sq.y*0.5)+'|'+sq.face.toFixed(2)+'|'+Math.round(sq.hp)+';';
     }
+    return s;
   }
   function buildUnits(cc){
     const G={};
@@ -5752,6 +5749,8 @@ const KG3D=(function(){
     st.unitG=G;
     st.unitBN=BV.length/7;
     st.unitBV=BV;
+    st.unitDirty=true;
+    st.unitBld=(st.unitBld||0)+1;
   }
   function ringTex(){
     if(st.rImg) return st.rImg;
@@ -5823,7 +5822,7 @@ const KG3D=(function(){
       if(st.fogDirty){ st.fogDirty=false; buildTrees(); buildBldg(); } // V21y: beim Aufdecken erscheinen Waelder, Haeuser und Bruecken sofort
       const ts2c=townStamp(); if(ts2c!==st.townSt){ st.townSt=ts2c; buildBldg(); } // V22c: erobert ein Ort die Seite, wechselt die Fahne im selben Frame
       updHaze(cc,sk); // V21u: Nebel-Kanal jedes Frame mit der Kamera mitziehen
-      buildUnits(cc); // V22h: Truppen frisch sammeln, die Koerper laufen im Flachfarben-Gang mit
+      const uk22m=unitStamp22m(); if(uk22m!==st.unitKey){ st.unitKey=uk22m; buildUnits(cc); } // V22m: Truppen nur neu sammeln, wenn Stellung, Blick oder Staerke sich aendern
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
       att(gl,st.progT,'aP',3,20,0); att(gl,st.progT,'aT',2,20,12);
       gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
@@ -5844,7 +5843,7 @@ const KG3D=(function(){
       // V22h: MG-Trupps als echte Koerper im selben Flachfarben-Gang wie die Haeuser
       if(st.unitBN){
         gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unitB);
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.unitBV),gl.DYNAMIC_DRAW);
+        if(st.unitDirty){ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.unitBV),gl.DYNAMIC_DRAW); st.unitDirty=false; } // V22m: nur hochladen, wenn sich der Trupp-Stempel geaendert hat
         att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12); // V22i: Zeiger auf den eigenen Puffer stellen, sonst liest die Karte Gebaeude-Daten und der Trupp bleibt unsichtbar
         gl.drawArrays(gl.TRIANGLES,0,st.unitBN);
       }
@@ -5896,7 +5895,7 @@ const KG3D=(function(){
     syncBtn();
   }
   function battleSync(){
-    st.terKey=''; st.unitTex={}; st.fogS=null;
+    st.terKey=''; st.unitTex={}; st.fogS=null; st.unitKey=''; // V22m: Stempel mit zuruecksetzen, jede neue Schlacht baut die Koerper einmal frisch
     st.showT=S?S.time:0; // V21t: Status-Chip nach Schlachtbeginn kurz zeigen, dann ausblenden
     resetCam(); // V22b: jede neue Schlacht startet mit der Kamera ueber dem eigenen Hauptquartier
     if(st.on) init();
