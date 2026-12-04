@@ -16,7 +16,8 @@ jobs:
           base64 -w 0 diorama/build_diorama.js > stuecke/bd.b64
           base64 -w 0 diorama/diorama_app.js > stuecke/da.b64
           base64 -w 0 diorama/dio_test.js > stuecke/dt.b64
-          sha256sum strict_head.js diorama/*.js
+          base64 -w 0 career_tail.js | split -b 30000 - stuecke/ct_
+          sha256sum strict_head.js career_tail.js diorama/*.js
       - name: Stuecke committen
         run: |
           git config user.name "majeson5070"
