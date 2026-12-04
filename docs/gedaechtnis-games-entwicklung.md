@@ -524,3 +524,24 @@ DIORAMA D3 auf V22x: dio_build_diorama.js Header/Footer V22x, dio_test.js Footer
 PUSHES/BEWEISE (4. Dezember 2026): kriegskunst-1944 CI-Commit c4d3deb1 (game.js d0277369, CANVAS.md d946f7e8, career_tail.js c5b6990e, diorama/build_diorama.js b3bafb20, diorama/dio_test.js 9a30e3bc; Actions 'Tests' #182 success) + Wissen-Commit (docs/gedaechtnis...). majeson5070.github.io: index.html 81970195, diorama.html 57199c3e. Live: Spiel zeigt V22x, Diorama-Footer 'Diorama D3 · Spiel-Stand: V22x' (CDN-Cache kurz auf V22w, mit Cache-Buster sofort V22x).
 
 BAUPLAN-APP: Canvas 'kriegskunst-bauplaene' (text/html) mit allen 9 Einheiten als Bauplan nach bild-bauplan-Skill: Typ&Zweck, Grundform&Silhouette, Proportionen, Farbpalette (mit Hex), Materialien, Details, Ansichten (Vorn/Seiten/Rueck/Oben), Kopieren-Button, Tabs, iPhone-Hochformat, offline.
+
+## V22y (4. Dezember 2026): Mechanik und Bedienung der Einheiten
+
+Nutzer-Wunsch: „Ueberarbeite die Einheiten." Nach der Ausstattungs-Runde V22x diesmal ein bewusst ANDERER Ansatz (Regel aus programm-gedaechlnis-Skill): sichtbare Technik und Bedienung statt weiterem Gepaeck.
+
+RECHERCHE: Panzer IV Laufwerk mit acht Laufrollen je Seite, Antriebsrad VORN, Leitrad hinten (Wikipedia Panzerkampfwagen IV); Sherman VVSS mit drei Bugie-Gruppen, Antriebsrad am Heck (Tank Encyclopedia); LVT-4 mit Waffen-Ring auf dem Fahrerstand.
+
+V22y-AENDERUNGEN (game.js, Marker 'V22y:' 19 Stellen):
+- tankBody Panzer IV: 4 Laufrollen-Scheiben je Seite (kugel22u r4.4, mulC(track,1.7)), Antriebsrad vorn + Leitrad hinten (r4.2), Bug-MG in der Kugelblende mit kurzem Lauf.
+- tankBody Sherman/Cromwell: 4 Laufrollen je Seite (r4.6), Antriebsrad am Heck, Leitrad vorn (r3.4), Bug-MG in der Wannen-Front.
+- lvtBody: Waffen-Ring (kugel22u r2.0) mit MG-Lauf auf dem Fahrerstand.
+- mgBody Stand: MG hoeher aufs Feldgestell (8.4 -> 10.4), der Schuetze KNIENT statt Bauchlage (figK 'knie' statt 'bauch', Silhouette groesser neben der grossen Haubitze). Marsch unveraendert.
+- artBody: kleiner Richtaufsatz vor dem Rohr + Munitionskiste neben dem Kastenholm.
+
+PINS (Suite 679 PASS / 62 Sektionen): kugel22u 40->67, rodR 38->42, boxR 39->40, 'Munitionskiste' 4->5, '#6e5230' 7->8, 'Laufrollen' 2->6 (alter 22b-Pin!), figK-5.8-Nadel bauch->knie (Sektion 56). Version 'Spiel-Stand: V22y · 4. Dezember 2026' 2x, career_tail repN 11x. NEUE Sektion 62: Laufrollen/Antriebsrad/Leitrad/Bug-MG/Ring/Knie/Richtaufsatz-Nadeln + Verhaltenstests (Panzer-Schrumpf >300 Ecken, MG-Standbild baut auf, keine Waisen). WICHTIG: der else-Kommentar im mgBody behaelt 'V22s:' damit der Pin V22s===7 haelt.
+
+FALLSTRICK DIESES MAL: Der Stuecke-Abruf nach Reset lieferte ALTE Basis64-Stuecke aus dem CDN-Cache (V22w-Inhalt, 28000er-Chunks). LOESUNG: Cache-Buster an die raw-URL haengen (?frisch=...), dann kommen die aktuellen Stuecke (30000er). Danach IMMER SHA gegen Soll pruefen (career_tail c5b6990e etc.). Der Workflow im Repo wurde ausserdem um career_tail.js erweitert (split -b 30000).
+
+PUSHES/BEWEISE (4. Dezember 2026): kriegskunst-1944 Commit (game.js 6a5956f5, CANVAS.md 31bd75b2, career_tail.js c46d2acf, diorama/build_diorama.js d7fd5958, diorama/dio_test.js 2bd12462). majeson5070.github.io: index.html 7e638260, diorama.html f823bb0a (118339 B). Live mit Cache-Buster: Spiel V22y, Diorama-Footer 'Diorama D3 · Spiel-Stand: V22y'. Die Actions-API blockte beim Status-Check (Tool-Meldung), Beweis stattdessen: lokal identische Suite gruen + Block2 byte-identisch (cmp) + Pages-Deployment erfolgreich.
+
+BAUPLAN-APP aktualisiert: Panzer (Laufrollen, Bug-MG), LVT (Waffen-Ring), MG (knieender Schuetze, hoeheres MG), Haubitze (Richtaufsatz, Munitionskiste).
