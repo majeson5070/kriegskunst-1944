@@ -236,7 +236,7 @@
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22z · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22aa · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -451,7 +451,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22z · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22aa · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5552,25 +5552,25 @@ const KG3D=(function(){
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
     const crn=[];
-    for(let k=0;k<8;k++){ // V22m: sechs Seiten, V22z: acht, auch Lauf und Raeder lesen sich noch runder
-      const a=k/8*6.2832+0.4;
+    for(let k=0;k<10;k++){ // V22m: sechs Seiten, V22z: acht, V22aa: zehn, auch Lauf und Raeder lesen sich rund
+      const a=k/10*6.2832+0.4;
       crn.push([Math.cos(a)*px+Math.sin(a)*qx, Math.cos(a)*py2+Math.sin(a)*qy, Math.cos(a)*pz+Math.sin(a)*qz, a]);
     }
     const eA=crn.map(function(o){ return [A[0]+o[0]*r,A[1]+o[1]*r,A[2]+o[2]*r]; });
     const eB=crn.map(function(o){ return [B[0]+o[0]*r,B[1]+o[1]*r,B[2]+o[2]*r]; });
-    for(let k=0;k<8;k++){
-      const k2=(k+1)%8;
+    for(let k=0;k<10;k++){
+      const k2=(k+1)%10;
       const nx=(crn[k][0]+crn[k2][0])/2, nz=(crn[k][2]+crn[k2][2])/2;
       const cc=mulC(c,li22j(Math.atan2(nz,nx)));
       quadC(V,eA[k].concat(cc),eA[k2].concat(cc),eB[k2].concat(cc),eB[k].concat(cc));
     }
     const ccE=mulC(c,0.5);
-    for(let k=0;k<8;k++){ const k2=(k+1)%8; // V22m: rundes End-Stueck als Faecher statt Platte
+    for(let k=0;k<10;k++){ const k2=(k+1)%10; // V22m: rundes End-Stueck als Faecher statt Platte
       tri(V,B[0],B[1],B[2],ccE[0],ccE[1],ccE[2], eB[k][0],eB[k][1],eB[k][2],ccE[0],ccE[1],ccE[2], eB[k2][0],eB[k2][1],eB[k2][2],ccE[0],ccE[1],ccE[2]);
     }
   }
   function helmK(V,Q,cx,cz,r,y0,h,c,style){ // V22l: Helm je Armee: Wehrmacht hoch mit Rand, Briten und Kanadier flach mit weitem Schirm, US mit schmalem Rand
-    const N=10, NBand=5, a00=0.4; // V22m: der Helm als rundliche Kuppel statt Kant-Becher, V22z: zehn Seiten und fuenf Ring-Stufen, die Kuppel ist weich
+    const N=14, NBand=6, a00=0.4; // V22m: der Helm als rundliche Kuppel statt Kant-Becher, V22z: zehn Seiten, V22aa: vierzehn Seiten und sechs Ring-Stufen, die Kuppel ist weich
     const hE=(style==='brit')?h*0.62:h; // V22l: der Brodie der West-Alliierten ist deutlich flacher
     let ring=[];
     for(let i=0;i<=N;i++){ const a=i/N*6.2832+a00; ring.push(Q(cx+Math.cos(a)*r,cz+Math.sin(a)*r,y0)); }
@@ -5638,8 +5638,8 @@ const KG3D=(function(){
     if(Math.abs(uy)<0.99){ px=uz; py2=0; pz=-ux; } else { px=1; py2=0; pz=0; }
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
-    const N=10, NB=3, a00=0.4; // V22m: acht Radial-Segmente, V22z: zehn, der Koerper liest sich noch weicher als runde Gestalt
-    const rad=[r0, (r0+r1)*0.55, r1*0.97, r1];
+    const N=14, NB=4, a00=0.4; // V22m: acht Radial-Segmente, V22z: zehn, V22aa: vierzehn Segmente und vier Rundungs-Stufen, der Koerper liest sich weich
+    const rad=[r0, (r0+r1)*0.42, (r0+r1)*0.72, r1*0.97, r1]; // V22aa: fuenf Radien fuer vier sanfte Rundungs-Stufen
     let ring0=null, ring=null;
     for(let b2=0;b2<=NB;b2++){
       const t=b2/NB;
@@ -5674,7 +5674,7 @@ const KG3D=(function(){
     if(Math.abs(uy)<0.99){ px=uz; py2=0; pz=-ux; } else { px=1; py2=0; pz=0; }
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
-    const N=9, a00=0.4; // V22m: schlanke Rundung, V22z: neun Seiten, auch duenne Glieder ohne sichtbare Kanten
+    const N=12, a00=0.4; // V22m: schlanke Rundung, V22z: neun Seiten, V22aa: zwoelf, auch duenne Glieder ohne sichtbare Kanten
     const rA=[], rB=[];
     for(let i=0;i<=N;i++){
       const a=i/N*6.2832+a00;
@@ -5865,9 +5865,9 @@ const KG3D=(function(){
     const pose=sq.path?'marsch':((sq.key==='at'||sq.key==='art')?'knie':'stand'); // V22r: unterwegs geht auch die Panzerabwehr, erst im Stand kniet sie
     // V22m: kein Boden-Rechteck mehr unter der Gruppe, die Figuren stehen direkt auf der Karte
     for(let i=0;i<n;i++){
-      const lz=(i-(n-1)/2)*8.5;
+      const lz=(sq.key==='at')?(i===0?0:-7):(i-(n-1)/2)*8.5; // V22aa: der Panzerabwehr-Schuetze unterm Rohr, der Lader daneben
       const md22p=(sq.key==='cmd')?'offz':((sq.key==='at')?'vorn':(waffe?'waffe':'frei')); // V22p: der Offizier mit Pistole, die Panzerabwehr stuetzt das Rohr
-      const hnd22z=(sq.key==='at')?[7,(lz>=0?3:-3)-lz-0.55,15.7,9.5,(lz>=0?3:-3)-lz+0.55,15.9]:null; // V22z: beide Haende am Rohr der Panzerabwehr, eine hinter der anderen
+      const hnd22z=(sq.key!=='at')?null:(i===0?[7,0.55,15.7,9.5,-0.55,15.9]:[4,0.6,13.15,6.3,-0.6,13.45]); // V22aa: der Schuetze greift das Rohr mit beiden Haenden, der Lader das Geschoss
       figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7,(walkPh22q(sq)+i)%8,hnd22z); // V22q: jede Figur im eigenen Versatz, die Panzerabwehr stuetzt das Rohr
     }
     if(sq.key==='medi'){ // V22x: das Rot-Kreuz auf weissem Grund, weithin sichtbar wie beim echten Sanitaeter
@@ -5884,21 +5884,23 @@ const KG3D=(function(){
         boxR(V,Q,-1.6,lz22p+2.4,1.2,1.2,gy+17.6,gy+18.8,hx('#8a7444')); // der Sprengladungs-Block an der Seite
       }
     }
-    if(sq.key==='at'){ // V22n: der PIAT als Rohr ueber den Schultern, die Figuren stuetzen ihn mit beiden Haenden
+    if(sq.key==='at'){ // V22n: PIAT und Panzerschreck als Rohr, V22aa: der Schuetze traegt das Rohr, der Lader hilft und reicht die Geschosse
       const at22x=(sq.side==='e')?'pschreck':((S.fac==='usa')?'bazooka':'piat'); // V22x: jede Armee mit ihrer echten Panzerabwehr-Waffe
       if(at22x==='pschreck'){ // V22x: der Panzerschreck der Wehrmacht mit Schildchen vor dem Rohr
-        rodR(V,Q,0,-3,gy+15,21,-3,gy+17,1.3,hx('#3f4348'));
-        rodR(V,Q,0,3,gy+15,19,3,gy+17,1.3,hx('#3f4348'));
+        rodR(V,Q,-2,0,gy+15,21,0,gy+17,1.3,hx('#3f4348')); // V22aa: EIN Rohr am Schuetzen, nicht zwei
         boxR(V,Q,17.5,0,1.2,6.5,gy+15.4,gy+18.2,mulC(hx('#565342'),0.9)); // das Schildchen schuetzt den Schuetzen
       } else if(at22x==='bazooka'){ // V22x: die Bazooka der US-Truppen, schlanke Roehre ohne Rueckstoss
-        rodR(V,Q,0,-3,gy+15,23,-3,gy+16.8,0.75,hx('#4a4a45'));
-        rodR(V,Q,0,3,gy+15,21,3,gy+16.8,0.75,hx('#4a4a45'));
+        rodR(V,Q,-2,0,gy+15,21,0,gy+16.8,0.75,hx('#4a4a45')); // V22aa: EIN Rohr am Schuetzen, nicht zwei
       } else { // V22x: der PIAT der Briten und Kanadier, dickes Gehaeuse mit kurzem Lauf
-        rodR(V,Q,0,-3,gy+15,21,-3,gy+17,1.15,hx('#3f4348'));
-        rodR(V,Q,0,3,gy+15,19,3,gy+17,1.15,hx('#3f4348'));
+        rodR(V,Q,-2,0,gy+15,19,0,gy+17,1.15,hx('#3f4348')); // V22aa: EIN Rohr am Schuetzen, nicht zwei
         boxR(V,Q,15,0,3.4,1.6,gy+15.2,gy+16.4,hx('#4a4033')); // das dicke Gehaeuse um die Feder
       }
       rodR(V,Q,9,0,gy+13.4,14,0,gy+15.6,0.5,hx('#4a3f30'));
+      if(n>1){ // V22aa: der Lader hilft dem Schuetzen und reicht die Geschosse weiter
+        rodR(V,Q,3.8,-7,gy+13.1,8.6,-7,gy+13.7,0.8,hx('#4a4033')); // das Geschoss in beiden Haenden des Laders, bereit zum Weitergeben
+        kugel22u(V,Q,8.9,-7,gy+13.75,0.95,hx('#8a7444')); // die Sprengladung an der Geschoss-Spitze
+        boxR(V,Q,0.6,-9.5,2.6,2.4,gy+12.6,gy+15.4,hx('#6e5230')); // die Kiste am Lader mit weiteren Geschossen
+      }
     }
     if(sq.key==='art'){ artBody(V,Q,gy,sq.side==='e'); } // V22x: die Haubitze im Look der jeweiligen Armee
   }
