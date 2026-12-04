@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22t')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22u')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22t · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
+ok(css21r.indexOf('V22u · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1356,8 +1356,8 @@ KG3D._st.on=false;
 section('V22k: geformte Menschen-Gestalten statt Klotz-Koerper');
 const css22k=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css22k,'V22k')===2,'zwei V22k-Markierungen (die zwei Helfer-Kommentare, die Version-Zeilen tragen jetzt V22l)');
-ok(count(css22k,'torsoK')===20,'der geformte Koerper-Helfer ist zwanzigmal im Einsatz: Ruecken, Schultern, Huefte, Guertel-Reif, Kopf und Beine aller Figuren');
-ok(count(css22k,'limbK')===24,'die schmalen Glieder (Ober- und Unterarme, Pistolen-Arm, Unterschenkel, Stiefel und der Helfer selbst) stehen vierundzwanzig Mal, die Beine winkeln am Knie');
+ok(count(css22k,'torsoK')===21,'der geformte Koerper-Helfer ist einundzwanzigmal im Einsatz: Ruecken, Schultern, Huefte, Guertel-Reif, Kopf und Beine aller Figuren');
+ok(count(css22k,'limbK')===28,'die schmalen Glieder (Ober- und Unterarme, Pistolen-Arm, Unterschenkel, Stiefel und der Helfer selbst) stehen achtundzwanzig Mal, die Beine winkeln am Knie');
 ok(count(css22k,'Bauchlage')===1&&count(css22k,'Kniestand')===0,'die Bauchlage bleibt als Haltung, das alte beidseitige Knien ist dem Holzpuppen-Knien mit einem Fuss vorne gewichen');
 ok(count(css22k,'Nacken')===1,'der Helfer-Kommentar nennt den Nacken fuer Hals und Wade');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1444,7 +1444,7 @@ KG3D._st.on=false;
 // ==== 51. V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht ====
 section('V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht');
 const css22n=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22n,'V22n')===5&&count(css22n,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'5 V22n-Stellen im Spiel-Code, die zwei Spiel-Stand-Zeilen tragen jetzt V22r');
+ok(count(css22n,'V22n')===5&&count(css22n,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'5 V22n-Stellen im Spiel-Code, die zwei Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22n,'boxR(V,Q,7,0,19')===0&&count(css22n,'boxR(V,Q,-3,-36')===0,'der MG-Kasten und die Munitionskiste am Lader sind raus, nichts schiebt mehr vor dem Trupp her');
 ok(count(css22n,'(sq.key===\'at\')?\'vorn\'')===1&&count(css22n,'PIAT')===4,'die Panzerabwehr stuetzt das Rohr mit beiden Haenden, kein Zweit-Gewehr mehr');
 ok(count(css22n,'#6e5230')===3&&count(css22n,'#33383d')===1,'das Gewehr mit Holzschaft, Metall-Verschluss und Lauf, das MG traegt den gleichen Holzton');
@@ -1472,7 +1472,7 @@ KG3D._st.on=false;
 // ==== 52. V22o: MG-Trupp als zwei laufende Soldaten, Waffen in echter Groesse ====
 section('V22o: MG-Trupp als zwei laufende Soldaten, Waffen in echter Groesse');
 const css22o=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22o,'V22o')===4&&count(css22o,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'4 V22o-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
+ok(count(css22o,'V22o')===4&&count(css22o,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'4 V22o-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22o,'marsch')===17&&count(css22o,"(sq.path?('m'+walkPh22q(sq)):'s')")===1,'die Schritt-Stellung marsch: unterwegs gehen die Truppen, der Stempel merkt sich den Schritt');
 ok(count(css22o,'echter Groesse')===2&&count(css22o,'Bauchlage')===1,'das MG in echter Groesse wie MG 42 und Vickers, der Liegende bleibt in der Bauchlage');
 ok(count(css22o,'Schulterlinie')===3&&count(css22o,'Tornister')===4,'Schulterlinie und Tornister geben den Figuren echte Koerper-Proportionen');
@@ -1498,9 +1498,9 @@ KG3D._st.on=false;
 // ==== 53. V22p: Kopf und Huefte sichtbar, Offizier mit Pistole und Bonus-Raute ====
 section('V22p: Kopf und Huefte sichtbar, Offizier mit Pistole und Bonus-Raute');
 const css22p=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22p,'V22p')===13&&count(css22p,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'13 V22p-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
+ok(count(css22p,'V22p')===13&&count(css22p,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'13 V22p-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22p,'Schirmmuetze')===1&&count(css22p,'Pistole')===3&&count(css22p,'caa969')===5,'der Offizier mit Schirmmuetze, goldenem Abzeichen, Schulterstuecken und Pistole in der Hand');
-ok(count(css22p,'Guertel')===4&&count(css22p,'Huefte')===3,'Huefte und Leder-Guertel geben den Figuren eine echte Taille zwischen Rumpf und Beinen, die Huefte wippt im Takt');
+ok(count(css22p,'Guertel')===4&&count(css22p,'Huefte')===4,'Huefte und Leder-Guertel geben den Figuren eine echte Taille zwischen Rumpf und Beinen, die Huefte wippt im Takt');
 ok(count(css22p,'cmdNear')===3&&count(css22p,'drawCmdAura22p')===2&&count(css22p,'auraMark22p')===2,'die Bonus-Pruefung und die goldene Raute in beiden Ansichten');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
@@ -1535,7 +1535,7 @@ KG3D._st.on=false;
 // ==== 54. V22q: fliessende Huefte, Arme und Beine im Schritt-Takt ====
 section('V22q: fliessende Huefte, Arme und Beine im Schritt-Takt');
 const css22q=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22q,'V22q')===5&&count(css22q,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'V22q-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22t');
+ok(count(css22q,'V22q')===5&&count(css22q,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'V22q-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22t');
 ok(count(css22q,'kegelig')===1&&count(css22q,'kein Kasten mehr')===1,'die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken statt aus einem Kasten');
 ok(count(css22q,'walkPh22q')===5&&count(css22q,'fuenf Takt-Wechsel je Sekunde')===1&&count(css22q,'Math.floor(S.time*5)%4')===1,'der Schritt-Takt als eigene Pruefung mit vier Takt-Bildern, fuenf Takt-Wechsel je Sekunde, stehende Truppen ohne Takt');
 ok(count(css22q,"(walkPh22q(sq)+i)%4")===1&&count(css22q,"(walkPh22q(sq)+2)%4")===1&&count(css22q,'im Gegentakt')===1,'jede Figur im Viertel-Versatz durch den Schritt, die MG-Truppe im echten Gegentakt');
@@ -1567,7 +1567,7 @@ KG3D._st.on=false;
 // ==== 55. V22r: Huegel-Stufen, gehende Panzerabwehr, Hauptseite mit Knöpfen ====
 section('V22r: Truppen laufen den Huegel hinauf, Panzerabwehr geht, Aufgabe und Zahlen hinter Knöpfen');
 const css22r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22r,'V22r')===3&&count(css22r,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'3 V22r-Stellen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22s');
+ok(count(css22r,'V22r')===3&&count(css22r,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'3 V22r-Stellen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22s');
 ok(count(css22r,'meshH')===16&&count(css22r,"sq.path?'marsch':((sq.key==='at'||sq.key==='art')?'knie':'stand')")===1,'die geglaettete Flaechen-Hoehe fuer Truppen und Effekte, die Panzerabwehr geht unterwegs und kniet nur im Stand');
 ok(count(css22r,'hAt(sq.x')===0&&count(css22r,'translateZ(0)')===1,'keine Truppe steht mehr auf der rohen Feld-Hoehe, das Menue liegt auf eigener Ebene und flackert nicht');
 ok(count(css22r,'homeDocs')===4&&count(css22r,'ovTask')===4&&count(css22r,'btnNums')===4,'Aufgabe und DER KRIEG NACH ZAHLEN liegen je hinter einem Knopf auf der Hauptseite');
@@ -1614,9 +1614,9 @@ if(S) S.pause=false;
 // ==== 56. V22s: Schelde-Kapitel, Holzpuppen-Gelenke, MG-Standbild ====
 section('V22s: Schelde-Muendung als siebtes Kapitel, Knie und Ellbogen wie bei der Holzpuppe, MG im Stand');
 const css22s=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22s,'V22s')===7&&count(css22s,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'V22s-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22t');
+ok(count(css22s,'V22s')===7&&count(css22s,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'V22s-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22u');
 ok(count(css22s,'Sieben Kriegsschauplätze')===1&&count(css22s,'Normandie, Schelde, Ardennen')===1,'die Anleitung nennt sieben Karten mit der Schelde zwischen Normandie und Ardennen');
-ok(count(css22s,'Holzpuppe')===3&&count(css22s,'Ellbogen')===2,'Schultern, Ellbogen, Huefte und Knie sind echte Gelenke nach der Holzpuppe');
+ok(count(css22s,'Holzpuppe')===4&&count(css22s,'Ellbogen')===11,'Schultern, Ellbogen, Huefte und Knie sind echte Kugel-Gelenke nach der Holzpuppe');
 ok(count(css22s,'fz+0.45*(swH||0)')===1&&count(css22s,'stief(fx+t[0],kz+0.2*s,gy+t[1])')===1,'die Huefte wippt im Takt, der Stiefel sitzt am Fuss der Takt-Tabelle');
 ok(count(css22s,'schritt22t')===2&&count(css22s,'[1.6,5.0,3.0,8.4]')===1,'das Bein folgt einer Takt-Tabelle mit vier Bildern, beim Schwung steigen Knie und Fuss hoch');
 ok(count(css22s,"figK(V,Q,5.8,0,'bauch'")===1&&count(css22s,"figK(V,Q,-3.8,5.6,'knie'")===1,'das MG-Standbild: der Schuetze liegt hinter dem Lauf, der Lader kniet daneben');
@@ -1666,10 +1666,10 @@ if(S) S.pause=false;
 // ==== 57. V22t: der Schritt in vier Takt-Bildern, das Knie wandert sichtbar ====
 section('V22t: vier Takt-Bilder je Schritt, Knie und Fuss wandern sichtbar');
 const css22t=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22t,'V22t')===10&&count(css22t,'Spiel-Stand: V22t · 4. Dezember 2026')===2,'V22t-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22t');
+ok(count(css22t,'V22t')===4&&count(css22t,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'V22t-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22u');
 ok(count(css22t,'schritt22t')===2&&count(css22t,'[1.6,5.0,3.0,8.4]')===1,'die Takt-Tabelle mit vier Bildern, beim Schwung steigen Knie und Fuss hoch');
 ok(count(css22t,'Math.floor(S.time*5)%4')===1&&count(css22t,'vier Takt-Bildern je Schritt')===1,'der Takt schaltet fuenfmal je Sekunde durch vier Takt-Bilder, gleiche Rebuild-Kosten wie vorher');
-ok(count(css22t,'[1,1,-1,-1][ph|0]')===4&&count(css22t,'((ph|0)+(s>0?0:2))%4')===1,'Arme und Becken schwingen im vier-Bild-Rhythmus, das zweite Bein laeuft um die halbe Phase versetzt');
+ok(count(css22t,'[1,0.45,-1,0.45][ph|0]')===4&&count(css22t,'((ph|0)+(s>0?0:2))%4')===1,'Arme und Becken schwingen weich durch den vier-Bild-Takt, das zweite Bein laeuft um die halbe Phase versetzt');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 TAGS.scrHome.classList.add('hide');
 started=true;
@@ -1703,6 +1703,41 @@ if(inf57){
   ok(d57b===0,'der Zyklus wiederholt sich exakt, das fuenfte Takt-Bild ist wieder das erste ('+d57b+' Abweichungen)');
   inf57.path=null; KG3D.frame();
 } else ok(false,'Schuetzen-Trupp fuer den Test gefunden');
+KG3D._st.on=false;
+
+// ==== 58. V22u: Kugel-Gelenke wie bei der Holzpuppe, der liegende Schuetze stuetzt sich ab ====
+section('V22u: Kugel-Gelenke an Schultern, Ellbogen und Knien, der liegende Schuetze stuetzt auf den Ellbogen');
+const css22u=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22u,'V22u')===10&&count(css22u,'Spiel-Stand: V22u · 4. Dezember 2026')===2,'V22u-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22u');
+ok(count(css22u,'kugel22u')===19&&count(css22u,'sch22u')===14,'die Kugel-Gelenke wie bei der Holzpuppe: Schultern, Ellbogen und Knie, die Schultern drehen sich im Takt');
+ok(count(css22u,'fx+sch22u,fz+2.9')===4&&count(css22u,'fx-sch22u,fz-2.9')===4,'alle acht Arm-Anker haengen an den mitdrehenden Schultern, die Arme folgen der Drehung');
+ok(count(css22u,'kugel22u(V,Q,fx+t[2],kz,gy+t[3],0.62')===1&&count(css22u,'[1,0.45,-1,0.45][ph|0]')===4,'das Knie laeuft als sichtbare Kugel durch den Schritt, der Pendel schwingt weich durch den Takt');
+ok(count(css22u,'aufgestuetzt auf die Ellbogen')===1&&count(css22u,'fx+2.2,fz+2.6,gy+1.3')===3,'der liegende Schuetze stuetzt sich auf die Ellbogen am Boden ab, der Koerper steigt zum Geraet hoch');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+TAGS.scrHome.classList.add('hide');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+const mg58=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead; });
+if(mg58){
+  mg58.path=null;
+  KG3D.frame();
+  ok(KG3D._st.ok===true&&KG3D._st.unitBN>30000,'das MG-Standbild mit abgestuetztem Schuetzen baut sich auf ('+KG3D._st.unitBN+' Ecken)');
+  ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf im Standbild ('+(GLM._n.orphanDraws||0)+')');
+  const inf58=S.squads.find(function(q){ return q.key==='inf'&&q.side==='p'&&!q.dead; });
+  if(inf58){
+    inf58.path=[{x:inf58.x+120,y:inf58.y}]; inf58.pi=0;
+    S.time=Math.ceil(S.time*5)/5;
+    const a58=KG3D._st.unitBV.slice();
+    S.time+=0.2; KG3D.frame();
+    const b58=KG3D._st.unitBV.slice();
+    let d58=0;
+    for(let i58=0;i58<Math.min(a58.length,b58.length);i58++){ if(Math.abs(a58[i58]-b58[i58])>0.4) d58++; }
+    ok(d58>10,'Schulter-Drehung und Kugel-Knie bewegen sich sichtbar im Takt ('+d58+' verschobene Werte)');
+    inf58.path=null; KG3D.frame();
+  } else ok(false,'Schuetzen-Trupp fuer den Test gefunden');
+} else ok(false,'MG-Trupp fuer den Test gefunden');
 KG3D._st.on=false;
 
 done();
