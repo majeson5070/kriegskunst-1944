@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22o · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22p · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22o · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22p · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1481,6 +1481,12 @@ function heroOf(S){
   for(const q of S.squads){ if(q.side==='p'&&q.key==='cmd'&&!q.dead&&!q.gone) return q; }
   return null;
 }
+// V22p: Offiziers-Naehe: 230 px wie der Schadens-Bonus, solche Truppen tragen die goldene Raute
+function cmdNear(S,sq){
+  if(!sq||sq.key==='cmd'||sq.dead||sq.gone) return false;
+  for(const q of S.squads){ if(q.side===sq.side&&q.key==='cmd'&&!q.dead&&!q.gone){ return Math.hypot(sq.x-q.x,sq.y-q.y)<=230; } }
+  return false;
+}
 // Begehbares Ziel suchen: obstruction-Freie Ecke, nie im Fluss
 function safeGoal(S,x,y,veh,swim){
   const tx=Math.floor(x/TILE), ty=Math.floor(y/TILE);
@@ -1993,6 +1999,14 @@ function drawTownStatic(c,t){
 function worldToScreen(x,y){ if(KG3D.active()) return KG3D.project(x,y); return {x:(x-cam.x)*zoom, y:(y-cam.y)*zoom}; } // V21k: in 3D-Ansicht projiziert die Kamera
 function screenToWorld(px,py){ if(KG3D.active()) return KG3D.pick(px,py); return {x:cam.x+px/zoom, y:cam.y+py/zoom}; } // V21k: Antippen durch den Strahl aufs Gelände
 
+function drawCmdAura22p(c,list){ // V22p: die kleine goldene Raute ueber jeder Truppe mit Offiziers-Bonus, in der flachen Karte
+  for(const sq of list){
+    if(!cmdNear(S,sq)) continue;
+    const sc22p=worldToScreen(sq.x,sq.y), fs22p=Math.max(zoom,0.72);
+    c.fillStyle='#caa969';
+    c.beginPath(); c.moveTo(sc22p.x,sc22p.y-24*fs22p); c.lineTo(sc22p.x+3.2*fs22p,sc22p.y-20*fs22p); c.lineTo(sc22p.x,sc22p.y-16*fs22p); c.lineTo(sc22p.x-3.2*fs22p,sc22p.y-20*fs22p); c.closePath(); c.fill();
+  }
+}
 function drawSquad(c,sq){
   const sc0=worldToScreen(sq.x,sq.y);
   if(sc0.x<-80||sc0.y<-80||sc0.x>vwpx()+80||sc0.y>vhpx()+80) return;
@@ -2347,6 +2361,7 @@ function renderCore(){
     drawTower(ctx,t);
   }
   for(const sq of drawList) drawSquad(ctx,sq);
+  drawCmdAura22p(ctx,drawList); // V22p: die goldene Raute ueber der Truppe zeigt den Offiziers-Bonus auch in der flachen Karte
   }
   for(const t of S.towns){ // V22c: Eroberungs-Ring, Zone und Hinweis-Chip am Ort zeichnen in beiden Ansichten
     let nearOwn22=false;
@@ -5632,6 +5647,12 @@ const KG3D=(function(){
         limbK(V,Q,fx+5.8,fz+1.0,gy+shY-3.2,fx+9,fz+0.4,gy+shY-1.6,0.5,0.4,uni);
         limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+6.4,fz-0.8,gy+shY-2.4,0.72,0.5,uni);
         limbK(V,Q,fx+6.4,fz-0.8,gy+shY-2.4,fx+9.6,fz-0.3,gy+shY-4.2,0.5,0.4,uni); // beide Haende am Gewehr, mit Ellbogen
+      } else if(mode==='offz'){ // V22p: der Offizier zieht die Pistole, er kann sich wehren
+        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+4.4,fz+2.4,gy+shY-3.6,0.74,0.52,uni);
+        limbK(V,Q,fx+4.4,fz+2.4,gy+shY-3.6,fx+7.4,fz+1.4,gy+shY-3.2,0.5,0.42,uni); // der Arm winkelt zum Griff
+        rodR(V,Q,fx+7.4,fz+1.4,gy+shY-3.2,fx+10.6,fz+1.1,gy+shY-3.6,0.3,hx('#2c2f33')); // die Pistole, rund 20 cm wie ein Enfield-Revolver
+        rodR(V,Q,fx+7.6,fz+1.4,gy+shY-3.4,fx+7.2,fz+1.3,gy+shY-5.4,0.34,hx('#4a3f30')); // der Griff aus Holz
+        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4,fz-3.8,gy+shY-9.2,0.72,0.5,uni); // die freie Hand entspannt
       } else if(mode==='vorn'){
         limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+7,fz+1.5,gy+shY-4,0.78,0.55,uni);
         limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+7,fz-1.5,gy+shY-4,0.78,0.55,uni); // beide Haende greifen nach vorn
@@ -5641,11 +5662,21 @@ const KG3D=(function(){
       }
     };
     const ober=function(){ // der gemeinsame Oberkoerper: Ruecken mit Tornister, Schulterlinie, Kopf mit Helm
+      torsoK(V,Q,fx,fz,gy+9.8,fx,fz,gy+12.3,2.05,1.95,uni); // V22p: die Huefte als eigener Absatz zwischen Rumpf und Beinen
+      boxR(V,Q,fx,fz,4.5,4.9,gy+12.2,gy+13.1,hx('#54432c')); // V22p: der Leder-Guertel um die Huefte, die Figur hat eine Taille
       torsoK(V,Q,fx,fz,gy+11.5,fx,fz,gy+20.5,2.0,2.5,uni);
       torsoK(V,Q,fx-1.7,fz,gy+16.6,fx-1.7,fz,gy+20.2,1.35,1.25,dk); // der Tornister auf dem Ruecken
       torsoK(V,Q,fx,fz+2.7,gy+20.3,fx,fz-2.7,gy+20.3,1.35,1.35,uni); // die Schulterlinie traegt die Arme
-      torsoK(V,Q,fx,fz,gy+20.4,fx,fz,gy+22.1,0.88,0.68,skn); // der Kopf ueber den Schultern
-      helmK(V,Q,fx,fz,2.35,gy+21.8,2.05,hel,style);
+      torsoK(V,Q,fx,fz,gy+20.2,fx,fz,gy+23.4,1.42,1.12,skn); // V22p: der Kopf ist gross und sichtbar, das Gesicht steht unter dem Helm
+      if(mode==='offz'){ // V22p: der Offizier traegt die Schirmmuetze mit Schirm und goldenem Abzeichen statt des Gefechtshelms
+        torsoK(V,Q,fx,fz,gy+23.3,fx,fz,gy+25.1,1.28,1.18,dk);
+        boxR(V,Q,fx+1.6,fz,1.8,3.1,gy+23.1,gy+23.7,hx('#3a3126')); // der Schirm vorn
+        boxR(V,Q,fx+0.9,fz,1.1,0.6,gy+23.9,gy+24.7,hx('#caa969')); // das Abzeichen aus Gold
+        boxR(V,Q,fx,fz+2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969')); // V22p: Schulterstuecke aus Gold, der Offizier ist sofort zu erkennen
+        boxR(V,Q,fx,fz-2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969'));
+      } else {
+        helmK(V,Q,fx,fz,2.35,gy+23.2,2.05,hel,style); // V22p: der Helm sitzt auf dem Kopf, das Gesicht bleibt frei
+      }
     };
     if(pose==='bauch'){ // die Bauchlage bleibt als Haltung im Repertoire
       torsoK(V,Q,fx-6,fz,gy+2.4,fx+1.5,fz,gy+2.75,1.75,1.45,uni);
@@ -5666,8 +5697,9 @@ const KG3D=(function(){
       limbK(V,Q,fx+4.8,fz+1.3,gy+5,fx-1.6,fz+1.5,gy+1.1,0.95,0.6,uni);
       limbK(V,Q,fx+4.8,fz-1.3,gy+5,fx-1.6,fz-1.5,gy+1.1,0.95,0.6,uni); // die Unterschenkel knien am Boden
       torsoK(V,Q,fx,fz,gy+9,fx,fz,gy+18.5,1.85,2.35,uni);
-      torsoK(V,Q,fx,fz,gy+18.3,fx,fz,gy+20,0.85,0.65,skn); // der Kopf ueber den Schultern
-      helmK(V,Q,fx,fz,2.2,gy+19.7,1.95,hel,style);
+      torsoK(V,Q,fx,fz,gy+18.2,fx,fz,gy+21.3,1.38,1.08,skn); // V22p: der Kopf auch beim Knien gross und sichtbar
+      helmK(V,Q,fx,fz,2.2,gy+21.1,1.95,hel,style); // V22p: der Helm sitzt auf dem Kopf
+      boxR(V,Q,fx,fz,4.1,4.4,gy+9.3,gy+10.2,hx('#54432c')); // V22p: der Guertel auch beim Knien
       armSet(18.2);
     } else if(pose==='marsch'){ // der Schritt: das vordere Bein vor, das hintere zurueck, wie ein laufender Soldat
       torsoK(V,Q,fx,fz+1.7,gy+11.5,fx+2.4,fz+1.9,gy+6.2,1.25,0.85,uni);
@@ -5703,7 +5735,8 @@ const KG3D=(function(){
     // V22m: kein Boden-Rechteck mehr unter der Gruppe, die Figuren stehen direkt auf der Karte
     for(let i=0;i<n;i++){
       const lz=(i-(n-1)/2)*8.5;
-      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,(sq.key==='at')?'vorn':(waffe?'waffe':'frei'),sd+i*5.7); // V22n: die Panzerabwehr traegt kein Gewehr, beide Haende am Rohr
+      const md22p=(sq.key==='cmd')?'offz':((sq.key==='at')?'vorn':(waffe?'waffe':'frei')); // V22p: der Offizier mit Pistole, die Panzerabwehr stuetzt das Rohr
+      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7); // V22n: die Panzerabwehr traegt kein Gewehr, beide Haende am Rohr
     }
     if(sq.key==='medi'){ // V22l: die Sanitaeter tragen das weisse Kennzeichen auf der Brust
       for(let i=0;i<n;i++){ boxR(V,Q,3.4,(i-(n-1)/2)*8.5,3.0,1.6,gy+16.4,gy+18.6,hx('#dedad0')); }
@@ -5742,6 +5775,14 @@ const KG3D=(function(){
       figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3); // der zweite Mann im Schritt dahinter, die Haende am Griff
     }
   }
+  function auraMark22p(V,cc,sq){ // V22p: die goldene Raute ueber den Figuren, zur Kamera gedreht, fuer Truppen mit Offiziers-Bonus
+    const gy2=hAt(sq.x,sq.y)+30;
+    const ax=(cc.r[0]+cc.u[0])*2.3, ay=(cc.r[1]+cc.u[1])*2.3, az=(cc.r[2]+cc.u[2])*2.3;
+    const bx=(cc.r[0]-cc.u[0])*2.3, by=(cc.r[1]-cc.u[1])*2.3, bz=(cc.r[2]-cc.u[2])*2.3;
+    const g0=0.87, g1=0.70, g2=0.41, al=0.93;
+    V.push(sq.x-ax-bx,gy2-ay-by,sq.y-az-bz,g0,g1,g2,al, sq.x+ax-bx,gy2+ay-by,sq.y+az-bz,g0,g1,g2,al, sq.x+ax+bx,gy2+ay+by,sq.y+az+bz,g0,g1,g2,al);
+    V.push(sq.x-ax-bx,gy2-ay-by,sq.y-az-bz,g0,g1,g2,al, sq.x+ax+bx,gy2+ay+by,sq.y+az+bz,g0,g1,g2,al, sq.x-ax+bx,gy2-ay+by,sq.y-az+bz,g0,g1,g2,al);
+  }
   function unitStamp22m(){ // V22m: Zustand-Stempel der Truppen, kleine Bewegungen bauen den Puffer nicht neu, das Ruckeln hoert auf
     let s='';
     for(const sq of S.squads){
@@ -5761,14 +5802,17 @@ const KG3D=(function(){
       const k2=fac+'|'+sq.key+'|'+b;
       let g=G[k2];
       if(!g){ g=G[k2]={verts:[],img:unitTex(sq.side,fac,sq.key,b)}; }
-      if(sq.key==='mg'){ mgBody(BV,sq); continue; }
-      if(!(KINDS[sq.key]&&KINDS[sq.key].veh)){ footBody(BV,sq); continue; } // V22l: alle Fuss-Teams als Figuren, nur Fahrzeuge bleiben flache Bilder
+      if(sq.key==='mg'){ mgBody(BV,sq); }
+      else if(!(KINDS[sq.key]&&KINDS[sq.key].veh)){ footBody(BV,sq); } // V22l: alle Fuss-Teams als Figuren, nur Fahrzeuge bleiben flache Bilder
+      else {
       const gy=hAt(sq.x,sq.y)+1;
       const w=10, hh=14; // V22a: schlichter Pylon, die Haeuser dominieren das Bild
       const x0=sq.x-cc.r[0]*w, z0=sq.y-cc.r[2]*w, x1=sq.x+cc.r[0]*w, z1=sq.y+cc.r[2]*w;
       const yb=gy, yt=gy+2*hh;
       g.verts.push(x0,yb,z0,0,0,1, x1,yb,z1,1,0,1, x1,yt,z1,1,1,1);
       g.verts.push(x0,yb,z0,0,0,1, x1,yt,z1,1,1,1, x0,yt,z0,0,1,1);
+      }
+      if(cmdNear(S,sq)) auraMark22p(BV,cc,sq); // V22p: die goldene Raute ueber der Truppe zeigt den Offiziers-Bonus
     }
     st.unitG=G;
     st.unitBN=BV.length/7;
