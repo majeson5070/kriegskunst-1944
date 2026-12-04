@@ -1,4 +1,4 @@
-# Abruf-Runde V22aa2: kleinere Stuecke fuer den Abruf
+# Abruf-Runde V22ab: Stuecke neu bereitstellen
 name: Datei-Stuecke fuer Abruf
 on:
   push:
@@ -13,6 +13,7 @@ jobs:
       - name: base64-Kopien der Bau-Dateien bauen
         run: |
           mkdir -p stuecke
+          base64 -w 0 strict_head.js > stuecke/sh.b64
           base64 -w 0 career_tail.js | split -b 15000 - stuecke/ct_
           sha256sum strict_head.js career_tail.js dio/*.js diorama/diorama_app.js
       - name: Stuecke committen
