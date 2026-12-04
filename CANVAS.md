@@ -242,7 +242,7 @@ type: "text/html"
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22y · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22z · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -457,7 +457,7 @@ type: "text/html"
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22y · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22z · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5558,25 +5558,25 @@ const KG3D=(function(){
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
     const crn=[];
-    for(let k=0;k<6;k++){ // V22m: sechs Seiten, auch Lauf und Raeder lesen sich rund
-      const a=k/6*6.2832+0.4;
+    for(let k=0;k<8;k++){ // V22m: sechs Seiten, V22z: acht, auch Lauf und Raeder lesen sich noch runder
+      const a=k/8*6.2832+0.4;
       crn.push([Math.cos(a)*px+Math.sin(a)*qx, Math.cos(a)*py2+Math.sin(a)*qy, Math.cos(a)*pz+Math.sin(a)*qz, a]);
     }
     const eA=crn.map(function(o){ return [A[0]+o[0]*r,A[1]+o[1]*r,A[2]+o[2]*r]; });
     const eB=crn.map(function(o){ return [B[0]+o[0]*r,B[1]+o[1]*r,B[2]+o[2]*r]; });
-    for(let k=0;k<6;k++){
-      const k2=(k+1)%6;
+    for(let k=0;k<8;k++){
+      const k2=(k+1)%8;
       const nx=(crn[k][0]+crn[k2][0])/2, nz=(crn[k][2]+crn[k2][2])/2;
       const cc=mulC(c,li22j(Math.atan2(nz,nx)));
       quadC(V,eA[k].concat(cc),eA[k2].concat(cc),eB[k2].concat(cc),eB[k].concat(cc));
     }
     const ccE=mulC(c,0.5);
-    for(let k=0;k<6;k++){ const k2=(k+1)%6; // V22m: rundes End-Stueck als Faecher statt Platte
+    for(let k=0;k<8;k++){ const k2=(k+1)%8; // V22m: rundes End-Stueck als Faecher statt Platte
       tri(V,B[0],B[1],B[2],ccE[0],ccE[1],ccE[2], eB[k][0],eB[k][1],eB[k][2],ccE[0],ccE[1],ccE[2], eB[k2][0],eB[k2][1],eB[k2][2],ccE[0],ccE[1],ccE[2]);
     }
   }
   function helmK(V,Q,cx,cz,r,y0,h,c,style){ // V22l: Helm je Armee: Wehrmacht hoch mit Rand, Briten und Kanadier flach mit weitem Schirm, US mit schmalem Rand
-    const N=8, NBand=4, a00=0.4; // V22m: der Helm als rundliche Kuppel statt Kant-Becher
+    const N=10, NBand=5, a00=0.4; // V22m: der Helm als rundliche Kuppel statt Kant-Becher, V22z: zehn Seiten und fuenf Ring-Stufen, die Kuppel ist weich
     const hE=(style==='brit')?h*0.62:h; // V22l: der Brodie der West-Alliierten ist deutlich flacher
     let ring=[];
     for(let i=0;i<=N;i++){ const a=i/N*6.2832+a00; ring.push(Q(cx+Math.cos(a)*r,cz+Math.sin(a)*r,y0)); }
@@ -5644,7 +5644,7 @@ const KG3D=(function(){
     if(Math.abs(uy)<0.99){ px=uz; py2=0; pz=-ux; } else { px=1; py2=0; pz=0; }
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
-    const N=8, NB=3, a00=0.4; // V22m: acht Radial-Segmente, der Koerper liest sich als runde Gestalt
+    const N=10, NB=3, a00=0.4; // V22m: acht Radial-Segmente, V22z: zehn, der Koerper liest sich noch weicher als runde Gestalt
     const rad=[r0, (r0+r1)*0.55, r1*0.97, r1];
     let ring0=null, ring=null;
     for(let b2=0;b2<=NB;b2++){
@@ -5680,7 +5680,7 @@ const KG3D=(function(){
     if(Math.abs(uy)<0.99){ px=uz; py2=0; pz=-ux; } else { px=1; py2=0; pz=0; }
     const pl=Math.hypot(px,py2,pz)||1; px/=pl; py2/=pl; pz/=pl;
     const qx=uy*pz-uz*py2, qy=uz*px-ux*pz, qz=ux*py2-uy*px;
-    const N=7, a00=0.4; // V22m: schlanke Rundung, auch duenne Glieder ohne Kanten
+    const N=9, a00=0.4; // V22m: schlanke Rundung, V22z: neun Seiten, auch duenne Glieder ohne sichtbare Kanten
     const rA=[], rB=[];
     for(let i=0;i<=N;i++){
       const a=i/N*6.2832+a00;
@@ -5704,13 +5704,14 @@ const KG3D=(function(){
   function kugel22u(V,Q,x,z,y,r,c){ // V22u: das Kugel-Gelenk wie bei der Holzpuppe, rund und sichtbar an Schultern, Ellbogen und Knien
     torsoK(V,Q,x,z,y-0.32,x,z,y+0.32,r,r,c);
   }
-  function figK(V,Q,fx,fz,pose,gy,uni,hel,skn,style,mode,sd2,ph){ // V22o: der Soldat mit echten Proportionen: Schulterlinie, Tornister, Knie, Stiefel und Schritt-Stellung
+  function figK(V,Q,fx,fz,pose,gy,uni,hel,skn,style,mode,sd2,ph,hnd){ // V22o: der Soldat mit echten Proportionen: Schulterlinie, Tornister, Knie, Stiefel und Schritt-Stellung, V22z: der vierzehnte Punkt hnd gibt den Waffe-Griff vor
     fx+=(fr22j(sd2)-0.5)*2.2; fz+=(fr22j(sd2+0.5)-0.5)*1.6;
     const dk=mulC(uni,0.66), bt=mulC(uni,0.5);
     let sch22u=0; // V22u: die Schultern drehen sich im Takt gegen die Huefte, die Arme haengen an
-    const stief=function(x,z,fy){ // kurzer dunkler Stiefel, die Spitze zeigt in Blickrichtung, V22s: die Fuss-Hoehe gehoert zum Schritt-Schwung
+    const stief=function(x,z,fy){ // kurzer dunkler Stiefel, die Spitze zeigt in Blickrichtung, V22s: die Fuss-Hoehe gehoert zum Schritt-Schwung, V22z: der ganze Fuss steht mit runder Sohle auf, keine Zehenspitzen mehr
       const yb=(fy===undefined? gy+1.8: fy);
-      limbK(V,Q,x,z,yb+0.6,x+1.5,z,yb-1.4,0.78,0.5,bt);
+      torsoK(V,Q,x-0.9,z,yb-0.95,x+1.9,z,yb-0.85,0.66,0.5,bt); // V22z: die Sohle als liegende Rundung von der Ferse bis zur Spitze, unten flach am Boden
+      limbK(V,Q,x,z,yb+0.45,x-0.1,z,yb-0.55,0.62,0.6,bt); // V22z: der Knoechel als weiche Bruecke vom Schienbein in den Fuss
     };
     const armSet=function(shY){ // die Arme je Haltung: Gewehr, Tragegriff nach vorn oder entspannt
       if(mode==='waffe'){
@@ -5720,11 +5721,11 @@ const KG3D=(function(){
         const wp22q=0.55*[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]; // V22v: die Gewehr-Arme schwingen sinusfoermig, die Haende bleiben an der Waffe
         kugel22u(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.6,uni); kugel22u(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.6,uni); // V22w: die Ellbogen-Kugeln am Pump, etwas voller
         limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.75,0.55,uni);
-        limbK(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,fx+6.0,fz+0.3,gy+shY-3.0,0.55,0.45,uni); // V22w: der Unterarm endet in der Hand am Vordergriff
-        kugel22u(V,Q,fx+6.0,fz+0.3,gy+shY-3.0,0.62,skn); // V22w: die Hand umschliesst den Vordergriff, das Gewehr liegt drin
+        limbK(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,fx+6.0,fz+0.34,gy+shY-1.4,0.55,0.45,uni); // V22z: der Unterarm endet in der Hand am Vordergriff, die Finger liegen am Schaft
+        kugel22u(V,Q,fx+6.0,fz+0.34,gy+shY-1.4,0.62,skn); // V22w: die Hand umschliesst den Vordergriff, V22z: sie ruht auf dem Schaft, das Gewehr liegt drin
         limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.75,0.55,uni);
-        limbK(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,fx+9.8,fz+0.2,gy+shY+0.2,0.55,0.45,uni); // V22w: der Unterarm endet in der Hand am Abzug
-        kugel22u(V,Q,fx+9.8,fz+0.2,gy+shY+0.2,0.62,skn); // V22w: die zweite Hand am Abzug, die Waffe ruht in beiden Haenden
+        limbK(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,fx+9.8,fz+0.23,gy+shY+1.5,0.55,0.45,uni); // V22z: der Unterarm endet in der Hand am Abzug, die Finger am Buegel
+        kugel22u(V,Q,fx+9.8,fz+0.23,gy+shY+1.5,0.62,skn); // V22w: die zweite Hand am Abzug, V22z: sie greift am Verschluss, die Waffe ruht in beiden Haenden
       } else if(mode==='offz'){ // V22p: der Offizier zieht die Pistole, er kann sich wehren
         limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+4.4,fz+2.4,gy+shY-3.6,0.74,0.52,uni);
         limbK(V,Q,fx+4.4,fz+2.4,gy+shY-3.6,fx+7.4,fz+1.4,gy+shY-3.2,0.5,0.42,uni); // der Arm winkelt zum Griff
@@ -5735,13 +5736,14 @@ const KG3D=(function(){
         kugel22u(V,Q,fx+7.4,fz+1.4,gy+shY-3.4,0.6,skn); // V22w: die Hand um den Pistolen-Griff, die Waffe liegt drin
         limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.75,0.55,uni);
         kugel22u(V,Q,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.55,skn); // V22w: die freie Hand als Kugel am Unterarm-Ende
-      } else if(mode==='vorn'){ // V22s: der Arm winkelt am Ellbogen wie bei der Holzpuppe, die Hand bleibt an der Waffe
+      } else if(mode==='vorn'){ // V22s: der Arm winkelt am Ellbogen wie bei der Holzpuppe, die Hand bleibt an der Waffe, V22z: die Haende greifen genau dorthin, wo die Waffe laeuft
+        const h1x=(hnd?hnd[0]:7), h1z=(hnd?hnd[1]:1.5), h1y=(hnd?hnd[2]:shY-4), h2x=(hnd&&hnd.length>3?hnd[3]:h1x), h2z=(hnd&&hnd.length>4?hnd[4]:-h1z), h2y=(hnd&&hnd.length>5?hnd[5]:h1y); // V22z: der Waffe-Punkt je Team, ohne ihn greifen die Haende wie bisher ins Leere
         limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+3.6,fz+2.2,gy+shY-3.0,0.78,0.55,uni);
-        limbK(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,fx+7,fz+1.5,gy+shY-4,0.55,0.45,uni);
+        limbK(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,fx+h1x,fz+h1z,gy+h1y,0.55,0.45,uni); // V22z: der Unterarm endet in der Hand direkt an der Waffe
         limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+3.6,fz-2.2,gy+shY-3.0,0.78,0.55,uni);
-        limbK(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,fx+7,fz-1.5,gy+shY-4,0.55,0.45,uni);
+        limbK(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,fx+h2x,fz+h2z,gy+h2y,0.55,0.45,uni);
         kugel22u(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,0.62,uni); kugel22u(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,0.62,uni); // V22w: die Ellbogen-Kugeln unter der Waffe
-        kugel22u(V,Q,fx+7,fz+1.5,gy+shY-4,0.6,skn); kugel22u(V,Q,fx+7,fz-1.5,gy+shY-4,0.6,skn); // V22w: beide Haende greifen die Waffe
+        kugel22u(V,Q,fx+h1x,fz+h1z,gy+h1y,0.6,skn); kugel22u(V,Q,fx+h2x,fz+h2z,gy+h2y,0.6,skn); // V22w: beide Haende greifen die Waffe, V22z: beide sitzen auf ihr, kein Abstand mehr
       } else {
         const sw22q=[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]; // V22v: die freien Arme schwingen sinusfoermig gegen die Beine
         kugel22u(V,Q,fx+0.6+1.2*sw22q,fz+3.8,gy+shY-4.6,0.55,uni); kugel22u(V,Q,fx+0.6-1.2*sw22q,fz-3.8,gy+shY-4.6,0.55,uni); // die Ellbogen-Kugeln der haengenden Arme
@@ -5764,17 +5766,19 @@ const KG3D=(function(){
       torsoK(V,Q,fx+sch22u,fz+2.7,gy+20.3,fx-sch22u,fz-2.7,gy+20.3,1.35,1.35,uni); // die Schulterlinie traegt die Arme
       kugel22u(V,Q,fx+sch22u,fz+2.7,gy+20.3,0.8,uni); kugel22u(V,Q,fx-sch22u,fz-2.7,gy+20.3,0.8,uni); // V22w: die runden Gelenk-Kugeln an beiden Schultern
       kugel22u(V,Q,fx,fz,gy+20.6,0.85,skn); // V22w: das Kugel-Gelenk am Halsansatz wie bei der Holzpuppe
-      torsoK(V,Q,fx,fz,gy+20.2,fx,fz,gy+21.9,1.15,0.95,skn); // V22w: der Hals traegt den Kopf, sichtbar zwischen Schultern und Helm
-      torsoK(V,Q,fx,fz,gy+21.7,fx,fz,gy+24.9,1.42,1.12,skn); // der Kopf sitzt auf dem Hals, das Gesicht bleibt frei
+      torsoK(V,Q,fx,fz,gy+20.2,fx,fz,gy+22.6,1.02,0.84,skn); // V22w: der Hals traegt den Kopf, sichtbar zwischen Schultern und Helm, V22z: laenger und schmaler, der Hals liest sich als eigene Saeule
+      torsoK(V,Q,fx,fz,gy+22.5,fx,fz,gy+25.6,1.42,1.12,skn); // V22z: der Kopf sitzt hoeher auf dem langen Hals, das Gesicht bleibt frei
+      kugel22u(V,Q,fx+1.3,fz+0.5,gy+24.15,0.27,hx('#23262a')); kugel22u(V,Q,fx+1.3,fz-0.5,gy+24.15,0.27,hx('#23262a')); // V22z: die zwei Augen unter dem Helmschirm, die Figur hat ein Gesicht
+      kugel22u(V,Q,fx+1.5,fz,gy+23.5,0.36,mulC(skn,0.88)); // V22z: die Nase ueber dem Kinn, der Blick geht zur Waffe
       if(mode==='offz'){ // V22p: der Offizier traegt die Schirmmuetze mit Schirm und goldenem Abzeichen statt des Gefechtshelms
-        torsoK(V,Q,fx,fz,gy+24.8,fx,fz,gy+26.6,1.28,1.18,dk);
-        boxR(V,Q,fx+1.6,fz,1.8,3.1,gy+24.6,gy+25.2,hx('#3a3126')); // der Schirm vorn
-        boxR(V,Q,fx+0.9,fz,1.1,0.6,gy+25.4,gy+26.2,hx('#caa969')); // das Abzeichen aus Gold
+        torsoK(V,Q,fx,fz,gy+25.5,fx,fz,gy+27.3,1.28,1.18,dk);
+        boxR(V,Q,fx+1.6,fz,1.8,3.1,gy+25.3,gy+25.9,hx('#3a3126')); // der Schirm vorn
+        boxR(V,Q,fx+0.9,fz,1.1,0.6,gy+26.1,gy+26.9,hx('#caa969')); // das Abzeichen aus Gold
         boxR(V,Q,fx,fz+2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969')); // V22p: Schulterstuecke aus Gold, der Offizier ist sofort zu erkennen
         boxR(V,Q,fx,fz-2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969'));
         kugel22u(V,Q,fx+2.1,fz+0.55,gy+17.3,0.32,dk); kugel22u(V,Q,fx+2.1,fz-0.55,gy+17.3,0.32,dk); // V22x: das Fernglas vor der Brust
       } else {
-        helmK(V,Q,fx,fz,2.35,gy+24.7,2.05,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals, das Gesicht bleibt frei
+        helmK(V,Q,fx,fz,2.35,gy+25.4,2.05,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals, V22z: ueber den Augen, das Gesicht bleibt frei
       }
     };
     if(pose==='bauch'){ // die Bauchlage bleibt als Haltung im Repertoire, V22u: aufgestuetzt auf die Ellbogen, nicht flach am Boden
@@ -5784,6 +5788,8 @@ const KG3D=(function(){
       kugel22u(V,Q,fx-14,fz+1.5,gy+1.1,0.7,uni); kugel22u(V,Q,fx-14,fz-1.5,gy+1.1,0.7,uni); // die Fuss-Kugeln am Ende der Beine
       torsoK(V,Q,fx+3.0,fz,gy+5.4,fx+3.4,fz,gy+5.8,0.7,0.6,skn); // V22w: der Hals streckt sich zur Waffe
       torsoK(V,Q,fx+3.4,fz,gy+5.7,fx+4.0,fz,gy+6.2,0.8,0.6,skn); // der Kopf ueber der Waffe, der Blick geht ueber den Lauf
+      kugel22u(V,Q,fx+3.75,fz+0.28,gy+6.0,0.17,hx('#23262a')); kugel22u(V,Q,fx+3.75,fz-0.28,gy+6.0,0.17,hx('#23262a')); // V22z: auch am Boden im Liegen ein Gesicht mit zwei Augen
+      kugel22u(V,Q,fx+3.85,fz,gy+5.75,0.2,mulC(skn,0.88)); // V22z: die Nase unterm Helmschirm
       helmK(V,Q,fx+4.3,fz,2.0,gy+5.8,1.8,hel,style);
       if(mode==='vorn'){
         limbK(V,Q,fx+2.5,fz+1.7,gy+4.9,fx+2.2,fz+2.6,gy+1.3,0.7,0.5,uni);
@@ -5803,15 +5809,18 @@ const KG3D=(function(){
     } else if(pose==='knie'){ // V22s: das Knien nach der Holzpuppe: ein Knie am Boden, der andere Fuss steht vorne auf
       torsoK(V,Q,fx,fz+1.45,gy+9,fx-2.1,fz+1.9,gy+1.4,1.35,1.0,uni);
       limbK(V,Q,fx-2.1,fz+1.9,gy+1.4,fx-7.4,fz+2.5,gy+0.9,0.95,0.6,uni); // das hintere Bein kniet, der Schenkel liegt am Boden
+      torsoK(V,Q,fx-7.5,fz+2.5,gy+1.05,fx-10.1,fz+2.7,gy+1.15,0.62,0.46,bt); // V22z: der hintere Fuss zeigt nach hinten und liegt mit runder Sohle am Boden
       torsoK(V,Q,fx,fz-1.45,gy+9,fx+5.2,fz-1.9,gy+5.4,1.35,1.0,uni);
       limbK(V,Q,fx+5.2,fz-1.9,gy+5.4,fx+6.4,fz-2.1,gy+1.6,0.95,0.6,uni); // das vordere Bein steht auf, es stuetzt den Koerper
       kugel22u(V,Q,fx-2.1,fz+1.9,gy+1.5,0.8,uni); kugel22u(V,Q,fx+5.2,fz-1.9,gy+5.4,0.8,uni); // die Kugel-Gelenke an beiden Knien
       stief(fx+6.4,fz-2.1,gy+1.6);
       torsoK(V,Q,fx,fz,gy+9,fx,fz,gy+18.5,1.85,2.35,uni);
       kugel22u(V,Q,fx,fz,gy+18.6,0.82,skn); // V22w: das Kugel-Gelenk am Halsansatz auch beim Knien
-      torsoK(V,Q,fx,fz,gy+18.3,fx,fz,gy+19.8,1.08,0.92,skn); // V22w: der Hals auch beim Knien
-      torsoK(V,Q,fx,fz,gy+19.5,fx,fz,gy+22.7,1.38,1.08,skn); // der Kopf sitzt auf dem Hals
-      helmK(V,Q,fx,fz,2.2,gy+22.5,1.95,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals
+      torsoK(V,Q,fx,fz,gy+18.3,fx,fz,gy+20.5,0.98,0.82,skn); // V22w: der Hals auch beim Knien, V22z: laenger und schmaler, deutlich sichtbar
+      torsoK(V,Q,fx,fz,gy+20.4,fx,fz,gy+23.5,1.38,1.08,skn); // V22z: der Kopf sitzt hoeher auf dem langen Hals
+      kugel22u(V,Q,fx+1.25,fz+0.48,gy+22.05,0.26,hx('#23262a')); kugel22u(V,Q,fx+1.25,fz-0.48,gy+22.05,0.26,hx('#23262a')); // V22z: die Augen auch beim Knien, das Gesicht schaut ueber die Waffe
+      kugel22u(V,Q,fx+1.45,fz,gy+21.45,0.35,mulC(skn,0.88)); // V22z: die Nase zwischen den Augen
+      helmK(V,Q,fx,fz,2.2,gy+23.3,1.95,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals, V22z: ueber den Augen
       torsoK(V,Q,fx,fz,gy+9.2,fx,fz,gy+10.0,1.95,1.9,hx('#54432c')); // V22q: der runde Guertel-Reif auch beim Knien, ohne Kasten
       armSet(18.2);
     } else if(pose==='marsch'){ // V22v: der Schritt in acht fliessenden Takt-Bildern, das Gelenk wandert ohne Ruck
@@ -5864,7 +5873,8 @@ const KG3D=(function(){
     for(let i=0;i<n;i++){
       const lz=(i-(n-1)/2)*8.5;
       const md22p=(sq.key==='cmd')?'offz':((sq.key==='at')?'vorn':(waffe?'waffe':'frei')); // V22p: der Offizier mit Pistole, die Panzerabwehr stuetzt das Rohr
-      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7,(walkPh22q(sq)+i)%8); // V22q: jede Figur im eigenen Versatz, die Panzerabwehr stuetzt das Rohr
+      const hnd22z=(sq.key==='at')?[7,(lz>=0?3:-3)-lz-0.55,15.7,9.5,(lz>=0?3:-3)-lz+0.55,15.9]:null; // V22z: beide Haende am Rohr der Panzerabwehr, eine hinter der anderen
+      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7,(walkPh22q(sq)+i)%8,hnd22z); // V22q: jede Figur im eigenen Versatz, die Panzerabwehr stuetzt das Rohr
     }
     if(sq.key==='medi'){ // V22x: das Rot-Kreuz auf weissem Grund, weithin sichtbar wie beim echten Sanitaeter
       for(let i=0;i<n;i++){ const lz22x=(i-(n-1)/2)*8.5;
@@ -6002,9 +6012,9 @@ const KG3D=(function(){
       if(mg22x==='vickers'){ kugel22u(V,Q,14.2,0,gy+20.1,2.1,hx('#4a5058')); } // V22x: die Wassertrommel der Vickers um den Lauf
       else if(mg22x==='mg42'){ boxR(V,Q,12.4,0,0.9,2.4,gy+20.4,gy+21.2,hx('#23262a')); } // V22x: der Laufwechsel-Griff der MG 42
       else { boxR(V,Q,10.5,2.6,1.6,1.8,gy+18.4,gy+20.2,hx('#6e5230')); } // V22x: die Munitionskiste neben der Browning
-      figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1,walkPh22q(sq)); // der vordere Mann im Takt, die Haende am Zweibein
+      figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1,walkPh22q(sq),[4,0.9,19.8,6.5,0.7,19.9]); // V22z: der vordere Mann im Takt, beide Haende am Gehaeuse
       if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg, die Munitionskiste bleibt weg
-        figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+4)%8); // der zweite Mann dahinter im Gegentakt, die Haende am Griff
+        figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+4)%8,[7,0.9,19.5,4.5,0.8,19.55]); // V22z: der zweite Mann dahinter im Gegentakt, die Haende an der Schulterstuetze
       }
     } else { // V22s: das Standbild im Feuergefecht, V22y: das MG sitzt hoeher auf dem Feldgestell, der Schuetze kniet dahinter
       rodR(V,Q,0,0,gy+10.4,6.5,0,gy+10.4,0.5,hx('#6e5230')); // die Schulterstuetze aus Holz, hinten
@@ -6016,7 +6026,7 @@ const KG3D=(function(){
       if(mg22x==='vickers'){ kugel22u(V,Q,13.8,0,gy+11.1,2.1,hx('#4a5058')); } // V22x: die Wassertrommel der Vickers auch im Stand
       else if(mg22x==='mg42'){ boxR(V,Q,11.9,0,0.9,2.4,gy+11.6,gy+12.4,hx('#23262a')); boxR(V,Q,9.8,2.2,1.5,1.7,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: Laufwechsel-Griff und Munitionskiste der MG 42
       else { boxR(V,Q,10.2,2.4,1.6,1.8,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: die Munitionskiste der Browning am Gestell
-      figK(V,Q,5.8,0,'knie',gy,uni,hel,skn,style,'vorn',sd+1,0); // V22y: der Schuetze kniet hinter dem Lauf, beide Haende am Gehaeuse
+      figK(V,Q,5.8,0,'knie',gy,uni,hel,skn,style,'vorn',sd+1,0,[2,0.8,10.7,4.5,0.6,10.85]); // V22y: der Schuetze kniet hinter dem Lauf, beide Haende am Gehaeuse, V22z: die Finger liegen am Gehaeuse
       if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg
         figK(V,Q,-3.8,5.6,'knie',gy,uni,hel,skn,style,'frei',sd+3,0); // der Lader kniet daneben und reicht die Gurtbox
       }
