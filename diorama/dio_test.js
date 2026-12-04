@@ -223,7 +223,7 @@ abschnitt('Rand-Bedingungen');
   ok(schlecht===0,'kein Wrack in der Parade (Abstaende '+info.join('/')+' px)');
 })();
 ok(REG.diaSpiel.href==='https://majeson5070.github.io/','Link zum Spiel zeigt auf die Live-Seite');
-ok(html.indexOf('Diorama D3 · Spiel-Stand: V22x')>0,'Fusszeile nennt den App-Stand');
+ok(html.indexOf('Diorama D3 · Spiel-Stand: V22y')>0,'Fusszeile nennt den App-Stand');
 
 // ---- Spiel-Logik darf NICHT drin sein ----
 abschnitt('Wirklich separat');

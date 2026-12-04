@@ -242,7 +242,7 @@ type: "text/html"
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22x · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22y · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -457,7 +457,7 @@ type: "text/html"
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22x · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22y · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5913,6 +5913,8 @@ const KG3D=(function(){
     rodR(V,Q,2,0,gy+19,46,0,gy+23.5,1.5,hx('#2c2f33')); // das Rohr, 3,33 m wie das der leFH 18
     if(wm){ rodR(V,Q,46,0,gy+23.5,49,0,gy+23.8,2.1,hx('#23262a')); } // V22x: die Rohr-Muedung der leFH 18
     else { rodR(V,Q,46,0,gy+23.5,48.5,0,gy+23.7,2.0,hx('#23262a')); rodR(V,Q,30,0,gy+21.7,33,0,gy+22.1,2.0,mulC(hx('#2c2f33'),1.5)); } // V22x: der 25-Pfaender mit Muedungs-Bremse und Haltering am Rohr
+    rodR(V,Q,44,0,gy+24.0,45.4,0,gy+24.3,0.8,hx('#23262a')); // V22y: der kleine Richtaufsatz vor dem Rohr
+    boxR(V,Q,-13,11.5,3.2,2.6,gy+1.0,gy+3.4,hx('#6e5230')); // V22y: die Munitionskiste neben dem Holm, der Kanonier greift nebenbei
   }
   function tankBody(V,sq){ // V22x: der Panzer je Armee wie auf den Bildern: Panzer IV mit Schuerzen, Sherman/Cromwell mit hohem Heck
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
@@ -5932,6 +5934,14 @@ const KG3D=(function(){
       boxR(V,Q,0,19.4,74,0.8,gy+9.5,gy+20.5,mulC(hull,0.85)); // die rechte Schuerze haengt seitlich ueber der Kette
       boxR(V,Q,0,-19.4,74,0.8,gy+9.5,gy+20.5,mulC(hull,0.85)); // die linke Schuerze
       boxR(V,Q,-40,17.5,4,3.5,gy+9,gy+12,hx('#3a3a34')); // V22x: die Ersatzketten am Heck
+      kugel22u(V,Q,18,breite,gy+5.6,4.4,mulC(track,1.7)); kugel22u(V,Q,18,-breite,gy+5.6,4.4,mulC(track,1.7)); // V22y: die vorderen Laufrollen
+      kugel22u(V,Q,5,breite,gy+5.6,4.4,mulC(track,1.7)); kugel22u(V,Q,5,-breite,gy+5.6,4.4,mulC(track,1.7));
+      kugel22u(V,Q,-8,breite,gy+5.6,4.4,mulC(track,1.7)); kugel22u(V,Q,-8,-breite,gy+5.6,4.4,mulC(track,1.7));
+      kugel22u(V,Q,-21,breite,gy+5.6,4.4,mulC(track,1.7)); kugel22u(V,Q,-21,-breite,gy+5.6,4.4,mulC(track,1.7)); // V22y: die hinteren Laufrollen
+      kugel22u(V,Q,31,breite,gy+10.5,4.2,mulC(track,1.55)); kugel22u(V,Q,31,-breite,gy+10.5,4.2,mulC(track,1.55)); // V22y: das Antriebsrad vorn wie beim echten Panzer IV
+      kugel22u(V,Q,-33,breite,gy+10.5,4.2,mulC(track,1.55)); kugel22u(V,Q,-33,-breite,gy+10.5,4.2,mulC(track,1.55)); // V22y: das Leitrad hinten
+      kugel22u(V,Q,38.4,2.4,gy+22.4,1.7,gun); // V22y: das Bug-MG in der Kugelblende
+      rodR(V,Q,38.4,2.4,gy+22.4,41.5,2.4,gy+22.6,0.42,gun); // V22y: der kurze MG-Lauf aus der Blende
       torsoK(V,Q,0,0,gy+20,0,0,gy+28.5,9.6,8.2,hull2); // der Turm als runder Kessel mit weicher Kuppe
       kugel22u(V,Q,0,0,gy+28.5,3.4,hull2); // die Kommandanten-Kuppel
       rodR(V,Q,8,0,gy+24.5,52,0,gy+27.5,1.8,gun); // die KwK 40, das Rohr ragt weit vor wie beim echten Panzer IV, 5,92 m lang
@@ -5945,6 +5955,14 @@ const KG3D=(function(){
       rodR(V,Q,0,0,gy+25,46,0,gy+27,1.7,gun); // die 75-mm-Kanone ragt weit vorn
       rodR(V,Q,-36,6,gy+8,-38,6,gy+12,1.1,hx('#3a3a34')); // V22x: die Auspuff-Rohre am Heck
       rodR(V,Q,-36,-6,gy+8,-38,-6,gy+12,1.1,hx('#3a3a34'));
+      kugel22u(V,Q,20,breite,gy+5.8,4.6,mulC(track,1.7)); kugel22u(V,Q,20,-breite,gy+5.8,4.6,mulC(track,1.7)); // V22y: die vorderen Laufrollen der Bugie-Gruppen
+      kugel22u(V,Q,7,breite,gy+5.8,4.6,mulC(track,1.7)); kugel22u(V,Q,7,-breite,gy+5.8,4.6,mulC(track,1.7));
+      kugel22u(V,Q,-6,breite,gy+5.8,4.6,mulC(track,1.7)); kugel22u(V,Q,-6,-breite,gy+5.8,4.6,mulC(track,1.7));
+      kugel22u(V,Q,-19,breite,gy+5.8,4.6,mulC(track,1.7)); kugel22u(V,Q,-19,-breite,gy+5.8,4.6,mulC(track,1.7)); // V22y: die hinteren Laufrollen
+      kugel22u(V,Q,-33,breite,gy+10.8,4.2,mulC(track,1.55)); kugel22u(V,Q,-33,-breite,gy+10.8,4.2,mulC(track,1.55)); // V22y: das Antriebsrad am Heck wie beim Sherman
+      kugel22u(V,Q,32,breite,gy+11.2,3.4,mulC(track,1.55)); kugel22u(V,Q,32,-breite,gy+11.2,3.4,mulC(track,1.55)); // V22y: das Leitrad vorn
+      kugel22u(V,Q,38.6,4.2,gy+15.6,1.5,gun); // V22y: das Bug-MG in der Wannen-Front
+      rodR(V,Q,38.6,4.2,gy+15.6,41.8,4.2,gy+15.8,0.4,gun); // V22y: der kurze MG-Lauf aus der Blende
     }
   }
   function lvtBody(V,sq){ // V22w: das Landungsboot LVT-4 Buffalo in echten Proportionen: 7,95 m lang, 3,25 m breit, die Ketten laufen um den Rumpf
@@ -5959,6 +5977,8 @@ const KG3D=(function(){
     boxR(V,Q,36,0,16,18,gy+16,gy+27,hull2); // der Fahrerstand vorn
     boxR(V,Q,43.5,0,2.5,15,gy+19,gy+26,hx('#9fb3b8')); // die Panzerglasscheibe vor dem Fahrer
     rodR(V,Q,-46,0,gy+7,-56,0,gy+7,1.0,hull2); // die Heckrampe-Anlenkung
+    kugel22u(V,Q,36,0,gy+28.0,2.0,hull2); // V22y: der Waffen-Ring auf dem Fahrerstand
+    rodR(V,Q,36,0,gy+29.3,43,0,gy+29.7,0.45,hx('#3f4348')); // V22y: das MG auf dem Ring, seitenbereit gegen Angreifer
   }
   function mgBody(V,sq){ // V22o: der MG-Trupp als echter Koerper in der Raum-Ansicht: zwei laufende Soldaten tragen das MG in echter Groesse
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
@@ -5986,17 +6006,17 @@ const KG3D=(function(){
       if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg, die Munitionskiste bleibt weg
         figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+4)%8); // der zweite Mann dahinter im Gegentakt, die Haende am Griff
       }
-    } else { // V22s: das Standbild im Feuergefecht: das MG ist auf den Boden gesetzt
-      rodR(V,Q,0,0,gy+8.4,6.5,0,gy+8.4,0.5,hx('#6e5230')); // die Schulterstuetze aus Holz, hinten
-      rodR(V,Q,6.5,0,gy+8.4,11,0,gy+8.9,0.6,gun); // das schlanke Gehaeuse in der Mitte
-      rodR(V,Q,11,0,gy+8.9,18.4,0,gy+9.1,0.3,gun); // der duenne Lauf zeigt zum Gegner
-      rodR(V,Q,18.4,0,gy+9.1,19.6,0,gy+9.1,0.42,gunD); // die Muendung
-      rodR(V,Q,11.5,0,gy+8.9,14.4,2.6,gy+0.5,0.26,gunD); // das Feldgestell steht mit beiden Beinen vorn am Boden
-      rodR(V,Q,11.5,0,gy+8.9,14.4,-2.6,gy+0.5,0.26,gunD);
-      if(mg22x==='vickers'){ kugel22u(V,Q,13.8,0,gy+9.0,2.1,hx('#4a5058')); } // V22x: die Wassertrommel der Vickers auch im Stand
-      else if(mg22x==='mg42'){ boxR(V,Q,11.9,0,0.9,2.4,gy+9.5,gy+10.3,hx('#23262a')); boxR(V,Q,9.8,2.2,1.5,1.7,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: Laufwechsel-Griff und Munitionskiste der MG 42
+    } else { // V22s: das Standbild im Feuergefecht, V22y: das MG sitzt hoeher auf dem Feldgestell, der Schuetze kniet dahinter
+      rodR(V,Q,0,0,gy+10.4,6.5,0,gy+10.4,0.5,hx('#6e5230')); // die Schulterstuetze aus Holz, hinten
+      rodR(V,Q,6.5,0,gy+10.4,11,0,gy+11.0,0.6,gun); // das schlanke Gehaeuse in der Mitte
+      rodR(V,Q,11,0,gy+11.0,18.4,0,gy+11.2,0.3,gun); // der duenne Lauf zeigt zum Gegner
+      rodR(V,Q,18.4,0,gy+11.2,19.6,0,gy+11.2,0.42,gunD); // die Muendung
+      rodR(V,Q,11.5,0,gy+11.0,14.6,2.8,gy+0.5,0.26,gunD); // V22y: das Feldgestell laeuft weiter herab, das MG steht hoeher
+      rodR(V,Q,11.5,0,gy+11.0,14.6,-2.8,gy+0.5,0.26,gunD);
+      if(mg22x==='vickers'){ kugel22u(V,Q,13.8,0,gy+11.1,2.1,hx('#4a5058')); } // V22x: die Wassertrommel der Vickers auch im Stand
+      else if(mg22x==='mg42'){ boxR(V,Q,11.9,0,0.9,2.4,gy+11.6,gy+12.4,hx('#23262a')); boxR(V,Q,9.8,2.2,1.5,1.7,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: Laufwechsel-Griff und Munitionskiste der MG 42
       else { boxR(V,Q,10.2,2.4,1.6,1.8,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: die Munitionskiste der Browning am Gestell
-      figK(V,Q,5.8,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1,0); // der Schuetze hinter dem Lauf, beide Haende am Gehaeuse
+      figK(V,Q,5.8,0,'knie',gy,uni,hel,skn,style,'vorn',sd+1,0); // V22y: der Schuetze kniet hinter dem Lauf, beide Haende am Gehaeuse
       if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg
         figK(V,Q,-3.8,5.6,'knie',gy,uni,hel,skn,style,'frei',sd+3,0); // der Lader kniet daneben und reicht die Gurtbox
       }
