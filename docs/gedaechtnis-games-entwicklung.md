@@ -501,3 +501,26 @@ FALLSTRICKE DIESES MAL:
 PUSHES/BEWEISE (4. Dezember 2026): kriegskunst-1944 CI-Commit 733b5d8 (game.js dd4b12c1, CANVAS.md 5758dfb4, career_tail.js 170bbb0d; GitHub Actions 'Tests' #181 completed successfully) + Diorama-D3-Commit 449b250 (build_diorama.js 711ffda0, diorama_app.js 8139d242, dio_test.js 11c29f21). majeson5070.github.io Commit ad7f9c5a (index.html d6cfdcc3, diorama.html 99406f74; Pages-Deployment #195 erfolgreich). Live: Spiel zeigt V22w und keinen DIORAMA-Knopf, Diorama-Footer 'Diorama D3 · Spiel-Stand: V22w'.
 
 NAECHSTER SCHRITT (offen): Nutzer schaut sich im Diorama die Typen an und gibt Feedback; Feinschliff je Typ aendern wir im SPIEL-Code (game.js), dann node build_diorama.js und beide Pushes wiederholen. Kandidaten aus eigener Sicht: MG-Standbild (Schuetze in Bauchlage ist klein gegenueber neuer Haubitze), Fahrzeuge beim Bewegen evt. Ketten-Optik, 2D-Karte zeigt Fahrzeuge noch als altes flaches Symbol (drawSquad unveraendert, gewollt).
+
+## V22x (4. Dezember 2026): Alle Einheiten nach Beispiel-Bildern aus dem Internet, je Armee im echten Look
+
+Nutzer-Wunsch: „Ueberarbeite alle Einheiten noch mal, suche im Internet nach Beispiel Bildern und aktualisiere mit dem Skill bild-bauplan." Dazu Bauplan-App (Canvas text/html) mit Tabs Bauplan/Ansichten/Farben/Pruefung und Kopieren-Button gebaut.
+
+RECHERCHE (Wikipedia, fahrzeuge-der-wehrmacht.de, lexikon-der-wehrmacht.de, dday-overlord.com, atthefront.com, museum-digital): Panzer IV Ausf. H mit Blechschuerzen an Turm/Wanne (Markenzeichen Spaetkrieg), KwK 40 L/48; Alliierte: Sherman/Cromwell mit hohem Heck und Turm mittig-hinten; MG 42 mit Laufwechselgriff, Vickers mit Wassertrommel, Browning mit Munitionskiste; Panzerschreck mit Schild, Bazooka schlank, PIAT mit dickem Gehaeuse; leFH 18 mit Kastenholmen und Klappspornen auf Spreizlafette, 25-pdr mit Muedungsbremse; Briten P-37-Webbing und Brodie, US M1-Helm mit Netz und M1943-Jacke, Wehrmacht M35 und Feldgrau.
+
+V22x-AENDERUNGEN (game.js, alle mit Marker 'V22x:' im Code, 32 Stellen):
+- figK: Webbing-Brustgurt (torsoK mulC(uni,0.55)) + 2 Patronen-Taschen (boxR); Offizier: Fernglas (2 kugel22u 0.32 dk); Sanitaeter: echtes Rot-Kreuz (#dedad0 + 2 Balken #a03028); Pionier: Schaufel (rodR Stiel + boxR Blatt) + Sprengladung (boxR #8a7444).
+- Panzerabwehr je Armee (at22x): 'pschreck' Rohr r1.3 + Schild boxR / 'bazooka' r0.75 / 'piat' + Gehaeuse boxR.
+- mgBody je Heer (mg22x): 'mg42' Laufwechselgriff boxR + Munitonskiste / 'browning' Munitionskiste / 'vickers' Wassertrommel kugel22u 2.1 #4a5058, je im Marsch UND Stand.
+- artBody(V,Q,gy,wm): Kastenholme als limbK, Klappsporne boxR, Schild je Armee (#41503f/#3f4a38), 25-pdr mit Muedungsbremse + Haltering, leFH mit Muedung.
+- tankBody je Armee: Wehrmacht Panzer IV Ausf. H mit Blechschuerzen (boxR 0.8 duenn an +-19.4) + Ersatzketten am Heck; Alliierte Sherman/Cromwell: hohe Wanne, Turm mittig-hinten (lx -8), Turmkorb, Auspuff-Rohre, 75-mm-Kanone; Ketten je Armee 84-85 lang, 15-16 breit.
+
+PINS (Suite jetzt 667 PASS / 61 Sektionen): rodR 38x, torsoK 28x, limbK 30x, kugel22u 40x, '#6e5230' 7x, Guertel 6x, Fernglas 3x, Munitionskiste 4x, PIAT 5x, V22l 7x (Sanitaeter-Kommentar wurde V22x), Version 'Spiel-Stand: V22x · 4. Dezember 2026' 2x + career_tail-Nadeln. NEUE Sektion 61: Nadeln je Aenderung + Verhaltenstest (USA-Schlacht: Frame ok; WM-Panzer toten-test >300 Ecken; zugefuegter eigener Sherman probe-sh61 + 25-pdr probe-ah61 via Object.assign-Kopie kommen als Koerper dazu, >300 Ecken Zuwachs).
+
+WICHTIGE LESSON (Bloedsinn-Falle geklaert): Bei Block-2-Vergleich REPO-game.js vs CANVAS schien eine 423-Byte-Abweichung auf: das war NUR Umlaut-Rechnung (JS-Zeichen vs UTF-8-Bytes, game.js hat 423 Mehrfach-Bytes). Es gab KEINE Abweichung, CANVAS-Block-2 war immer byte-identisch mit game.js. IMMERZeichen (node .length) mit Zeichen vergleichen, Bytes (wc -c) mit Bytes, nie mischen. Und: Beim Ersetzen von Kommentaren darauf achten, dass keine alten Versions-Marker (V22l/V22w) als Suite-Nadeln verschwinden, ohne den Pin neu zu zaehlen.
+
+DIORAMA D3 auf V22x: dio_build_diorama.js Header/Footer V22x, dio_test.js Footer-Check V22x, diorama.html neu gebaut (115783 B), 60 Checks PASS. Layout unveraendert.
+
+PUSHES/BEWEISE (4. Dezember 2026): kriegskunst-1944 CI-Commit c4d3deb1 (game.js d0277369, CANVAS.md d946f7e8, career_tail.js c5b6990e, diorama/build_diorama.js b3bafb20, diorama/dio_test.js 9a30e3bc; Actions 'Tests' #182 success) + Wissen-Commit (docs/gedaechtnis...). majeson5070.github.io: index.html 81970195, diorama.html 57199c3e. Live: Spiel zeigt V22x, Diorama-Footer 'Diorama D3 · Spiel-Stand: V22x' (CDN-Cache kurz auf V22w, mit Cache-Buster sofort V22x).
+
+BAUPLAN-APP: Canvas 'kriegskunst-bauplaene' (text/html) mit allen 9 Einheiten als Bauplan nach bild-bauplan-Skill: Typ&Zweck, Grundform&Silhouette, Proportionen, Farbpalette (mit Hex), Materialien, Details, Ansichten (Vorn/Seiten/Rueck/Oben), Kopieren-Button, Tabs, iPhone-Hochformat, offline.
