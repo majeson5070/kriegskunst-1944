@@ -1,6 +1,11 @@
 name: Tests
 on:
   push:
+    paths:
+      - 'CANVAS.md'
+      - 'game.js'
+      - 'strict_head.js'
+      - 'career_tail.js'
   workflow_dispatch:
 jobs:
   test:
