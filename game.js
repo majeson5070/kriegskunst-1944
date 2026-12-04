@@ -2479,6 +2479,11 @@ $('btnSpeed').onclick=function(){
 };
 $('btnHelp').onclick=function(){ $('ovHelp').classList.remove('hide'); if(S) S.pause=true; };
 $('btnHelpClose').onclick=function(){ $('ovHelp').classList.add('hide'); if(S&&!S.over) S.pause=false; };
+// V22r: Aufgabe und Zahlen liegen hinter eigenen Knöpfen, die Hauptseite bleibt kurz und ruhig
+$('btnTask').onclick=function(){ $('ovTask').classList.remove('hide'); if(S) S.pause=true; };
+$('btnTaskBack').onclick=function(){ $('ovTask').classList.add('hide'); };
+$('btnNums').onclick=function(){ $('ovNums').classList.remove('hide'); if(S) S.pause=true; };
+$('btnNumsBack').onclick=function(){ $('ovNums').classList.add('hide'); };
 $('btnHome').onclick=function(){ goHomeMenu(); };
 $('btnGrp').onclick=function(){ toggleGroup(); };
 $('btnMap').onclick=function(){ // V18d: Gelände, Nummer UND Angriffsrichtung komplett neu würfeln
@@ -2736,6 +2741,7 @@ function goHomeMenu(){
   $('scrCareer').classList.add('hide'); $('scrTheater').classList.add('hide'); $('scrMapGen').classList.add('hide');
   closeBuildPop();
   $('bottom').classList.remove('slim'); $('btnBar').textContent='▾';
+  $('ovTask').classList.add('hide'); $('ovNums').classList.add('hide');
   $('scrHome').classList.remove('hide');
   $('top').style.display='none'; $('btnTopOpen').style.display='none'; $('bottom').style.display='none';
   $('ovEnd').classList.add('hide'); $('ovHelp').classList.add('hide');
@@ -4421,6 +4427,13 @@ const KG3D=(function(){
     if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
     return th(S.map[ty*MW+tx]);
   }
+  function meshH(wx,wy){ // V22r: die geglaettete Flaechen-Hoehe genau wie im Landschafts-Netz, Truppen laufen den Hang hinauf statt im Huegel zu verschwinden
+    const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
+    if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
+    const fx=Math.max(0,Math.min(1,(wx-tx*TILE)/TILE)), fy=Math.max(0,Math.min(1,(wy-ty*TILE)/TILE));
+    const a=cornerH(tx,ty), b=cornerH(tx+1,ty), c=cornerH(tx,ty+1), d=cornerH(tx+1,ty+1);
+    return a+(b-a)*fx+(c-a)*fy+(d-b-c+a)*fx*fy;
+  }
   function cornerH(gx,gy){
     let s=0,n=0,br=false;
     for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
@@ -4466,7 +4479,7 @@ const KG3D=(function(){
   }
   function project(x,y){
     const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
-    const gy=hAt(x,y)+1;
+    const gy=meshH(x,y)+1;
     const vx=x-cc.eye[0], vy=gy-cc.eye[1], vz2=y-cc.eye[2];
     const d=vx*cc.f[0]+vy*cc.f[1]+vz2*cc.f[2];
     if(d<12) return {x:-9999,y:-9999};
@@ -5287,7 +5300,7 @@ const KG3D=(function(){
   function footBody(V,sq){ // V22l: jedes Fuss-Team als echte Figuren mit Armen und Beinen, Nation-Farben aus der Armee-Palette
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
     const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
-    const gy=hAt(sq.x,sq.y);
+    const gy=meshH(sq.x,sq.y);
     const sd=sq.x*7.31+sq.y*3.7;
     const pal=squadPal(S,sq);
     const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
@@ -5296,7 +5309,7 @@ const KG3D=(function(){
     const pl=KINDS[sq.key].pl;
     const n=Math.max(1,Math.round(pl*(0.25+0.75*hpF)));
     const waffe=!(sq.key==='medi'||sq.key==='cmd');
-    const pose=(sq.key==='at'||sq.key==='art')?'knie':(sq.path?'marsch':'stand'); // V22o: unterwegs gehen die Truppen im Schritt
+    const pose=sq.path?'marsch':((sq.key==='at'||sq.key==='art')?'knie':'stand'); // V22r: unterwegs geht auch die Panzerabwehr, erst im Stand kniet sie
     // V22m: kein Boden-Rechteck mehr unter der Gruppe, die Figuren stehen direkt auf der Karte
     for(let i=0;i<n;i++){
       const lz=(i-(n-1)/2)*8.5;
@@ -5321,7 +5334,7 @@ const KG3D=(function(){
   function mgBody(V,sq){ // V22o: der MG-Trupp als echter Koerper in der Raum-Ansicht: zwei laufende Soldaten tragen das MG in echter Groesse
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
     const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
-    const gy=hAt(sq.x,sq.y);
+    const gy=meshH(sq.x,sq.y);
     const sd=sq.x*7.31+sq.y*3.7;
     const pal=squadPal(S,sq);
     const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
@@ -5341,7 +5354,7 @@ const KG3D=(function(){
     }
   }
   function auraMark22p(V,cc,sq){ // V22p: die goldene Raute ueber den Figuren, zur Kamera gedreht, fuer Truppen mit Offiziers-Bonus
-    const gy2=hAt(sq.x,sq.y)+30;
+    const gy2=meshH(sq.x,sq.y)+30;
     const ax=(cc.r[0]+cc.u[0])*2.3, ay=(cc.r[1]+cc.u[1])*2.3, az=(cc.r[2]+cc.u[2])*2.3;
     const bx=(cc.r[0]-cc.u[0])*2.3, by=(cc.r[1]-cc.u[1])*2.3, bz=(cc.r[2]-cc.u[2])*2.3;
     const g0=0.87, g1=0.70, g2=0.41, al=0.93;
@@ -5370,7 +5383,7 @@ const KG3D=(function(){
       if(sq.key==='mg'){ mgBody(BV,sq); }
       else if(!(KINDS[sq.key]&&KINDS[sq.key].veh)){ footBody(BV,sq); } // V22l: alle Fuss-Teams als Figuren, nur Fahrzeuge bleiben flache Bilder
       else {
-      const gy=hAt(sq.x,sq.y)+1;
+      const gy=meshH(sq.x,sq.y)+1;
       const w=10, hh=14; // V22a: schlichter Pylon, die Haeuser dominieren das Bild
       const x0=sq.x-cc.r[0]*w, z0=sq.y-cc.r[2]*w, x1=sq.x+cc.r[0]*w, z1=sq.y+cc.r[2]*w;
       const yb=gy, yt=gy+2*hh;
@@ -5401,7 +5414,7 @@ const KG3D=(function(){
     for(const id of SEL){
       const sq=byId(S,id);
       if(!sq||sq.dead) continue;
-      const gy=hAt(sq.x,sq.y)+0.7, s=17;
+      const gy=meshH(sq.x,sq.y)+0.7, s=17;
       R.push(sq.x-s,gy,sq.y-s,0,0,1, sq.x+s,gy,sq.y-s,1,0,1, sq.x+s,gy,sq.y+s,1,1,1);
       R.push(sq.x-s,gy,sq.y-s,0,0,1, sq.x+s,gy,sq.y+s,1,1,1, sq.x-s,gy,sq.y+s,0,1,1);
     }
@@ -5448,23 +5461,23 @@ const KG3D=(function(){
     for(const sp of S.sparks){
       const k=Math.max(0,Math.min(1,sp.t/sp.dur)), f=1-k;
       if(sp.col==='hit'){
-        if(sp.x0!==undefined){ streak(sp.x0,sp.y0,sp.x1,sp.y1,hAt(sp.x0,sp.y0)+11,1.25,[1,0.86,0.44],f*0.75); bb(sp.x0,hAt(sp.x0,sp.y0)+11.5,sp.y0,2.6+2*k,[1,0.92,0.6],f*0.85); }
-        bb(sp.x1!==undefined?sp.x1:sp.x,hAt(sp.x1!==undefined?sp.x1:sp.x,sp.y1!==undefined?sp.y1:sp.y)+11,sp.y1!==undefined?sp.y1:sp.y,2.2+2.5*k,[1,0.88,0.5],f*0.9);
+        if(sp.x0!==undefined){ streak(sp.x0,sp.y0,sp.x1,sp.y1,meshH(sp.x0,sp.y0)+11,1.25,[1,0.86,0.44],f*0.75); bb(sp.x0,meshH(sp.x0,sp.y0)+11.5,sp.y0,2.6+2*k,[1,0.92,0.6],f*0.85); }
+        bb(sp.x1!==undefined?sp.x1:sp.x,meshH(sp.x1!==undefined?sp.x1:sp.x,sp.y1!==undefined?sp.y1:sp.y)+11,sp.y1!==undefined?sp.y1:sp.y,2.2+2.5*k,[1,0.88,0.5],f*0.9);
       } else if(sp.col==='death'){ // die Explosion: Feuerball waechst, Rauch steigt, der Boden blitzt auf
-        const gy=hAt(sp.x,sp.y);
+        const gy=meshH(sp.x,sp.y);
         bb(sp.x,gy+9+24*k,sp.y,5+30*k,[1,0.55+0.2*f,0.15],f*0.85);
         bb(sp.x,gy+15+30*k,sp.y,9+42*k,[0.32,0.3,0.29],f*0.5);
         if(k<0.35) bb(sp.x,gy+2,sp.y,9+24*k,[1,0.72,0.3],(1-k/0.35)*0.7);
       } else if(sp.col==='bonus'){
-        bb(sp.x,hAt(sp.x,sp.y)+14,sp.y,3.6,[1,0.82,0.3],f);
+        bb(sp.x,meshH(sp.x,sp.y)+14,sp.y,3.6,[1,0.82,0.3],f);
       }
     }
     for(const ar of S.arrows){ // das Geschoss fliegt im Bogen, am Ende blitzt der Einschlag
       const k=Math.max(0,Math.min(1,ar.t/ar.dur));
       const ax=ar.x0+(ar.x1-ar.x0)*k, az=ar.y0+(ar.y1-ar.y0)*k;
-      const ay=hAt(ax,az)+16+30*Math.sin(Math.PI*k);
+      const ay=meshH(ax,az)+16+30*Math.sin(Math.PI*k);
       bb(ax,ay,az,2.4,[0.16,0.16,0.16],0.95);
-      if(k>0.82) bb(ar.x1,hAt(ar.x1,ar.y1)+10,ar.y1,4+10*k,[1,0.7,0.28],(k-0.82)/0.18*0.9);
+      if(k>0.82) bb(ar.x1,meshH(ar.x1,ar.y1)+10,ar.y1,4+10*k,[1,0.7,0.28],(k-0.82)/0.18*0.9);
     }
     st.fxBV=V; st.fxBN=V.length/7;
   }
@@ -5584,7 +5597,7 @@ const KG3D=(function(){
   }
   return { active:active, toggle:toggle, init:init, frame:frame, project:project, pick:pick,
     panBy:panBy, zoomBy:zoomBy, centerAt:centerAt, battleSync:battleSync, syncBtn:syncBtn,
-    camCalc:camCalc, hAt:hAt, setBtn:function(b){ st.btn=b; syncBtn(); }, setChip:function(c){ st.chip=c; syncBtn(); }, _st:st };
+    camCalc:camCalc, hAt:hAt, meshH:meshH, setBtn:function(b){ st.btn=b; syncBtn(); }, setChip:function(c){ st.chip=c; syncBtn(); }, _st:st };
 })();
 
 // V21k: Knopf und Status-Chip fuer die 3D-Ansicht
