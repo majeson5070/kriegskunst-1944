@@ -5283,6 +5283,9 @@ const KG3D=(function(){
       torsoK(V,Q,fx,fz+0.45*(swH||0),gy+9.6,fx,fz,gy+12.2,1.5,2.05,uni); // V22q: die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken, kein Kasten mehr
       torsoK(V,Q,fx,fz,gy+12.2,fx,fz,gy+13.0,2.08,2.0,hx('#54432c')); // V22q: der Leder-Guertel als runder Reif um die Huefte statt des Blocks
       torsoK(V,Q,fx,fz,gy+11.5,fx,fz,gy+20.5,2.0,2.5,uni);
+      torsoK(V,Q,fx,fz,gy+16.6,fx,fz,gy+17.2,2.06,2.1,mulC(uni,0.55)); // V22x: das Webbing als dunkler Brustgurt wie beim echten Battle Dress
+      boxR(V,Q,fx+1.6,fz+2.35,1.1,1.5,gy+12.2,gy+14.6,mulC(uni,0.5)); // V22x: die linke Patronen-Tasche am Guertel
+      boxR(V,Q,fx+1.6,fz-2.35,1.1,1.5,gy+12.2,gy+14.6,mulC(uni,0.5)); // V22x: die rechte Patronen-Tasche am Guertel
       torsoK(V,Q,fx-1.7,fz,gy+16.6,fx-1.7,fz,gy+20.2,1.35,1.25,dk); // der Tornister auf dem Ruecken
       sch22u=0.55*(swH||0); // V22u: die Schulterpartie dreht sich im Takt, keine starre Linie mehr
       torsoK(V,Q,fx+sch22u,fz+2.7,gy+20.3,fx-sch22u,fz-2.7,gy+20.3,1.35,1.35,uni); // die Schulterlinie traegt die Arme
@@ -5296,6 +5299,7 @@ const KG3D=(function(){
         boxR(V,Q,fx+0.9,fz,1.1,0.6,gy+25.4,gy+26.2,hx('#caa969')); // das Abzeichen aus Gold
         boxR(V,Q,fx,fz+2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969')); // V22p: Schulterstuecke aus Gold, der Offizier ist sofort zu erkennen
         boxR(V,Q,fx,fz-2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969'));
+        kugel22u(V,Q,fx+2.1,fz+0.55,gy+17.3,0.32,dk); kugel22u(V,Q,fx+2.1,fz-0.55,gy+17.3,0.32,dk); // V22x: das Fernglas vor der Brust
       } else {
         helmK(V,Q,fx,fz,2.35,gy+24.7,2.05,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals, das Gesicht bleibt frei
       }
@@ -5389,43 +5393,86 @@ const KG3D=(function(){
       const md22p=(sq.key==='cmd')?'offz':((sq.key==='at')?'vorn':(waffe?'waffe':'frei')); // V22p: der Offizier mit Pistole, die Panzerabwehr stuetzt das Rohr
       figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7,(walkPh22q(sq)+i)%8); // V22q: jede Figur im eigenen Versatz, die Panzerabwehr stuetzt das Rohr
     }
-    if(sq.key==='medi'){ // V22l: die Sanitaeter tragen das weisse Kennzeichen auf der Brust
-      for(let i=0;i<n;i++){ boxR(V,Q,3.4,(i-(n-1)/2)*8.5,3.0,1.6,gy+16.4,gy+18.6,hx('#dedad0')); }
+    if(sq.key==='medi'){ // V22x: das Rot-Kreuz auf weissem Grund, weithin sichtbar wie beim echten Sanitaeter
+      for(let i=0;i<n;i++){ const lz22x=(i-(n-1)/2)*8.5;
+        boxR(V,Q,3.4,lz22x,3.0,1.6,gy+16.4,gy+18.6,hx('#dedad0'));
+        boxR(V,Q,3.7,lz22x,0.55,1.75,gy+16.55,gy+18.45,hx('#a03028')); // der senkrechte Kreuz-Balken
+        boxR(V,Q,3.7,lz22x,1.85,0.55,gy+17.2,gy+17.8,hx('#a03028')); // der waagerechte Kreuz-Balken
+      }
+    }
+    if(sq.key==='pionier'){ // V22x: die Pioniere tragen Schaufel und Sprengladung, jeder sieht sofort: hier wird gebaut
+      for(let i=0;i<n;i++){ const lz22p=(i-(n-1)/2)*8.5;
+        rodR(V,Q,-2.6,lz22p,gy+13.5,-1.5,lz22p,gy+22.5,0.35,hx('#6e5230')); // der Schaufel-Stiel schraeg am Ruecken
+        boxR(V,Q,-2.9,lz22p,1.6,2.0,gy+12.6,gy+14.6,hx('#565650')); // das Stahl-Blatt unten
+        boxR(V,Q,-1.6,lz22p+2.4,1.2,1.2,gy+17.6,gy+18.8,hx('#8a7444')); // der Sprengladungs-Block an der Seite
+      }
     }
     if(sq.key==='at'){ // V22n: der PIAT als Rohr ueber den Schultern, die Figuren stuetzen ihn mit beiden Haenden
-      rodR(V,Q,0,-3,gy+15,21,-3,gy+17,1.15,hx('#3f4348'));
-      rodR(V,Q,0,3,gy+15,19,3,gy+17,1.15,hx('#3f4348'));
+      const at22x=(sq.side==='e')?'pschreck':((S.fac==='usa')?'bazooka':'piat'); // V22x: jede Armee mit ihrer echten Panzerabwehr-Waffe
+      if(at22x==='pschreck'){ // V22x: der Panzerschreck der Wehrmacht mit Schildchen vor dem Rohr
+        rodR(V,Q,0,-3,gy+15,21,-3,gy+17,1.3,hx('#3f4348'));
+        rodR(V,Q,0,3,gy+15,19,3,gy+17,1.3,hx('#3f4348'));
+        boxR(V,Q,17.5,0,1.2,6.5,gy+15.4,gy+18.2,mulC(hx('#565342'),0.9)); // das Schildchen schuetzt den Schuetzen
+      } else if(at22x==='bazooka'){ // V22x: die Bazooka der US-Truppen, schlanke Roehre ohne Rueckstoss
+        rodR(V,Q,0,-3,gy+15,23,-3,gy+16.8,0.75,hx('#4a4a45'));
+        rodR(V,Q,0,3,gy+15,21,3,gy+16.8,0.75,hx('#4a4a45'));
+      } else { // V22x: der PIAT der Briten und Kanadier, dickes Gehaeuse mit kurzem Lauf
+        rodR(V,Q,0,-3,gy+15,21,-3,gy+17,1.15,hx('#3f4348'));
+        rodR(V,Q,0,3,gy+15,19,3,gy+17,1.15,hx('#3f4348'));
+        boxR(V,Q,15,0,3.4,1.6,gy+15.2,gy+16.4,hx('#4a4033')); // das dicke Gehaeuse um die Feder
+      }
       rodR(V,Q,9,0,gy+13.4,14,0,gy+15.6,0.5,hx('#4a3f30'));
     }
-    if(sq.key==='art'){ artBody(V,Q,gy); } // V22w: die leFH 18 als echte Haubitze mit Raedern, Schild und Lafette
+    if(sq.key==='art'){ artBody(V,Q,gy,sq.side==='e'); } // V22x: die Haubitze im Look der jeweiligen Armee
   }
-  function artBody(V,Q,gy){ // V22w: die 10,5-cm-Feldhaubitze leFH 18 in echten Proportionen: 3,33 m Rohr, rund 1,8 m Schild, Raeder quer
-    rodR(V,Q,-2,10.2,gy+6.5,-2,13.2,gy+6.5,6,hx('#3a352c')); // das rechte Rad als Scheibe quer zur Fahr-Richtung
-    rodR(V,Q,-2,-10.2,gy+6.5,-2,-13.2,gy+6.5,6,hx('#3a352c')); // das linke Rad
-    kugel22u(V,Q,-2,13.2,gy+6.5,1.4,hx('#2c2f33')); kugel22u(V,Q,-2,-13.2,gy+6.5,1.4,hx('#2c2f33')); // die Rad-Naben
-    rodR(V,Q,-2,5,gy+3.5,-34,8,gy+2,1.1,hx('#4a4033')); // die rechte Lafetten-Schwinge nach hinten
-    rodR(V,Q,-2,-5,gy+3.5,-34,-8,gy+2,1.1,hx('#4a4033')); // die linke Lafette
-    boxR(V,Q,3,0,2.2,26,gy+3,gy+25,hx('#41503f')); // der Schild, rund 1,8 m hoch wie die leFH 18
-    torsoK(V,Q,3,0,gy+24.4,3,0,gy+26.6,3.2,2.6,hx('#41503f')); // die abgerundete Schild-Kante oben
+  function artBody(V,Q,gy,wm){ // V22x: die Haubitze je Armee wie auf den Bildern: leFH 18 mit 3,33 m Rohr, 25-Pfaender der Alliierten
+    const sch22x=wm?hx('#41503f'):hx('#3f4a38'); // der Schild in Feldgrau oder Olive je Armee
+    const rad22x=wm?6:5; // die Raeder: die leFH mit grossen Scheiben, der 25-Pfaender etwas kleiner
+    rodR(V,Q,-2,10.2,gy+rad22x+0.5,-2,13.2,gy+rad22x+0.5,rad22x,hx('#3a352c')); // das rechte Rad als Scheibe quer zur Fahr-Richtung
+    rodR(V,Q,-2,-10.2,gy+rad22x+0.5,-2,-13.2,gy+rad22x+0.5,rad22x,hx('#3a352c')); // das linke Rad
+    kugel22u(V,Q,-2,13.2,gy+rad22x+0.5,1.4,hx('#2c2f33')); kugel22u(V,Q,-2,-13.2,gy+rad22x+0.5,1.4,hx('#2c2f33')); // die Rad-Naben
+    limbK(V,Q,-2,5,gy+3.5,-32,9,gy+2,1.3,1.1,hx('#4a4033')); // V22x: der rechte Kastenholm als dicker Traeg nach hinten
+    limbK(V,Q,-2,-5,gy+3.5,-32,-9,gy+2,1.3,1.1,hx('#4a4033')); // V22x: der linke Kastenholm, gespreizt wie die Spreizlafette
+    boxR(V,Q,-32,9,2.6,3.0,gy+1.0,gy+3.2,hx('#4a4033')); // V22x: der rechte Klappsporn am Holm-Ende
+    boxR(V,Q,-32,-9,2.6,3.0,gy+1.0,gy+3.2,hx('#4a4033')); // V22x: der linke Klappsporn, das Geschuetz gräbt sich beim Schuss fest
+    boxR(V,Q,3,0,2.2,26,gy+3,gy+25,sch22x); // der Schild, rund 1,8 m hoch
+    torsoK(V,Q,3,0,gy+24.4,3,0,gy+26.6,3.2,2.6,sch22x); // die abgerundete Schild-Kante oben
     rodR(V,Q,2,0,gy+19,46,0,gy+23.5,1.5,hx('#2c2f33')); // das Rohr, 3,33 m wie das der leFH 18
-    rodR(V,Q,46,0,gy+23.5,49,0,gy+23.8,2.1,hx('#23262a')); // die Rohr-Muedung
+    if(wm){ rodR(V,Q,46,0,gy+23.5,49,0,gy+23.8,2.1,hx('#23262a')); } // V22x: die Rohr-Muedung der leFH 18
+    else { rodR(V,Q,46,0,gy+23.5,48.5,0,gy+23.7,2.0,hx('#23262a')); rodR(V,Q,30,0,gy+21.7,33,0,gy+22.1,2.0,mulC(hx('#2c2f33'),1.5)); } // V22x: der 25-Pfaender mit Muedungs-Bremse und Haltering am Rohr
   }
-  function tankBody(V,sq){ // V22w: der Panzer IV in echten Proportionen: 5,92 m lang, 2,93 m breit, 2,68 m hoch gegen 1,75 m Soldat
+  function tankBody(V,sq){ // V22x: der Panzer je Armee wie auf den Bildern: Panzer IV mit Schuerzen, Sherman/Cromwell mit hohem Heck
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
     const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
     const gy=meshH(sq.x,sq.y);
     const pal=squadPal(S,sq);
     const hull=hx(pal.cloth), hull2=hx(pal.cloth2), track=hx('#2b2a24'), gun=hx('#33383d');
-    boxR(V,Q,0,16,85,8,gy+0.5,gy+13,track); // die rechte Kette, rund 40 cm breit und 90 cm hoch
-    boxR(V,Q,0,-16,85,8,gy+0.5,gy+13,track); // die linke Kette
-    boxR(V,Q,0,14.6,84,5.5,gy+6.3,gy+7.3,mulC(track,1.35)); // der helle Laufrollen-Streifen ueber den Ketten
-    boxR(V,Q,0,-14.6,84,5.5,gy+6.3,gy+7.3,mulC(track,1.35));
-    boxR(V,Q,-1,0,78,23,gy+6,gy+20,hull); // die Wanne zwischen den Ketten, der Bug steigt an
-    boxR(V,Q,34,0,10,23,gy+20,gy+26,hull); // der vordere Aufbau mit Fahrerluk
-    torsoK(V,Q,0,0,gy+20,0,0,gy+28.5,9.6,8.2,hull2); // der Turm als runder Kessel mit weicher Kuppe
-    kugel22u(V,Q,0,0,gy+28.5,3.4,hull2); // die Kommandanten-Kuppel
-    rodR(V,Q,8,0,gy+24.5,52,0,gy+27.5,1.8,gun); // die KwK 40, das Rohr ragt weit vor wie beim echten Panzer IV
-    rodR(V,Q,52,0,gy+27.5,56,0,gy+27.8,2.4,mulC(gun,0.8)); // die Muedungs-Bremse am Rohr-Ende
+    const wm=(sq.side==='e'); // V22x: die Wehrmacht faehrt den Panzer IV, die Alliierten Sherman und Cromwell
+    const laenge=wm?85:84, breite=wm?16:15; // V22x: beide rund 5,9 bis 6,0 m lang, aber der Sherman ist schmaler
+    boxR(V,Q,0,breite,laenge,8,gy+0.5,gy+13,track); // die rechte Kette, rund 40 cm breit und 90 cm hoch
+    boxR(V,Q,0,-breite,laenge,8,gy+0.5,gy+13,track); // die linke Kette
+    boxR(V,Q,0,breite-1.4,laenge-1,5.5,gy+6.3,gy+7.3,mulC(track,1.35)); // der helle Laufrollen-Streifen ueber den Ketten
+    boxR(V,Q,0,-(breite-1.4),laenge-1,5.5,gy+6.3,gy+7.3,mulC(track,1.35));
+    if(wm){ // V22x: der Panzer IV Ausf. H mit Blechschuerzen ueber den Ketten, das Markenzeichen der Spaetkriegs-Wagen
+      boxR(V,Q,-1,0,78,23,gy+6,gy+20,hull); // die Wanne zwischen den Ketten, der Bug steigt an
+      boxR(V,Q,34,0,10,23,gy+20,gy+26,hull); // der vordere Aufbau mit Fahrerluk
+      boxR(V,Q,0,19.4,74,0.8,gy+9.5,gy+20.5,mulC(hull,0.85)); // die rechte Schuerze haengt seitlich ueber der Kette
+      boxR(V,Q,0,-19.4,74,0.8,gy+9.5,gy+20.5,mulC(hull,0.85)); // die linke Schuerze
+      boxR(V,Q,-40,17.5,4,3.5,gy+9,gy+12,hx('#3a3a34')); // V22x: die Ersatzketten am Heck
+      torsoK(V,Q,0,0,gy+20,0,0,gy+28.5,9.6,8.2,hull2); // der Turm als runder Kessel mit weicher Kuppe
+      kugel22u(V,Q,0,0,gy+28.5,3.4,hull2); // die Kommandanten-Kuppel
+      rodR(V,Q,8,0,gy+24.5,52,0,gy+27.5,1.8,gun); // die KwK 40, das Rohr ragt weit vor wie beim echten Panzer IV, 5,92 m lang
+      rodR(V,Q,52,0,gy+27.5,56,0,gy+27.8,2.4,mulC(gun,0.8)); // die Muedungs-Bremse am Rohr-Ende
+    } else { // V22x: der Sherman der US-Truppen und der Cromwell der Briten mit hohem Heck und Turm mittig
+      boxR(V,Q,0,0,80,22,gy+6,gy+21,hull); // die hohe Wanne, beim Sherman steht der Motorraum hoch an
+      boxR(V,Q,28,0,8,22,gy+21,gy+24.5,hull); // die vordere Fahrer-Haube
+      torsoK(V,Q,-8,0,gy+21,-8,0,gy+29.5,8.6,7.4,hull2); // der Turm sitzt mittig-hinten wie beim Sherman
+      kugel22u(V,Q,-8,1.8,gy+29.5,2.4,hull2); // die Kommandanten-Kuppel
+      boxR(V,Q,-8,0,1.8,20,gy+23,gy+24,hull); // der Turmkorb als schmales Band unter der Kuppel
+      rodR(V,Q,0,0,gy+25,46,0,gy+27,1.7,gun); // die 75-mm-Kanone ragt weit vorn
+      rodR(V,Q,-36,6,gy+8,-38,6,gy+12,1.1,hx('#3a3a34')); // V22x: die Auspuff-Rohre am Heck
+      rodR(V,Q,-36,-6,gy+8,-38,-6,gy+12,1.1,hx('#3a3a34'));
+    }
   }
   function lvtBody(V,sq){ // V22w: das Landungsboot LVT-4 Buffalo in echten Proportionen: 7,95 m lang, 3,25 m breit, die Ketten laufen um den Rumpf
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
@@ -5449,6 +5496,7 @@ const KG3D=(function(){
     const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
     const style=(sq.side==='e')?'wm':(S.fac==='usa'?'us':'brit'); // jede Armee mit eigenem Helm und eigenen Uniform-Farben
     const gun=hx('#3f4348'), gunD=hx('#2c2f33');
+    const mg22x=(sq.side==='e')?'mg42':((S.fac==='usa')?'browning':'vickers'); // V22x: jedes Heer mit seinem echten MG
     const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
     if(sq.path){ // V22s: unterwegs tragen zwei Soldaten das MG, im Stand liegt der Schuetze dahinter, der Lader kniet daneben
       // V22o: das MG in echter Groesse: MG 42 1,23 m und Vickers 1,16 m gegenueber 1,70 m Soldat, hier rund 20 Einheiten bei 28 grossen Figuren
@@ -5458,6 +5506,9 @@ const KG3D=(function(){
       rodR(V,Q,18.4,0,gy+20.3,19.6,0,gy+20.3,0.42,gunD); // die Muendung
       rodR(V,Q,11.5,0,gy+19.6,14.6,2.1,gy+15.5,0.26,gunD); // das zusammengelegte Zweibein am Lauf
       rodR(V,Q,11.5,0,gy+19.6,14.6,-2.1,gy+15.5,0.26,gunD);
+      if(mg22x==='vickers'){ kugel22u(V,Q,14.2,0,gy+20.1,2.1,hx('#4a5058')); } // V22x: die Wassertrommel der Vickers um den Lauf
+      else if(mg22x==='mg42'){ boxR(V,Q,12.4,0,0.9,2.4,gy+20.4,gy+21.2,hx('#23262a')); } // V22x: der Laufwechsel-Griff der MG 42
+      else { boxR(V,Q,10.5,2.6,1.6,1.8,gy+18.4,gy+20.2,hx('#6e5230')); } // V22x: die Munitionskiste neben der Browning
       figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1,walkPh22q(sq)); // der vordere Mann im Takt, die Haende am Zweibein
       if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg, die Munitionskiste bleibt weg
         figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+4)%8); // der zweite Mann dahinter im Gegentakt, die Haende am Griff
@@ -5469,6 +5520,9 @@ const KG3D=(function(){
       rodR(V,Q,18.4,0,gy+9.1,19.6,0,gy+9.1,0.42,gunD); // die Muendung
       rodR(V,Q,11.5,0,gy+8.9,14.4,2.6,gy+0.5,0.26,gunD); // das Feldgestell steht mit beiden Beinen vorn am Boden
       rodR(V,Q,11.5,0,gy+8.9,14.4,-2.6,gy+0.5,0.26,gunD);
+      if(mg22x==='vickers'){ kugel22u(V,Q,13.8,0,gy+9.0,2.1,hx('#4a5058')); } // V22x: die Wassertrommel der Vickers auch im Stand
+      else if(mg22x==='mg42'){ boxR(V,Q,11.9,0,0.9,2.4,gy+9.5,gy+10.3,hx('#23262a')); boxR(V,Q,9.8,2.2,1.5,1.7,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: Laufwechsel-Griff und Munitionskiste der MG 42
+      else { boxR(V,Q,10.2,2.4,1.6,1.8,gy+1.0,gy+2.8,hx('#6e5230')); } // V22x: die Munitionskiste der Browning am Gestell
       figK(V,Q,5.8,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1,0); // der Schuetze hinter dem Lauf, beide Haende am Gehaeuse
       if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg
         figK(V,Q,-3.8,5.6,'knie',gy,uni,hel,skn,style,'frei',sd+3,0); // der Lader kniet daneben und reicht die Gurtbox
