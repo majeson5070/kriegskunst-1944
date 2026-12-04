@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22p · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22q · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22p · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22q · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5632,7 +5632,10 @@ const KG3D=(function(){
       tri(V,B[0],B[1],B[2],cE[0],cE[1],cE[2], rB[i2][0],rB[i2][1],rB[i2][2],cE[0],cE[1],cE[2], rB[i][0],rB[i][1],rB[i][2],cE[0],cE[1],cE[2]);
     }
   }
-  function figK(V,Q,fx,fz,pose,gy,uni,hel,skn,style,mode,sd2){ // V22o: der Soldat mit echten Proportionen: Schulterlinie, Tornister, Knie, Stiefel und Schritt-Stellung
+  function walkPh22q(sq){ // V22q: der Schritt-Takt, fuenf Wechsel je Sekunde, stehende Truppen ohne Takt
+    return sq.path?(Math.floor(S.time*5)%2):0;
+  }
+  function figK(V,Q,fx,fz,pose,gy,uni,hel,skn,style,mode,sd2,ph){ // V22o: der Soldat mit echten Proportionen: Schulterlinie, Tornister, Knie, Stiefel und Schritt-Stellung
     fx+=(fr22j(sd2)-0.5)*2.2; fz+=(fr22j(sd2+0.5)-0.5)*1.6;
     const dk=mulC(uni,0.66), bt=mulC(uni,0.5);
     const stief=function(x,z){ // kurzer dunkler Stiefel, die Spitze zeigt in Blickrichtung
@@ -5643,27 +5646,30 @@ const KG3D=(function(){
         rodR(V,Q,fx+2.4,fz+0.4,gy+shY-6,fx+8,fz+0.3,gy+shY+0.5,0.55,hx('#6e5230')); // der Holzschaft an der Schulter
         rodR(V,Q,fx+8,fz+0.3,gy+shY+0.5,fx+10.4,fz+0.2,gy+shY+2.2,0.42,hx('#4a4033')); // der Verschluss aus Stahl
         rodR(V,Q,fx+10.4,fz+0.2,gy+shY+2.2,fx+17.2,fz,gy+shY+6.4,0.28,hx('#33383d')); // der Lauf, insgesamt 1,13 m wie ein Lee-Enfield
-        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+5.8,fz+1.0,gy+shY-3.2,0.72,0.5,uni);
-        limbK(V,Q,fx+5.8,fz+1.0,gy+shY-3.2,fx+9,fz+0.4,gy+shY-1.6,0.5,0.4,uni);
-        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+6.4,fz-0.8,gy+shY-2.4,0.72,0.5,uni);
-        limbK(V,Q,fx+6.4,fz-0.8,gy+shY-2.4,fx+9.6,fz-0.3,gy+shY-4.2,0.5,0.4,uni); // beide Haende am Gewehr, mit Ellbogen
+        const wp22q=(ph? -0.55: 0.55); // V22q: die Gewehr-Arme pumpen im Takt, die Haende bleiben an der Waffe
+        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.72,0.5,uni);
+        limbK(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,fx+9+wp22q,fz+0.4,gy+shY-1.6,0.5,0.4,uni);
+        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.72,0.5,uni);
+        limbK(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,fx+9.6-wp22q,fz-0.3,gy+shY-4.2,0.5,0.4,uni); // beide Haende am Gewehr, die Ellenbogen pendeln
       } else if(mode==='offz'){ // V22p: der Offizier zieht die Pistole, er kann sich wehren
         limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+4.4,fz+2.4,gy+shY-3.6,0.74,0.52,uni);
         limbK(V,Q,fx+4.4,fz+2.4,gy+shY-3.6,fx+7.4,fz+1.4,gy+shY-3.2,0.5,0.42,uni); // der Arm winkelt zum Griff
         rodR(V,Q,fx+7.4,fz+1.4,gy+shY-3.2,fx+10.6,fz+1.1,gy+shY-3.6,0.3,hx('#2c2f33')); // die Pistole, rund 20 cm wie ein Enfield-Revolver
         rodR(V,Q,fx+7.6,fz+1.4,gy+shY-3.4,fx+7.2,fz+1.3,gy+shY-5.4,0.34,hx('#4a3f30')); // der Griff aus Holz
-        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4,fz-3.8,gy+shY-9.2,0.72,0.5,uni); // die freie Hand entspannt
+        const sw22o=(ph? -1: 1); // V22q: die freie Hand des Offiziers schwingt im Takt
+        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.72,0.5,uni);
       } else if(mode==='vorn'){
         limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+7,fz+1.5,gy+shY-4,0.78,0.55,uni);
         limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+7,fz-1.5,gy+shY-4,0.78,0.55,uni); // beide Haende greifen nach vorn
       } else {
-        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+1.4,fz+3.8,gy+shY-9.2,0.72,0.5,uni);
-        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4,fz-3.8,gy+shY-9.2,0.72,0.5,uni); // die Arme haengen entspannt
+        const sw22q=(ph? -1: 1); // V22q: die freien Arme schwingen gegen die Beine
+        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+1.4+2.6*sw22q,fz+3.6,gy+shY-9.2+1.4*sw22q,0.72,0.5,uni);
+        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4-2.6*sw22q,fz-3.6,gy+shY-9.2-1.4*sw22q,0.72,0.5,uni); // V22q: die haengenden Arme pendeln im Takt
       }
     };
     const ober=function(){ // der gemeinsame Oberkoerper: Ruecken mit Tornister, Schulterlinie, Kopf mit Helm
-      torsoK(V,Q,fx,fz,gy+9.8,fx,fz,gy+12.3,2.05,1.95,uni); // V22p: die Huefte als eigener Absatz zwischen Rumpf und Beinen
-      boxR(V,Q,fx,fz,4.5,4.9,gy+12.2,gy+13.1,hx('#54432c')); // V22p: der Leder-Guertel um die Huefte, die Figur hat eine Taille
+      torsoK(V,Q,fx,fz,gy+9.6,fx,fz,gy+12.2,1.5,2.05,uni); // V22q: die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken, kein Kasten mehr
+      torsoK(V,Q,fx,fz,gy+12.2,fx,fz,gy+13.0,2.08,2.0,hx('#54432c')); // V22q: der Leder-Guertel als runder Reif um die Huefte statt des Blocks
       torsoK(V,Q,fx,fz,gy+11.5,fx,fz,gy+20.5,2.0,2.5,uni);
       torsoK(V,Q,fx-1.7,fz,gy+16.6,fx-1.7,fz,gy+20.2,1.35,1.25,dk); // der Tornister auf dem Ruecken
       torsoK(V,Q,fx,fz+2.7,gy+20.3,fx,fz-2.7,gy+20.3,1.35,1.35,uni); // die Schulterlinie traegt die Arme
@@ -5699,15 +5705,16 @@ const KG3D=(function(){
       torsoK(V,Q,fx,fz,gy+9,fx,fz,gy+18.5,1.85,2.35,uni);
       torsoK(V,Q,fx,fz,gy+18.2,fx,fz,gy+21.3,1.38,1.08,skn); // V22p: der Kopf auch beim Knien gross und sichtbar
       helmK(V,Q,fx,fz,2.2,gy+21.1,1.95,hel,style); // V22p: der Helm sitzt auf dem Kopf
-      boxR(V,Q,fx,fz,4.1,4.4,gy+9.3,gy+10.2,hx('#54432c')); // V22p: der Guertel auch beim Knien
+      torsoK(V,Q,fx,fz,gy+9.2,fx,fz,gy+10.0,1.95,1.9,hx('#54432c')); // V22q: der runde Guertel-Reif auch beim Knien, ohne Kasten
       armSet(18.2);
-    } else if(pose==='marsch'){ // der Schritt: das vordere Bein vor, das hintere zurueck, wie ein laufender Soldat
-      torsoK(V,Q,fx,fz+1.7,gy+11.5,fx+2.4,fz+1.9,gy+6.2,1.25,0.85,uni);
-      limbK(V,Q,fx+2.4,fz+1.9,gy+6.2,fx+3.6,fz+2.1,gy+1.8,0.72,0.5,uni);
-      stief(fx+3.6,fz+2.1);
-      torsoK(V,Q,fx,fz-1.7,gy+11.5,fx-2.2,fz-1.9,gy+6.2,1.25,0.85,uni);
-      limbK(V,Q,fx-2.2,fz-1.9,gy+6.2,fx-3.4,fz-2.1,gy+1.8,0.72,0.5,uni);
-      stief(fx-3.4,fz-2.1);
+    } else if(pose==='marsch'){ // der Schritt: die Beine wechseln im Takt, wie ein laufender Soldat
+      const sw22q=(ph? -1: 1); // V22q: der Takt, die Beine wandern gegenlaeufig vor und zurueck
+      torsoK(V,Q,fx,fz+1.7,gy+11.5,fx+2.5*sw22q,fz+1.9,gy+6.2,1.25,0.85,uni);
+      limbK(V,Q,fx+2.5*sw22q,fz+1.9,gy+6.2,fx+3.7*sw22q,fz+2.1,gy+1.8,0.72,0.5,uni);
+      stief(fx+3.7*sw22q,fz+2.1);
+      torsoK(V,Q,fx,fz-1.7,gy+11.5,fx-2.5*sw22q,fz-1.9,gy+6.2,1.25,0.85,uni);
+      limbK(V,Q,fx-2.5*sw22q,fz-1.9,gy+6.2,fx-3.7*sw22q,fz-2.1,gy+1.8,0.72,0.5,uni);
+      stief(fx-3.7*sw22q,fz-2.1); // V22q: die Fussspitzen wandern mit, der Gang lebt
       ober();
       armSet(20.3);
     } else { // die stehende Figur mit leichtem Stand und Stiefeln
@@ -5736,7 +5743,7 @@ const KG3D=(function(){
     for(let i=0;i<n;i++){
       const lz=(i-(n-1)/2)*8.5;
       const md22p=(sq.key==='cmd')?'offz':((sq.key==='at')?'vorn':(waffe?'waffe':'frei')); // V22p: der Offizier mit Pistole, die Panzerabwehr stuetzt das Rohr
-      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7); // V22n: die Panzerabwehr traegt kein Gewehr, beide Haende am Rohr
+      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,md22p,sd+i*5.7,(walkPh22q(sq)+i)%2); // V22q: jede Figur im eigenen Versatz, die Panzerabwehr stuetzt das Rohr
     }
     if(sq.key==='medi'){ // V22l: die Sanitaeter tragen das weisse Kennzeichen auf der Brust
       for(let i=0;i<n;i++){ boxR(V,Q,3.4,(i-(n-1)/2)*8.5,3.0,1.6,gy+16.4,gy+18.6,hx('#dedad0')); }
@@ -5769,10 +5776,10 @@ const KG3D=(function(){
     rodR(V,Q,18.4,0,gy+20.3,19.6,0,gy+20.3,0.42,gunD); // die Muendung
     rodR(V,Q,11.5,0,gy+19.6,14.6,2.1,gy+15.5,0.26,gunD); // das zusammengelegte Zweibein am Lauf
     rodR(V,Q,11.5,0,gy+19.6,14.6,-2.1,gy+15.5,0.26,gunD);
-    figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1); // der vordere Mann im Schritt, die Haende am Zweibein
+    figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1,walkPh22q(sq)); // der vordere Mann im Takt, die Haende am Zweibein
     const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
     if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg, die Munitionskiste bleibt weg
-      figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3); // der zweite Mann im Schritt dahinter, die Haende am Griff
+      figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+1)%2); // der zweite Mann dahinter im Gegentakt, die Haende am Griff
     }
   }
   function auraMark22p(V,cc,sq){ // V22p: die goldene Raute ueber den Figuren, zur Kamera gedreht, fuer Truppen mit Offiziers-Bonus
@@ -5787,7 +5794,7 @@ const KG3D=(function(){
     let s='';
     for(const sq of S.squads){
       if(sq.gone||sq.dead) continue;
-      if(sq.side==='p'||squadVisibleF(S,sq)) s+=sq.id+'|'+Math.round(sq.x*0.5)+','+Math.round(sq.y*0.5)+'|'+sq.face.toFixed(2)+'|'+Math.round(sq.hp)+'|'+(sq.path?'m':'s')+';'; // V22o: der Schritt gehoert in den Stempel, Ankommen baut neu
+      if(sq.side==='p'||squadVisibleF(S,sq)) s+=sq.id+'|'+Math.round(sq.x*0.5)+','+Math.round(sq.y*0.5)+'|'+sq.face.toFixed(2)+'|'+Math.round(sq.hp)+'|'+(sq.path?('m'+walkPh22q(sq)):'s')+';'; // V22o: der Schritt gehoert in den Stempel, Ankommen baut neu
     }
     return s;
   }
