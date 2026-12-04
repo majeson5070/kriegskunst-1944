@@ -9,26 +9,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: base64-Stuecke von career_tail.js bauen
+      - name: base64-Kopien der Bau-Dateien bauen
         run: |
           mkdir -p stuecke
-          base64 -w 0 career_tail.js | split -b 28000 - stuecke/ct_
-          wc -c career_tail.js
-          sha256sum career_tail.js
+          base64 -w 0 strict_head.js > stuecke/sh.b64
+          base64 -w 0 diorama/build_diorama.js > stuecke/bd.b64
+          base64 -w 0 diorama/diorama_app.js > stuecke/da.b64
+          base64 -w 0 diorama/dio_test.js > stuecke/dt.b64
+          sha256sum strict_head.js diorama/*.js
       - name: Stuecke committen
         run: |
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
           git add stuecke
-          git commit -m "Temporaer: career_tail.js als base64-Stuecke fuer den Abruf"
+          git commit -m "Temporaer: base64-Kopien der Bau-Dateien fuer den Abruf"
           git push
-      - name: 20 Minuten Zeit fuer den Abruf lassen
-        run: sleep 1200
+      - name: 15 Minuten Zeit fuer den Abruf lassen
+        run: sleep 900
       - name: Stuecke wieder entfernen
         run: |
-          git pull
+          git pull || true
           rm -rf stuecke
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
-          git commit -am "Aufraeumen: base64-Stuecke wieder entfernen"
-          git push
+          git commit -am "Aufraeumen: base64-Stuecke wieder entfernen" || true
+          git push || true
