@@ -545,3 +545,25 @@ FALLSTRICK DIESES MAL: Der Stuecke-Abruf nach Reset lieferte ALTE Basis64-Stueck
 PUSHES/BEWEISE (4. Dezember 2026): kriegskunst-1944 Commit (game.js 6a5956f5, CANVAS.md 31bd75b2, career_tail.js c46d2acf, diorama/build_diorama.js d7fd5958, diorama/dio_test.js 2bd12462). majeson5070.github.io: index.html 7e638260, diorama.html f823bb0a (118339 B). Live mit Cache-Buster: Spiel V22y, Diorama-Footer 'Diorama D3 · Spiel-Stand: V22y'. Die Actions-API blockte beim Status-Check (Tool-Meldung), Beweis stattdessen: lokal identische Suite gruen + Block2 byte-identisch (cmp) + Pages-Deployment erfolgreich.
 
 BAUPLAN-APP aktualisiert: Panzer (Laufrollen, Bug-MG), LVT (Waffen-Ring), MG (knieender Schuetze, hoeheres MG), Haubitze (Richtaufsatz, Munitionskiste).
+
+## V22z (4. Dezember 2026): Koerperbau der Figuren: ganze Fuesse, Haende an der Waffe, Hals und Gesicht
+
+Nutzer-Kritik im Diorama: Die Figuren liefen auf Zehenspitzen, sollten auf dem ganzen Fuss stehen mit abgerundeten Fuessen; die Haende sollten die Waffen beruehren; die Figuren haetten keinen Hals und keine Gesichter; die Grafik solle noch weichere Abrundungen bekommen. Bewusst ANDERER Ansatz als V22x (Ausstattung) und V22y (Mechanik): V22z = KOERPERBAU/ANATOMIE.
+
+V22z-AENDERUNGEN (game.js, Marker 'V22z:' 33 Stellen):
+- stief: runde Sohle als liegende torsoK-Kapsel von der Ferse (x-0.9) bis zur Spitze (x+1.9) plus Knoechel-limbK statt der schraegen Zehenspitzen-Stange; die Figur steht auf dem ganzen Fuss, Sohl-Unterkante bei Stuetz-Phasen gy+0.05 bis 0.2. Knie-Pose: zusaetzlich der hintere Fuss als Kapsel nach hinten am Boden.
+- figK-Signatur mit 14. Parameter hnd=[x1,z1,y1,x2,z2,y2] (figure-relativ): mode 'vorn' setzt beide Haende genau auf die Waffe (ohne hnd bleibt der alte Standard-Punkt). Gewehr (mode 'waffe'): Hand 1 ruht auf dem Holzschaft (shY-1.4 statt -3.0), Hand 2 greift am Verschluss (shY+1.5 statt +0.2), vorher schwebten beide unter der Waffe.
+- Waffe-Punkte je Team: Panzerabwehr beide Haende am Rohr (x7 und x9.5, z je +-0.55 um die Rohr-Achse, pro Figur auf die naehere der zwei Rohre gerechnet), MG-Marsch vorderer Mann am Gehaeuse (4/6.5), hinterer Mann an der Schulterstuetze (7/4.5), MG-Stand Schuetze am Gehaeuse (2/4.5).
+- Hals: in ober() 20.2->22.6 (r 1.02->0.84) statt bis 21.9 (r 1.15->0.95), Kopf 22.5->25.6 statt 21.7->24.9, Helm y0 25.4 statt 24.7, Offiziers-Muetze um 0.7 hoeher; beim Knien ebenso (Hals bis 20.5, Kopf bis 23.5, Helm 23.3).
+- Gesicht: zwei Augen (kugel22u r0.27 #23262a) plus Nase (r0.36 mulC(skn,0.88)) in allen drei Haltungen (stehen/marsch, knien, Bauchlage kleiner).
+- Weichere Rundungen: torsoK N 8->10 Seiten, limbK N 7->9, helmK N 8->10 und NBand 4->5, rodR 6->8 Seiten.
+
+PINS (Suite 692 PASS / 63 Sektionen): kugel22u 67->76, torsoK 28->30, '(k+1)%6'->'(k+1)%8'===2, Nadelzeile V22m auf 'const N=10, NB=3', 'const N=9, a00=0.4', 'const N=10, NBand=5' umgestellt, 'Zweibein'===2->1, Version 'Spiel-Stand: V22z · 4. Dezember 2026' 2x, career_tail 12 lange plus 2 kurze Versions-Nadeln (Zeilen 871/873). NEUE Sektion 63: 13 Nadel-Checks (V22z:===33, Fuss-Sohle, hinterer Fuss, Gewehr-Haende, hnd, Team-Haende, Gesicht, Hals, Rundungen) plus Verhalten (Frame ok, inf-Tot schrumpft >300 Ecken, Panzerabwehr im Marsch, 0 orphanDraws).
+
+FEHLERFALLEN V22z: (a) Ein neuer Kommentar mit 'Bauchlage' erhoehte die alte V22k-Nadel 'Bauchlage'===1 auf 2: Nadel-Woerter (Bauchlage, Kniestand, Stahlhelm, Ellbogen, Holzpuppe) vor dem Schreiben gegen die Suite messen, im Zweifel umschreiben ('am Boden im Liegen'). (b) Die Suite liest CANVAS.md im work-Ordner: ERST montieren, DANN laufen (V21b-Falle). (c) index.html = tail -n +7 CANVAS.md, NICHT per split('---\n'), das Front-Matter hat ZWEI '---'. (d) GLM und mkGL leben in career_tail, nicht in strict_head: Standalone-Smoke braucht die mkGL-Extraktion (sed -n '667,699p' career_tail.js) plus document.createElement-Override. (e) MemoryLimitError beim ersten Push (17 ops): der Push ging trotzdem durch, alle vier Blob-SHAs danach bewiesen.
+
+PUSHES/BEWEISE (4. Dezember 2026): kriegskunst-1944 CI-Commit (CANVAS.md a4d35ea4, game.js a3fe4c84, strict_head.js a9a1dfc6, career_tail.js 702d1bae) plus Commit e8bc65f0 (index.html a071ac1a, dio/build_diorama.js ee51ed24, dio/dio_test.js 721f6235). majeson5070.github.io: index.html d4a15ccf, diorama.html 9b878ca5 (120954 B, Blob a232cc56). Live mit Cache-Buster: Spiel zeigt V22z 2x ohne V22y-Rest, Diorama-Fusszeile 'Diorama D3 · Spiel-Stand: V22z'. Smoke: 400 Ticks 0 Fehler, Marsch unitBN 97737, Stand 83715, 0 orphanDraws.
+
+BAUPLAN-APP aktualisiert: Schuetzentrupp (ganzer Fuss, Hals, Gesicht, Haende an der Waffe), MG (Haende am Gehaeuse, Fuesse beim Knien), im Vorfeld schon Panzer/LVT/Haubitze von V22y.
+
+Umgebungs-Reset-Routine bewaehrt: game.js aus CANVAS-Block 2 extrahiert, Stuecke-Workflow per Kommentar-Zeile in der Workflow-Datei neu getriggert (Commit b8d14b4), Abruf mit Cache-Buster ?frisch=. WICHTIG: der elfte ct-Abruf (ct_ag, 99 Zeichen) war eine Netzwerk-Fehlermeldung, KEIN echtes Stueck; career_tail.js = ct_aa..ct_af (165980 Base64-Zeichen = 124485 B). Nach dem Dekodieren IMMER Blob-SHA pruefen.
