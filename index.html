@@ -255,7 +255,7 @@
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22k · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22l · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -426,7 +426,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22k · 3. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22l · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -5492,12 +5492,13 @@ const KG3D=(function(){
     const ccE=mulC(c,0.5);
     quadC(V,eB[0].concat(ccE),eB[1].concat(ccE),eB[2].concat(ccE),eB[3].concat(ccE));
   }
-  function helmK(V,Q,cx,cz,r,y0,h,c,steel){ // V22j: runde Helm-Kuppel in Bogen-Baendern, Wehrmacht hoch, Alliierte mit Schirm
+  function helmK(V,Q,cx,cz,r,y0,h,c,style){ // V22l: Helm je Armee: Wehrmacht hoch mit Rand, Briten und Kanadier flach mit weitem Schirm, US mit schmalem Rand
     const N=5, NBand=4, a00=0.4;
+    const hE=(style==='brit')?h*0.62:h; // V22l: der Brodie der West-Alliierten ist deutlich flacher
     let ring=[];
     for(let i=0;i<=N;i++){ const a=i/N*6.2832+a00; ring.push(Q(cx+Math.cos(a)*r,cz+Math.sin(a)*r,y0)); }
     for(let b2=1;b2<=NBand;b2++){
-      const t=b2/NBand, rr=r*Math.sqrt(Math.max(0.001,1-t*t)), yy=y0+h*(t*t*0.25+t*0.75);
+      const t=b2/NBand, rr=r*Math.sqrt(Math.max(0.001,1-t*t)), yy=y0+hE*(t*t*0.25+t*0.75);
       const nring=[];
       for(let i=0;i<=N;i++){ const a=i/N*6.2832+a00; nring.push(Q(cx+Math.cos(a)*rr,cz+Math.sin(a)*rr,yy)); }
       for(let i=0;i<N;i++){
@@ -5507,17 +5508,23 @@ const KG3D=(function(){
       }
       ring=nring;
     }
-    if(steel){ // V22j: am Helm der Wehrmacht ein kleiner Kranz, der Rand steht ab
+    if(style==='wm'){ // V22l: am Helm der Wehrmacht ein kleiner Kranz, der Rand steht ab
       for(let i=0;i<N;i++){
         const a0=i/N*6.2832+a00, a1=(i+1)/N*6.2832+a00;
         const cc=mulC(c,li22j((a0+a1)/2)*0.86);
-        quadC(V,Q(cx+Math.cos(a0)*r*1.13,cz+Math.sin(a0)*r*1.13,y0+0.4).concat(cc),Q(cx+Math.cos(a1)*r*1.13,cz+Math.sin(a1)*r*1.13,y0+0.4).concat(cc),Q(cx+Math.cos(a1)*r,cz+Math.sin(a1)*r,y0).concat(cc),Q(cx+Math.cos(a0)*r,cz+Math.sin(a0)*r,y0).concat(cc));
+        quadC(V,Q(cx+Math.cos(a0)*r*1.13,cz+Math.sin(a0)*r*1.13,y0+hE*0.28).concat(cc),Q(cx+Math.cos(a1)*r*1.13,cz+Math.sin(a1)*r*1.13,y0+hE*0.28).concat(cc),Q(cx+Math.cos(a1)*r,cz+Math.sin(a1)*r,y0).concat(cc),Q(cx+Math.cos(a0)*r,cz+Math.sin(a0)*r,y0).concat(cc));
       }
-    } else { // V22j: am Helm der Alliierten der breite Schirm als flacher Kranz
+    } else if(style==='us'){ // V22l: der Helm der US-Truppen mit schmalem Rand
+      for(let i=0;i<N;i++){
+        const a0=i/N*6.2832+a00, a1=(i+1)/N*6.2832+a00;
+        const cc=mulC(c,li22j((a0+a1)/2)*0.82);
+        quadC(V,Q(cx+Math.cos(a0)*r*1.16,cz+Math.sin(a0)*r*1.16,y0+hE*0.1).concat(cc),Q(cx+Math.cos(a1)*r*1.16,cz+Math.sin(a1)*r*1.16,y0+hE*0.1).concat(cc),Q(cx+Math.cos(a1)*r,cz+Math.sin(a1)*r,y0+hE*0.1).concat(cc),Q(cx+Math.cos(a0)*r,cz+Math.sin(a0)*r,y0+hE*0.1).concat(cc));
+      }
+    } else { // V22l: am Helm der West-Alliierten der breite Schirm als flacher Kranz
       for(let i=0;i<N;i++){
         const a0=i/N*6.2832+a00, a1=(i+1)/N*6.2832+a00;
         const cc=mulC(c,li22j((a0+a1)/2)*0.8);
-        quadC(V,Q(cx+Math.cos(a0)*r*1.38,cz+Math.sin(a0)*r*1.38,y0+0.22).concat(cc),Q(cx+Math.cos(a1)*r*1.38,cz+Math.sin(a1)*r*1.38,y0+0.22).concat(cc),Q(cx+Math.cos(a1)*r,cz+Math.sin(a1)*r,y0+0.22).concat(cc),Q(cx+Math.cos(a0)*r,cz+Math.sin(a0)*r,y0+0.22).concat(cc));
+        quadC(V,Q(cx+Math.cos(a0)*r*1.45,cz+Math.sin(a0)*r*1.45,y0+hE*0.08).concat(cc),Q(cx+Math.cos(a1)*r*1.45,cz+Math.sin(a1)*r*1.45,y0+hE*0.08).concat(cc),Q(cx+Math.cos(a1)*r,cz+Math.sin(a1)*r,y0+hE*0.08).concat(cc),Q(cx+Math.cos(a0)*r,cz+Math.sin(a0)*r,y0+hE*0.08).concat(cc));
       }
     }
   }
@@ -5608,55 +5615,118 @@ const KG3D=(function(){
       tri(V,B[0],B[1],B[2],cE[0],cE[1],cE[2], rB[i2][0],rB[i2][1],rB[i2][2],cE[0],cE[1],cE[2], rB[i][0],rB[i][1],rB[i][2],cE[0],cE[1],cE[2]);
     }
   }
+  function figK(V,Q,fx,fz,pose,gy,uni,hel,skn,style,mode,sd2){ // V22l: eine ganze Figur mit Kopf, Helm, Rumpf, Armen und Beinen, jede Armee in ihren Farben
+    fx+=(fr22j(sd2)-0.5)*2.2; fz+=(fr22j(sd2+0.5)-0.5)*1.6;
+    const armSet=function(shY){ // V22l: die Arme je Haltung: Gewehr, entspannt oder nach vorn
+      if(mode==='waffe'){
+        rodR(V,Q,fx+2.2,fz,gy+13,fx+10.5,fz,gy+21.5,0.62,hx('#4a4033'));
+        limbK(V,Q,fx,fz+2.7,gy+shY,fx+5.4,fz+0.8,gy+16.6,0.75,0.55,uni);
+        limbK(V,Q,fx,fz-2.7,gy+shY,fx+6.6,fz-0.6,gy+14.5,0.75,0.55,uni); // V22l: beide Haende am Gewehr
+      } else if(mode==='vorn'){
+        limbK(V,Q,fx,fz+2.7,gy+shY-2.6,fx+7,fz+1.4,gy+shY-4,0.8,0.6,uni);
+        limbK(V,Q,fx,fz-2.7,gy+shY-2.6,fx+7,fz-1.4,gy+shY-4,0.8,0.6,uni); // V22l: beide Haende greifen nach vorn
+      } else {
+        limbK(V,Q,fx,fz+2.7,gy+shY-0.2,fx+1.2,fz+3.6,gy+shY-8.8,0.75,0.55,uni);
+        limbK(V,Q,fx,fz-2.7,gy+shY-0.2,fx+1.2,fz-3.6,gy+shY-8.8,0.75,0.55,uni); // V22l: die Arme haengen entspannt
+      }
+    };
+    if(pose==='bauch'){ // V22l: die Bauchlage, der Koerper liegt laengs zur Feuer-Richtung
+      torsoK(V,Q,fx-6,fz,gy+2.4,fx+1.5,fz,gy+2.75,1.75,1.45,uni);
+      torsoK(V,Q,fx-6,fz+1.15,gy+2.3,fx-15,fz+1.5,gy+1.0,1.1,0.6,uni);
+      torsoK(V,Q,fx-6,fz-1.15,gy+2.3,fx-15,fz-1.5,gy+1.0,1.1,0.6,uni); // V22l: beide Beine liegen nach hinten
+      torsoK(V,Q,fx+2.2,fz,gy+2.6,fx+3.4,fz,gy+3.4,0.8,0.6,skn);
+      helmK(V,Q,fx+3.7,fz,2.0,gy+3.2,1.8,hel,style);
+      if(mode==='vorn'){ // V22l: die Arme greifen nach vorn oben zur Waffe
+        limbK(V,Q,fx+1.4,fz+1.7,gy+2.8,fx+9,fz+1.1,gy+8.2,0.7,0.5,uni);
+        limbK(V,Q,fx+1.4,fz-1.7,gy+2.8,fx+9,fz-1.1,gy+8.2,0.7,0.5,uni);
+      } else {
+        limbK(V,Q,fx+1.4,fz+1.7,gy+2.8,fx+7,fz+2.2,gy+4.2,0.7,0.5,uni);
+        limbK(V,Q,fx+1.4,fz-1.7,gy+2.8,fx+7,fz-2.2,gy+4.2,0.7,0.5,uni);
+      }
+    } else if(pose==='knie'){ // V22l: der Kniestand, beide Knie am Boden
+      torsoK(V,Q,fx,fz+1.3,gy+9,fx+4.8,fz+1.3,gy+5,1.35,1.0,uni);
+      torsoK(V,Q,fx,fz-1.3,gy+9,fx+4.8,fz-1.3,gy+5,1.35,1.0,uni); // V22l: Oberschenkel im Kniestand
+      limbK(V,Q,fx+4.8,fz+1.3,gy+5,fx-1.6,fz+1.5,gy+1.1,0.95,0.6,uni);
+      limbK(V,Q,fx+4.8,fz-1.3,gy+5,fx-1.6,fz-1.5,gy+1.1,0.95,0.6,uni); // V22l: die Unterschenkel knien am Boden
+      torsoK(V,Q,fx,fz,gy+9,fx,fz,gy+18.5,1.85,2.35,uni);
+      torsoK(V,Q,fx,fz,gy+18.3,fx,fz,gy+20,0.85,0.65,skn); // V22l: der Kopf ueber den Schultern
+      helmK(V,Q,fx,fz,2.2,gy+19.7,1.95,hel,style);
+      armSet(18.2);
+    } else { // V22l: die stehende Figur, das Rueckgrat traegt die Schultern
+      torsoK(V,Q,fx,fz+1.9,gy+12,fx,fz+2.3,gy+1.0,1.15,0.75,uni);
+      torsoK(V,Q,fx,fz-1.9,gy+12,fx,fz-2.3,gy+1.0,1.15,0.75,uni); // V22l: beide Beine tragen die Figur
+      torsoK(V,Q,fx,fz,gy+12,fx,fz,gy+21.5,2.0,2.6,uni);
+      torsoK(V,Q,fx,fz,gy+21.3,fx,fz,gy+23.1,0.9,0.7,skn); // V22l: der Kopf ueber den Schultern
+      helmK(V,Q,fx,fz,2.35,gy+22.8,2.05,hel,style);
+      armSet(21.3);
+    }
+  }
+  function footBody(V,sq){ // V22l: jedes Fuss-Team als echte Figuren mit Armen und Beinen, Nation-Farben aus der Armee-Palette
+    const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
+    const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
+    const gy=hAt(sq.x,sq.y);
+    const sd=sq.x*7.31+sq.y*3.7;
+    const pal=squadPal(S,sq);
+    const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
+    const style=(sq.side==='e')?'wm':(S.fac==='usa'?'us':'brit'); // V22l: Briten und Kanadier tragen den Brodie, die US-Truppen den runden Helm
+    const hpF=sq.hp/sq.maxhp;
+    const pl=KINDS[sq.key].pl;
+    const n=Math.max(1,Math.round(pl*(0.25+0.75*hpF)));
+    const waffe=!(sq.key==='medi'||sq.key==='cmd');
+    const pose=(sq.key==='at'||sq.key==='art')?'knie':'stand';
+    const shY=gy+1.4, shC=[0.03,0.05,0.03,0.24];
+    const sw=Math.max(18,n*9);
+    V.push(sq.x-sw,shY,sq.y-sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x+sw,shY,sq.y-sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x+sw,shY,sq.y+sw*0.6,shC[0],shC[1],shC[2],shC[3]);
+    V.push(sq.x-sw,shY,sq.y-sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x+sw,shY,sq.y+sw*0.6,shC[0],shC[1],shC[2],shC[3], sq.x-sw,shY,sq.y+sw*0.6,shC[0],shC[1],shC[2],shC[3]); // V22l: ein weicher Schatten unter der Gruppe
+    for(let i=0;i<n;i++){
+      const lz=(i-(n-1)/2)*8.5;
+      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,waffe?'waffe':'frei',sd+i*5.7);
+    }
+    if(sq.key==='medi'){ // V22l: die Sanitaeter tragen das weisse Kennzeichen auf der Brust
+      for(let i=0;i<n;i++){ boxR(V,Q,3.4,(i-(n-1)/2)*8.5,3.0,1.6,gy+16.4,gy+18.6,hx('#dedad0')); }
+    }
+    if(sq.key==='at'){ // V22l: die Panzerabwehr als schwere Waffe zwischen den Figuren
+      rodR(V,Q,3,-4.2,gy+15,20,-4.2,gy+17.5,1.1,hx('#4a3f30'));
+    }
+    if(sq.key==='art'){ // V22l: die Haubitze als kleiner Koerper mit Rohr und Raedern
+      boxR(V,Q,10,0,16,12,gy+1.5,gy+8,hx('#3f4348'));
+      rodR(V,Q,9,0,gy+9,28,0,gy+16,1.4,hx('#2c2f33'));
+      rodR(V,Q,4,7,gy+4,4,9,gy+4,2.6,hx('#2c2f33'));
+      rodR(V,Q,4,-7,gy+4,4,-9,gy+4,2.6,hx('#2c2f33'));
+    }
+  }
   function mgBody(V,sq){ // V22h: der MG-Trupp als echter Koerper in der Raum-Ansicht (Nutzer-Wahl Stufe 3)
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
     const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
     const gy=hAt(sq.x,sq.y);
     const sd=sq.x*7.31+sq.y*3.7;
-    disc22j(V,sq.x,sq.y,gy+0.22,15.5,13,hx('#5c5340'),9,sd); // V22j: Lehmscheibe unter der Stellung, sie sitzt im Boden statt darauf
+    disc22j(V,sq.x,sq.y,gy+1.0,64,54,hx('#5c5340'),11,sd); // V22j: Lehmscheibe unter der Stellung, sie sitzt im Boden statt darauf
     // V22h: weicher Bodenschatten nach Suedost, wie ihn die Haeuser tragen
-    const shY=gy+0.4, shC=[0.03,0.05,0.03,0.26];
-    V.push(sq.x-14,shY,sq.y-10,shC[0],shC[1],shC[2],shC[3], sq.x+21,shY,sq.y-10,shC[0],shC[1],shC[2],shC[3], sq.x+21,shY,sq.y+7,shC[0],shC[1],shC[2],shC[3]);
-    V.push(sq.x-14,shY,sq.y-10,shC[0],shC[1],shC[2],shC[3], sq.x+21,shY,sq.y+7,shC[0],shC[1],shC[2],shC[3], sq.x-14,shY,sq.y+7,shC[0],shC[1],shC[2],shC[3]);
+    const shY=gy+1.7, shC=[0.03,0.05,0.03,0.26];
+    V.push(sq.x-60,shY,sq.y-42,shC[0],shC[1],shC[2],shC[3], sq.x+85,shY,sq.y-42,shC[0],shC[1],shC[2],shC[3], sq.x+85,shY,sq.y+28,shC[0],shC[1],shC[2],shC[3]);
+    V.push(sq.x-60,shY,sq.y-42,shC[0],shC[1],shC[2],shC[3], sq.x+85,shY,sq.y+28,shC[0],shC[1],shC[2],shC[3], sq.x-60,shY,sq.y+28,shC[0],shC[1],shC[2],shC[3]);
     const wall=hx('#6d6353');
-    for(let i=0;i<4;i++){ const j=fr22j(sd+i*1.7), bx=6.5+(j-0.5)*1.3, bz=-6+i*4+(j-0.5)*1.8, bw=3.4+j*0.8, bg0=gy+j*0.45, bt=gy+2.6+j*0.75, bc=mulC(wall,0.88+j*0.24); boxR(V,Q,bx,bz,bw,4.6,bg0,bt,bc); bagTop(V,Q,bx,bz,bw,4.6,bg0,bt,bc); } // Wall vorn, der Lauf ragt darueber
-    for(let i=0;i<3;i++){ const j=fr22j(sd+9+i*1.7), bx=5.2+(j-0.5)*1.3, bz=-4+i*4+(j-0.5)*1.8, bw=3.2+j*0.7, bg0=gy+2.4+j*0.4, bt=gy+4.5+j*0.8, bc=mulC(wall,0.88+j*0.24); boxR(V,Q,bx,bz,bw,4.2,bg0,bt,bc); bagTop(V,Q,bx,bz,bw,4.2,bg0,bt,bc); } // zweite Lage, versetzt
+    for(let i=0;i<4;i++){ const j=fr22j(sd+i*1.7), bx=28+(j-0.5)*5.5, bz=-25+i*17+(j-0.5)*7.5, bw=15+j*3.4, bg0=gy+j*2.0, bt=gy+7.4+j*3.0, bc=mulC(wall,0.88+j*0.24); boxR(V,Q,bx,bz,bw,20,bg0,bt,bc); bagTop(V,Q,bx,bz,bw,20,bg0,bt,bc); } // Wall vorn, der Lauf ragt darueber
+    for(let i=0;i<3;i++){ const j=fr22j(sd+9+i*1.7), bx=22.5+(j-0.5)*5.5, bz=-17+i*17+(j-0.5)*7.5, bw=14+j*3.0, bg0=gy+6.9+j*1.6, bt=gy+10.6+j*2.6, bc=mulC(wall,0.88+j*0.24); boxR(V,Q,bx,bz,bw,19,bg0,bt,bc); bagTop(V,Q,bx,bz,bw,19,bg0,bt,bc); } // zweite Lage, versetzt
     const gun=hx('#3f4348'), gunD=hx('#2c2f33');
-    boxR(V,Q,0,0,4.4,3,gy+3.4,gy+5.6,gun); // Gehaeuse
-    rodR(V,Q,1.0,0,gy+4.95,9.2,0,gy+4.95,0.62,gun); // V22j: der Lauf als Zylinder, kein Brett mehr
-    rodR(V,Q,8.7,0,gy+4.95,9.9,0,gy+4.95,0.92,gunD); // Endstueck
-    for(let i=0;i<3;i++) boxR(V,Q,3.4+i*1.8,0,0.5,1.75,gy+4.55,gy+5.35,gunD); // Rippen am Rohr
-    rodR(V,Q,-0.5,1.6,gy+4.5, -3.2,5.0,gy+0.2, 0.22, hx('#4a4436')); // Stuetzbein links
-    rodR(V,Q,-0.5,-1.6,gy+4.5, -3.2,-5.0,gy+0.2, 0.22, hx('#4a4436')); // Stuetzbein rechts
-    rodR(V,Q,-1.5,0,gy+4.4, -3.8,0,gy+0.2, 0.22, hx('#4a4436')); // Stuetzbein hinten
-    const eSeite=(sq.side==='e');
-    const uni=hx(eSeite?'#4a4f42':'#5a5d40'), hel=hx(eSeite?'#3a4034':'#43472f');
-    torsoK(V,Q,-6.6,0,gy+1.45,-2.2,0,gy+1.7,1.5,1.28,uni); // V22k: die Bauchlage ist ein geformter Koerper von der Huette bis zur Schulter
-    for(let i=0;i<2;i++){ const s2=i?1:-1; torsoK(V,Q,-6.6,s2*0.95,gy+1.35,-9.4,s2*1.3,gy+0.95,0.8,0.5,uni); } // V22k: beide Beine liegen nach hinten in der Bauchlage
-    limbK(V,Q,-2.2,0,gy+1.75,-1.9,0,gy+2.25,0.75,0.6,uni); // V22k: der Nacken verbindet Schultern und Helm
-    helmK(V,Q,-1.9,0,1.5,gy+2.2,1.6,hel,eSeite); // V22j: der Kopf liegt vorne an der Waffe, der Helm ist eine runde Kuppel
-    rodR(V,Q,-2.2,1.6,gy+2.1, 0.8,1.0,gy+4.5, 0.26, uni); // V22j: beide Arme stuetzen sich auf die Waffe
-    rodR(V,Q,-2.2,-1.6,gy+2.1, 0.8,-1.0,gy+4.5, 0.26, uni);
+    boxR(V,Q,7,0,19,13,gy+8.8,gy+14.2,gun); // Gehaeuse
+    rodR(V,Q,16,0,gy+12.4, 33,0,gy+12.4, 1.35,gun); // V22j: der Lauf als Zylinder, kein Brett mehr
+    rodR(V,Q,32,0,gy+12.4, 35.4,0,gy+12.4, 1.95,gunD); // Endstueck
+    for(let i=0;i<3;i++) boxR(V,Q,19+i*3.4,0,1.1,3.8,gy+11.3,gy+13.5,gunD); // Rippen am Rohr
+    rodR(V,Q,4,2.8,gy+9, -5,15,gy+0.6, 0.9, hx('#4a4436')); // Stuetzbein links
+    rodR(V,Q,4,-2.8,gy+9, -5,-15,gy+0.6, 0.9, hx('#4a4436')); // Stuetzbein rechts
+    rodR(V,Q,1,0,gy+8.8, -12,0,gy+0.6, 0.9, hx('#4a4436')); // Stuetzbein hinten
+    const pal=squadPal(S,sq);
+    const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
+    const style=(sq.side==='e')?'wm':(S.fac==='usa'?'us':'brit'); // V22l: jede Armee mit eigenem Helm und eigenen Uniform-Farben
+    figK(V,Q,-19,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1); // V22l: der Schuetze als ganze Figur in der Bauchlage an der Waffe
     const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
     if(b>=2){ // V22h: der Lader kniet an der Munitionskiste, bei Verlusten faellt er zuerst weg
-      torsoK(V,Q,-2.6,-7,gy+1.5,-2.2,-7,gy+3.9,1.75,1.5,uni); // V22k: der Lader kniet mit aufrechtem Koerper hinter dem Gurt
-      limbK(V,Q,-2.2,-7,gy+3.9,-2.5,-7,gy+4.15,0.62,0.55,uni); // V22k: der Nacken traegt den Helm
-      torsoK(V,Q,-2.6,-7.45,gy+1.45,-1.0,-7.45,gy+1.05,0.95,0.72,uni); // V22k: Oberschenkel im Kniestand nach vorn
-      torsoK(V,Q,-2.6,-6.55,gy+1.45,-1.0,-6.55,gy+1.05,0.95,0.72,uni);
-      limbK(V,Q,-1.0,-7.45,gy+1.0,-3.5,-7.55,gy+0.35,0.62,0.45,uni); // V22k: die Unterschenkel knien am Boden
-      limbK(V,Q,-1.0,-6.55,gy+1.0,-3.5,-6.45,gy+0.35,0.62,0.45,uni);
-      helmK(V,Q,-2.5,-7,1.45,gy+4.15,1.55,hel,eSeite);
-      boxR(V,Q,-1.5,-10.5,4.4,3.2,gy+0.6,gy+3.4,hx('#4a3d2b'));
-      rodR(V,Q,-1.9,-6.1,gy+3.5, -1.7,-9.6,gy+3.1, 0.26, uni); // V22j: die Hand des Laders fuehrt den Munitionsgurt zur Kiste
+      figK(V,Q,-13,-32,'knie',gy,uni,hel,skn,style,'vorn',sd+3); // V22l: der Lader als kniende Figur, beide Haende zur Kiste
+      boxR(V,Q,-3,-36,20,14,gy+2.6,gy+15,hx('#4a3d2b'));
     }
     if(b>=3){ // V22h: der Beobachter deckt die Flanke
-      torsoK(V,Q,-2.1,8,gy+1.4,-1.7,8,gy+3.7,1.6,1.35,uni); // V22k: der Beobachter kniet mit aufrechtem Koerper zur Flanke
-      limbK(V,Q,-1.7,8,gy+3.7,-2.0,8,gy+3.95,0.58,0.5,uni); // V22k: der Nacken traegt den Helm
-      torsoK(V,Q,-2.1,7.6,gy+1.35,-0.7,7.6,gy+1.0,0.85,0.68,uni); // V22k: Oberschenkel im Kniestand nach vorn
-      torsoK(V,Q,-2.1,8.4,gy+1.35,-0.7,8.4,gy+1.0,0.85,0.68,uni);
-      limbK(V,Q,-0.7,7.6,gy+0.95,-3.0,7.5,gy+0.3,0.55,0.42,uni); // V22k: die Unterschenkel knien am Boden
-      limbK(V,Q,-0.7,8.4,gy+0.95,-3.0,8.5,gy+0.3,0.55,0.42,uni);
-      helmK(V,Q,-2,8,1.4,gy+3.95,1.5,hel,eSeite);
+      figK(V,Q,-10,36,'knie',gy,uni,hel,skn,style,'waffe',sd+7); // V22l: der Beobachter als kniende Figur mit Gewehr
     }
   }
   function buildUnits(cc){
@@ -5671,6 +5741,7 @@ const KG3D=(function(){
       let g=G[k2];
       if(!g){ g=G[k2]={verts:[],img:unitTex(sq.side,fac,sq.key,b)}; }
       if(sq.key==='mg'){ mgBody(BV,sq); continue; }
+      if(!(KINDS[sq.key]&&KINDS[sq.key].veh)){ footBody(BV,sq); continue; } // V22l: alle Fuss-Teams als Figuren, nur Fahrzeuge bleiben flache Bilder
       const gy=hAt(sq.x,sq.y)+1;
       const w=10, hh=14; // V22a: schlichter Pylon, die Haeuser dominieren das Bild
       const x0=sq.x-cc.r[0]*w, z0=sq.y-cc.r[2]*w, x1=sq.x+cc.r[0]*w, z1=sq.y+cc.r[2]*w;
