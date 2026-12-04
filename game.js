@@ -5245,25 +5245,30 @@ const KG3D=(function(){
         rodR(V,Q,fx+8,fz+0.3,gy+shY+0.5,fx+10.4,fz+0.2,gy+shY+2.2,0.42,hx('#4a4033')); // der Verschluss aus Stahl
         rodR(V,Q,fx+10.4,fz+0.2,gy+shY+2.2,fx+17.2,fz,gy+shY+6.4,0.28,hx('#33383d')); // der Lauf, insgesamt 1,13 m wie ein Lee-Enfield
         const wp22q=0.55*[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]; // V22v: die Gewehr-Arme schwingen sinusfoermig, die Haende bleiben an der Waffe
-        kugel22u(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.55,uni); kugel22u(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.55,uni); // die Ellbogen-Kugeln am Pump
-        limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.72,0.5,uni);
-        limbK(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,fx+9+wp22q,fz+0.4,gy+shY-1.6,0.5,0.4,uni);
-        limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.72,0.5,uni);
-        limbK(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,fx+9.6-wp22q,fz-0.3,gy+shY-4.2,0.5,0.4,uni); // beide Haende am Gewehr, die Ellenbogen pendeln
+        kugel22u(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.6,uni); kugel22u(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.6,uni); // V22w: die Ellbogen-Kugeln am Pump, etwas voller
+        limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,0.75,0.55,uni);
+        limbK(V,Q,fx+5.8+wp22q,fz+1.0,gy+shY-3.2,fx+6.0,fz+0.3,gy+shY-3.0,0.55,0.45,uni); // V22w: der Unterarm endet in der Hand am Vordergriff
+        kugel22u(V,Q,fx+6.0,fz+0.3,gy+shY-3.0,0.62,skn); // V22w: die Hand umschliesst den Vordergriff, das Gewehr liegt drin
+        limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,0.75,0.55,uni);
+        limbK(V,Q,fx+6.4-wp22q,fz-0.8,gy+shY-2.4,fx+9.8,fz+0.2,gy+shY+0.2,0.55,0.45,uni); // V22w: der Unterarm endet in der Hand am Abzug
+        kugel22u(V,Q,fx+9.8,fz+0.2,gy+shY+0.2,0.62,skn); // V22w: die zweite Hand am Abzug, die Waffe ruht in beiden Haenden
       } else if(mode==='offz'){ // V22p: der Offizier zieht die Pistole, er kann sich wehren
         limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+4.4,fz+2.4,gy+shY-3.6,0.74,0.52,uni);
         limbK(V,Q,fx+4.4,fz+2.4,gy+shY-3.6,fx+7.4,fz+1.4,gy+shY-3.2,0.5,0.42,uni); // der Arm winkelt zum Griff
         rodR(V,Q,fx+7.4,fz+1.4,gy+shY-3.2,fx+10.6,fz+1.1,gy+shY-3.6,0.3,hx('#2c2f33')); // die Pistole, rund 20 cm wie ein Enfield-Revolver
         rodR(V,Q,fx+7.6,fz+1.4,gy+shY-3.4,fx+7.2,fz+1.3,gy+shY-5.4,0.34,hx('#4a3f30')); // der Griff aus Holz
         const sw22o=[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]; // V22v: die freie Hand des Offiziers schwingt sinusfoermig im Takt
-        kugel22u(V,Q,fx+4.4,fz+2.4,gy+shY-3.6,0.55,uni); // die Ellbogen-Kugel am gezogenen Arm
-        limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.72,0.5,uni);
+        kugel22u(V,Q,fx+4.4,fz+2.4,gy+shY-3.6,0.6,uni); // V22w: die Ellbogen-Kugel am gezogenen Arm
+        kugel22u(V,Q,fx+7.4,fz+1.4,gy+shY-3.4,0.6,skn); // V22w: die Hand um den Pistolen-Griff, die Waffe liegt drin
+        limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.75,0.55,uni);
+        kugel22u(V,Q,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.55,skn); // V22w: die freie Hand als Kugel am Unterarm-Ende
       } else if(mode==='vorn'){ // V22s: der Arm winkelt am Ellbogen wie bei der Holzpuppe, die Hand bleibt an der Waffe
         limbK(V,Q,fx+sch22u,fz+2.9,gy+shY-0.3,fx+3.6,fz+2.2,gy+shY-3.0,0.78,0.55,uni);
         limbK(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,fx+7,fz+1.5,gy+shY-4,0.55,0.45,uni);
         limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+3.6,fz-2.2,gy+shY-3.0,0.78,0.55,uni);
         limbK(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,fx+7,fz-1.5,gy+shY-4,0.55,0.45,uni);
-        kugel22u(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,0.58,uni); kugel22u(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,0.58,uni); // die Ellbogen-Kugeln unter der Waffe
+        kugel22u(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,0.62,uni); kugel22u(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,0.62,uni); // V22w: die Ellbogen-Kugeln unter der Waffe
+        kugel22u(V,Q,fx+7,fz+1.5,gy+shY-4,0.6,skn); kugel22u(V,Q,fx+7,fz-1.5,gy+shY-4,0.6,skn); // V22w: beide Haende greifen die Waffe
       } else {
         const sw22q=[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]; // V22v: die freien Arme schwingen sinusfoermig gegen die Beine
         kugel22u(V,Q,fx+0.6+1.2*sw22q,fz+3.8,gy+shY-4.6,0.55,uni); kugel22u(V,Q,fx+0.6-1.2*sw22q,fz-3.8,gy+shY-4.6,0.55,uni); // die Ellbogen-Kugeln der haengenden Arme
@@ -5271,6 +5276,7 @@ const KG3D=(function(){
         limbK(V,Q,fx+0.6+1.2*sw22q,fz+3.8,gy+shY-4.6,fx+1.4+2.6*sw22q,fz+3.6,gy+shY-9.2+1.4*sw22q,0.55,0.45,uni); // V22s: der Unterarm schwingt aus dem Ellbogen weiter
         limbK(V,Q,fx-sch22u,fz-2.9,gy+shY-0.3,fx+0.6-1.2*sw22q,fz-3.8,gy+shY-4.6,0.72,0.5,uni);
         limbK(V,Q,fx+0.6-1.2*sw22q,fz-3.8,gy+shY-4.6,fx+1.4-2.6*sw22q,fz-3.6,gy+shY-9.2-1.4*sw22q,0.55,0.45,uni); // V22q: die haengenden Arme pendeln im Takt
+        kugel22u(V,Q,fx+1.4+2.6*sw22q,fz+3.6,gy+shY-9.2+1.4*sw22q,0.55,skn); kugel22u(V,Q,fx+1.4-2.6*sw22q,fz-3.6,gy+shY-9.2-1.4*sw22q,0.55,skn); // V22w: die freien Haende als Kugeln
       }
     };
     const ober=function(swH){ // der gemeinsame Oberkoerper: Ruecken mit Tornister, Schulterlinie, Kopf mit Helm; V22s: die Huefte wippt im Takt
@@ -5280,16 +5286,18 @@ const KG3D=(function(){
       torsoK(V,Q,fx-1.7,fz,gy+16.6,fx-1.7,fz,gy+20.2,1.35,1.25,dk); // der Tornister auf dem Ruecken
       sch22u=0.55*(swH||0); // V22u: die Schulterpartie dreht sich im Takt, keine starre Linie mehr
       torsoK(V,Q,fx+sch22u,fz+2.7,gy+20.3,fx-sch22u,fz-2.7,gy+20.3,1.35,1.35,uni); // die Schulterlinie traegt die Arme
-      kugel22u(V,Q,fx+sch22u,fz+2.7,gy+20.3,0.75,uni); kugel22u(V,Q,fx-sch22u,fz-2.7,gy+20.3,0.75,uni); // die runden Gelenk-Kugeln an beiden Schultern
-      torsoK(V,Q,fx,fz,gy+20.2,fx,fz,gy+23.4,1.42,1.12,skn); // V22p: der Kopf ist gross und sichtbar, das Gesicht steht unter dem Helm
+      kugel22u(V,Q,fx+sch22u,fz+2.7,gy+20.3,0.8,uni); kugel22u(V,Q,fx-sch22u,fz-2.7,gy+20.3,0.8,uni); // V22w: die runden Gelenk-Kugeln an beiden Schultern
+      kugel22u(V,Q,fx,fz,gy+20.6,0.85,skn); // V22w: das Kugel-Gelenk am Halsansatz wie bei der Holzpuppe
+      torsoK(V,Q,fx,fz,gy+20.2,fx,fz,gy+21.9,1.15,0.95,skn); // V22w: der Hals traegt den Kopf, sichtbar zwischen Schultern und Helm
+      torsoK(V,Q,fx,fz,gy+21.7,fx,fz,gy+24.9,1.42,1.12,skn); // der Kopf sitzt auf dem Hals, das Gesicht bleibt frei
       if(mode==='offz'){ // V22p: der Offizier traegt die Schirmmuetze mit Schirm und goldenem Abzeichen statt des Gefechtshelms
-        torsoK(V,Q,fx,fz,gy+23.3,fx,fz,gy+25.1,1.28,1.18,dk);
-        boxR(V,Q,fx+1.6,fz,1.8,3.1,gy+23.1,gy+23.7,hx('#3a3126')); // der Schirm vorn
-        boxR(V,Q,fx+0.9,fz,1.1,0.6,gy+23.9,gy+24.7,hx('#caa969')); // das Abzeichen aus Gold
+        torsoK(V,Q,fx,fz,gy+24.8,fx,fz,gy+26.6,1.28,1.18,dk);
+        boxR(V,Q,fx+1.6,fz,1.8,3.1,gy+24.6,gy+25.2,hx('#3a3126')); // der Schirm vorn
+        boxR(V,Q,fx+0.9,fz,1.1,0.6,gy+25.4,gy+26.2,hx('#caa969')); // das Abzeichen aus Gold
         boxR(V,Q,fx,fz+2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969')); // V22p: Schulterstuecke aus Gold, der Offizier ist sofort zu erkennen
         boxR(V,Q,fx,fz-2.5,1.5,2.3,gy+20.6,gy+21.3,hx('#caa969'));
       } else {
-        helmK(V,Q,fx,fz,2.35,gy+23.2,2.05,hel,style); // V22p: der Helm sitzt auf dem Kopf, das Gesicht bleibt frei
+        helmK(V,Q,fx,fz,2.35,gy+24.7,2.05,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals, das Gesicht bleibt frei
       }
     };
     if(pose==='bauch'){ // die Bauchlage bleibt als Haltung im Repertoire, V22u: aufgestuetzt auf die Ellbogen, nicht flach am Boden
@@ -5297,6 +5305,7 @@ const KG3D=(function(){
       torsoK(V,Q,fx-6,fz+1.15,gy+1.7,fx-14,fz+1.5,gy+1.0,1.1,0.6,uni);
       torsoK(V,Q,fx-6,fz-1.15,gy+1.7,fx-14,fz-1.5,gy+1.0,1.1,0.6,uni); // beide Beine liegen nach hinten am Boden
       kugel22u(V,Q,fx-14,fz+1.5,gy+1.1,0.7,uni); kugel22u(V,Q,fx-14,fz-1.5,gy+1.1,0.7,uni); // die Fuss-Kugeln am Ende der Beine
+      torsoK(V,Q,fx+3.0,fz,gy+5.4,fx+3.4,fz,gy+5.8,0.7,0.6,skn); // V22w: der Hals streckt sich zur Waffe
       torsoK(V,Q,fx+3.4,fz,gy+5.7,fx+4.0,fz,gy+6.2,0.8,0.6,skn); // der Kopf ueber der Waffe, der Blick geht ueber den Lauf
       helmK(V,Q,fx+4.3,fz,2.0,gy+5.8,1.8,hel,style);
       if(mode==='vorn'){
@@ -5322,8 +5331,10 @@ const KG3D=(function(){
       kugel22u(V,Q,fx-2.1,fz+1.9,gy+1.5,0.8,uni); kugel22u(V,Q,fx+5.2,fz-1.9,gy+5.4,0.8,uni); // die Kugel-Gelenke an beiden Knien
       stief(fx+6.4,fz-2.1,gy+1.6);
       torsoK(V,Q,fx,fz,gy+9,fx,fz,gy+18.5,1.85,2.35,uni);
-      torsoK(V,Q,fx,fz,gy+18.2,fx,fz,gy+21.3,1.38,1.08,skn); // V22p: der Kopf auch beim Knien gross und sichtbar
-      helmK(V,Q,fx,fz,2.2,gy+21.1,1.95,hel,style); // V22p: der Helm sitzt auf dem Kopf
+      kugel22u(V,Q,fx,fz,gy+18.6,0.82,skn); // V22w: das Kugel-Gelenk am Halsansatz auch beim Knien
+      torsoK(V,Q,fx,fz,gy+18.3,fx,fz,gy+19.8,1.08,0.92,skn); // V22w: der Hals auch beim Knien
+      torsoK(V,Q,fx,fz,gy+19.5,fx,fz,gy+22.7,1.38,1.08,skn); // der Kopf sitzt auf dem Hals
+      helmK(V,Q,fx,fz,2.2,gy+22.5,1.95,hel,style); // V22w: der Helm sitzt auf dem Kopf mit Hals
       torsoK(V,Q,fx,fz,gy+9.2,fx,fz,gy+10.0,1.95,1.9,hx('#54432c')); // V22q: der runde Guertel-Reif auch beim Knien, ohne Kasten
       armSet(18.2);
     } else if(pose==='marsch'){ // V22v: der Schritt in acht fliessenden Takt-Bildern, das Gelenk wandert ohne Ruck
@@ -5341,7 +5352,8 @@ const KG3D=(function(){
       const bein=function(s){ // V22v: das Bein folgt der Takt-Tabelle, das Knie sitzt als echtes Gelenk dazwischen wie bei der Holzpuppe
         const t=schritt22t[((ph|0)+(s>0?0:4))%8], kz=fz+1.9*s;
         torsoK(V,Q,fx,fz+1.7*s,gy+11.5+t[4],fx+t[2],kz,gy+t[3],1.25,0.85,uni);
-        kugel22u(V,Q,fx+t[2],kz,gy+t[3],0.62,uni); // das Knie als runde Kugel, die Beugung ist sichtbar
+        kugel22u(V,Q,fx,fz+1.7*s,gy+11.5+t[4],0.72,uni); // V22w: das runde Hueft-Gelenk wandert mit der Wippe
+        kugel22u(V,Q,fx+t[2],kz,gy+t[3],0.68,uni); // V22w: das Knie als volle runde Kugel, die Beugung ist sichtbar
         limbK(V,Q,fx+t[2],kz,gy+t[3],fx+t[0],kz+0.2*s,gy+t[1],0.72,0.5,uni);
         stief(fx+t[0],kz+0.2*s,gy+t[1]);
       };
@@ -5351,6 +5363,7 @@ const KG3D=(function(){
     } else { // die stehende Figur mit leichtem Stand und Stiefeln
       torsoK(V,Q,fx,fz+1.7,gy+11.5,fx,fz+2.2,gy+1.8,1.25,0.8,uni);
       torsoK(V,Q,fx,fz-1.7,gy+11.5,fx,fz-2.2,gy+1.8,1.25,0.8,uni); // beide Beine tragen die Figur
+      kugel22u(V,Q,fx,fz+1.7,gy+11.5,0.72,uni); kugel22u(V,Q,fx,fz-1.7,gy+11.5,0.72,uni); // V22w: die runden Hueft-Gelenke wie bei der Holzpuppe
       stief(fx,fz+2.2);
       stief(fx,fz-2.2);
       ober(0);
@@ -5384,12 +5397,48 @@ const KG3D=(function(){
       rodR(V,Q,0,3,gy+15,19,3,gy+17,1.15,hx('#3f4348'));
       rodR(V,Q,9,0,gy+13.4,14,0,gy+15.6,0.5,hx('#4a3f30'));
     }
-    if(sq.key==='art'){ // V22l: die Haubitze als kleiner Koerper mit Rohr und Raedern
-      boxR(V,Q,10,0,16,12,gy+1.5,gy+8,hx('#3f4348'));
-      rodR(V,Q,9,0,gy+9,28,0,gy+16,1.4,hx('#2c2f33'));
-      rodR(V,Q,4,7,gy+4,4,9,gy+4,2.6,hx('#2c2f33'));
-      rodR(V,Q,4,-7,gy+4,4,-9,gy+4,2.6,hx('#2c2f33'));
-    }
+    if(sq.key==='art'){ artBody(V,Q,gy); } // V22w: die leFH 18 als echte Haubitze mit Raedern, Schild und Lafette
+  }
+  function artBody(V,Q,gy){ // V22w: die 10,5-cm-Feldhaubitze leFH 18 in echten Proportionen: 3,33 m Rohr, rund 1,8 m Schild, Raeder quer
+    rodR(V,Q,-2,10.2,gy+6.5,-2,13.2,gy+6.5,6,hx('#3a352c')); // das rechte Rad als Scheibe quer zur Fahr-Richtung
+    rodR(V,Q,-2,-10.2,gy+6.5,-2,-13.2,gy+6.5,6,hx('#3a352c')); // das linke Rad
+    kugel22u(V,Q,-2,13.2,gy+6.5,1.4,hx('#2c2f33')); kugel22u(V,Q,-2,-13.2,gy+6.5,1.4,hx('#2c2f33')); // die Rad-Naben
+    rodR(V,Q,-2,5,gy+3.5,-34,8,gy+2,1.1,hx('#4a4033')); // die rechte Lafetten-Schwinge nach hinten
+    rodR(V,Q,-2,-5,gy+3.5,-34,-8,gy+2,1.1,hx('#4a4033')); // die linke Lafette
+    boxR(V,Q,3,0,2.2,26,gy+3,gy+25,hx('#41503f')); // der Schild, rund 1,8 m hoch wie die leFH 18
+    torsoK(V,Q,3,0,gy+24.4,3,0,gy+26.6,3.2,2.6,hx('#41503f')); // die abgerundete Schild-Kante oben
+    rodR(V,Q,2,0,gy+19,46,0,gy+23.5,1.5,hx('#2c2f33')); // das Rohr, 3,33 m wie das der leFH 18
+    rodR(V,Q,46,0,gy+23.5,49,0,gy+23.8,2.1,hx('#23262a')); // die Rohr-Muedung
+  }
+  function tankBody(V,sq){ // V22w: der Panzer IV in echten Proportionen: 5,92 m lang, 2,93 m breit, 2,68 m hoch gegen 1,75 m Soldat
+    const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
+    const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
+    const gy=meshH(sq.x,sq.y);
+    const pal=squadPal(S,sq);
+    const hull=hx(pal.cloth), hull2=hx(pal.cloth2), track=hx('#2b2a24'), gun=hx('#33383d');
+    boxR(V,Q,0,16,85,8,gy+0.5,gy+13,track); // die rechte Kette, rund 40 cm breit und 90 cm hoch
+    boxR(V,Q,0,-16,85,8,gy+0.5,gy+13,track); // die linke Kette
+    boxR(V,Q,0,14.6,84,5.5,gy+6.3,gy+7.3,mulC(track,1.35)); // der helle Laufrollen-Streifen ueber den Ketten
+    boxR(V,Q,0,-14.6,84,5.5,gy+6.3,gy+7.3,mulC(track,1.35));
+    boxR(V,Q,-1,0,78,23,gy+6,gy+20,hull); // die Wanne zwischen den Ketten, der Bug steigt an
+    boxR(V,Q,34,0,10,23,gy+20,gy+26,hull); // der vordere Aufbau mit Fahrerluk
+    torsoK(V,Q,0,0,gy+20,0,0,gy+28.5,9.6,8.2,hull2); // der Turm als runder Kessel mit weicher Kuppe
+    kugel22u(V,Q,0,0,gy+28.5,3.4,hull2); // die Kommandanten-Kuppel
+    rodR(V,Q,8,0,gy+24.5,52,0,gy+27.5,1.8,gun); // die KwK 40, das Rohr ragt weit vor wie beim echten Panzer IV
+    rodR(V,Q,52,0,gy+27.5,56,0,gy+27.8,2.4,mulC(gun,0.8)); // die Muedungs-Bremse am Rohr-Ende
+  }
+  function lvtBody(V,sq){ // V22w: das Landungsboot LVT-4 Buffalo in echten Proportionen: 7,95 m lang, 3,25 m breit, die Ketten laufen um den Rumpf
+    const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
+    const Q=function(lx,lz,y){ return [sq.x+lx*cr-lz*sr, y, sq.y+lx*sr+lz*cr]; };
+    const gy=meshH(sq.x,sq.y);
+    const pal=squadPal(S,sq);
+    const hull=hx(pal.cloth), hull2=hx(pal.cloth2), track=hx('#2b2a24');
+    boxR(V,Q,0,17.5,108,8,gy+0.5,gy+16,track); // die rechte Schwimm-Kette um den ganzen Rumpf
+    boxR(V,Q,0,-17.5,108,8,gy+0.5,gy+16,track); // die linke Schwimm-Kette
+    boxR(V,Q,-2,0,92,28,gy+5,gy+16,hull); // der Laderaum zwischen den Ketten
+    boxR(V,Q,36,0,16,18,gy+16,gy+27,hull2); // der Fahrerstand vorn
+    boxR(V,Q,43.5,0,2.5,15,gy+19,gy+26,hx('#9fb3b8')); // die Panzerglasscheibe vor dem Fahrer
+    rodR(V,Q,-46,0,gy+7,-56,0,gy+7,1.0,hull2); // die Heckrampe-Anlenkung
   }
   function mgBody(V,sq){ // V22o: der MG-Trupp als echter Koerper in der Raum-Ansicht: zwei laufende Soldaten tragen das MG in echter Groesse
     const cr=Math.cos(sq.face), sr=Math.sin(sq.face);
@@ -5427,7 +5476,7 @@ const KG3D=(function(){
     }
   }
   function auraMark22p(V,cc,sq){ // V22p: die goldene Raute ueber den Figuren, zur Kamera gedreht, fuer Truppen mit Offiziers-Bonus
-    const gy2=meshH(sq.x,sq.y)+30;
+    const gy2=meshH(sq.x,sq.y)+((KINDS[sq.key]&&KINDS[sq.key].veh)?46:30); // V22w: ueber Fahrzeugen schwebt die Raute hoeher
     const ax=(cc.r[0]+cc.u[0])*2.3, ay=(cc.r[1]+cc.u[1])*2.3, az=(cc.r[2]+cc.u[2])*2.3;
     const bx=(cc.r[0]-cc.u[0])*2.3, by=(cc.r[1]-cc.u[1])*2.3, bz=(cc.r[2]-cc.u[2])*2.3;
     const g0=0.87, g1=0.70, g2=0.41, al=0.93;
@@ -5454,15 +5503,9 @@ const KG3D=(function(){
       let g=G[k2];
       if(!g){ g=G[k2]={verts:[],img:unitTex(sq.side,fac,sq.key,b)}; }
       if(sq.key==='mg'){ mgBody(BV,sq); }
-      else if(!(KINDS[sq.key]&&KINDS[sq.key].veh)){ footBody(BV,sq); } // V22l: alle Fuss-Teams als Figuren, nur Fahrzeuge bleiben flache Bilder
-      else {
-      const gy=meshH(sq.x,sq.y)+1;
-      const w=10, hh=14; // V22a: schlichter Pylon, die Haeuser dominieren das Bild
-      const x0=sq.x-cc.r[0]*w, z0=sq.y-cc.r[2]*w, x1=sq.x+cc.r[0]*w, z1=sq.y+cc.r[2]*w;
-      const yb=gy, yt=gy+2*hh;
-      g.verts.push(x0,yb,z0,0,0,1, x1,yb,z1,1,0,1, x1,yt,z1,1,1,1);
-      g.verts.push(x0,yb,z0,0,0,1, x1,yt,z1,1,1,1, x0,yt,z0,0,1,1);
-      }
+      else if(sq.key==='tank'){ tankBody(BV,sq); } // V22w: der Panzer IV als echter Koerper in echten Proportionen
+      else if(sq.key==='lvt'){ lvtBody(BV,sq); } // V22w: das Landungsboot LVT-4 als echter Koerper
+      else { footBody(BV,sq); } // alle Fuss-Teams als Figuren
       if(cmdNear(S,sq)) auraMark22p(BV,cc,sq); // V22p: die goldene Raute ueber der Truppe zeigt den Offiziers-Bonus
     }
     st.unitG=G;
@@ -5487,7 +5530,7 @@ const KG3D=(function(){
     for(const id of SEL){
       const sq=byId(S,id);
       if(!sq||sq.dead) continue;
-      const gy=meshH(sq.x,sq.y)+0.7, s=17;
+      const gy=meshH(sq.x,sq.y)+0.7, s=(KINDS[sq.key]&&KINDS[sq.key].veh)?48:17; // V22w: der Ring umfasst auch den grossen Panzer
       R.push(sq.x-s,gy,sq.y-s,0,0,1, sq.x+s,gy,sq.y-s,1,0,1, sq.x+s,gy,sq.y+s,1,1,1);
       R.push(sq.x-s,gy,sq.y-s,0,0,1, sq.x+s,gy,sq.y+s,1,1,1, sq.x-s,gy,sq.y+s,0,1,1);
     }
