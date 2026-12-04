@@ -110,14 +110,13 @@ const TAGS={};
  'mapChips','mapName','btnMap','dirChips','btnGenStart','btnGenBack','ovEnd','endTitle','endSub','stats',
  'btnCarBack','btnAgain','btnMenu','scrCareer','carTitle','carSub','carCv','carZoomBtns','carZout','carZin',
  'carInfo','carMore','carEnd','carNew','carHard','carMenu','scrTheater','theaterRow','btnTheaterBack','ovHelp','btnHelpClose',
- 'homeDocs','btnTask','ovTask','btnTaskBack','btnNums','ovNums','btnNumsBack',
- 'btnDio','dioBar','dioName','dioArmy','dioMarch','btnDioBack'
+ 'homeDocs','btnTask','ovTask','btnTaskBack','btnNums','ovNums','btnNumsBack'
 ].forEach(function(id){
   const cvTag=(id==='cv'||id==='mini'||id==='carCv');
   TAGS[id]=mkEl(cvTag?'canvas':'div',id);
 });
 // Anfangs-Zustand wie im HTML: diese Overlays starten verdeckt
-['scrMapGen','ovEnd','scrCareer','scrTheater','ovHelp','ovTask','ovNums','dioBar'].forEach(function(id){ TAGS[id].classList.add('hide'); });
+['scrMapGen','ovEnd','scrCareer','scrTheater','ovHelp','ovTask','ovNums'].forEach(function(id){ TAGS[id].classList.add('hide'); });
 TAGS.scrHome.classList.remove('hide');
 if(TAGS.cv) { TAGS.cv.width=780; TAGS.cv.height=1400; }
 if(TAGS.mini){ TAGS.mini.width=220; TAGS.mini.height=125; }
