@@ -1,0 +1,39 @@
+name: Stuecke-Zusammenbau
+on:
+  push:
+    paths: ['upload/fertig.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ohne Stuecke nichts zu tun
+        run: if [ ! -d upload ]; then echo "keine Stuecke, Ende"; exit 0; fi
+      - name: Dateien aus Stuecken zusammensetzen
+        run: |
+          cat upload/canvas_* > CANVAS.md
+          cat upload/game_* > game.js
+          cat upload/career_* > career_tail.js
+          cat upload/index_* > index.html
+          cat upload/docs_* > docs/gedaechtnis-games-entwicklung.md
+          cp upload/bd_diorama_build.js dio/build_diorama.js
+          cp upload/dt_diorama_test.js dio/dio_test.js
+          cp upload/bd2_diorama_dir_build.js diorama/build_diorama.js
+          cp upload/dt2_diorama_dir_test.js diorama/dio_test.js
+          rm -rf upload
+          sha256sum CANVAS.md game.js career_tail.js index.html docs/gedaechtnis-games-entwicklung.md
+      - name: Testsuite vor dem Commit pruefen
+        run: |
+          cat strict_head.js game.js career_tail.js > run_career.js
+          node run_career.js
+      - name: Ein Commit fuer alles
+        run: |
+          rm -f run_career.js
+          git config user.name "majeson5070"
+          git config user.email "361875683+majeson5070@users.noreply.github.com"
+          git add -A
+          git commit -m "V22ac: Fahrzeuge als echte KI-Bilder (Stil C), Suite-Sektion 66, Spiel-Stand V22ac"
+          git push
