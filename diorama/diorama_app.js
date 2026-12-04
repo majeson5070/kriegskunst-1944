@@ -1,4 +1,4 @@
-// ==== Diorama D2: die Figuren-Schau als EIGENE App ====
+// ==== Diorama D3: die Figuren-Schau als EIGENE App ====
 // In dieser Datei steckt NUR die App-Logik: eigene kleine Welt, Parade,
 // Kamera-Steuerung und Knöpfe. Der Figuren-Zeichner (KG3D-Modul) und die
 // Einheiten-Daten (KINDS, FARben) kommen aus dem Spiel-Bestand, damit die

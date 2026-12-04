@@ -1,4 +1,4 @@
-// ==== dio_test.js: kopflose Pruefung der Diorama-App (D2) ====
+// ==== dio_test.js: kopflose Pruefung der Diorama-App (D3) ====
 // Laedt diorama.html ohne Browser: DOM-Mock, 2D-Recorder, WebGL-Mock (wie in der
 // Spiel-Test-Umgebung) und prueft Aufbau, Zeichnen, Takt, Drehen, Armee,
 // Farben und Antippen. Alles ohne echtes Bild.
@@ -223,7 +223,7 @@ abschnitt('Rand-Bedingungen');
   ok(schlecht===0,'kein Wrack in der Parade (Abstaende '+info.join('/')+' px)');
 })();
 ok(REG.diaSpiel.href==='https://majeson5070.github.io/','Link zum Spiel zeigt auf die Live-Seite');
-ok(html.indexOf('Diorama D2 · Spiel-Stand: V22v')>0,'Fusszeile nennt den App-Stand');
+ok(html.indexOf('Diorama D3 · Spiel-Stand: V22w')>0,'Fusszeile nennt den App-Stand');
 
 // ---- Spiel-Logik darf NICHT drin sein ----
 abschnitt('Wirklich separat');
