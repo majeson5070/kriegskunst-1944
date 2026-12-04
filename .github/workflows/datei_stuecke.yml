@@ -1,4 +1,4 @@
-# Abruf-Runde V22ab: Stuecke neu bereitstellen
+# Abruf-Runde V22ab2: alle Stuecke neu bereitstellen
 name: Datei-Stuecke fuer Abruf
 on:
   push:
@@ -14,6 +14,9 @@ jobs:
         run: |
           mkdir -p stuecke
           base64 -w 0 strict_head.js > stuecke/sh.b64
+          base64 -w 0 dio/build_diorama.js > stuecke/bd.b64
+          base64 -w 0 diorama/diorama_app.js > stuecke/da.b64
+          base64 -w 0 dio/dio_test.js > stuecke/dt.b64
           base64 -w 0 career_tail.js | split -b 15000 - stuecke/ct_
           sha256sum strict_head.js career_tail.js dio/*.js diorama/diorama_app.js
       - name: Stuecke committen
