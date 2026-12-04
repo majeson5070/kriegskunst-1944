@@ -261,7 +261,7 @@ type: "text/html"
       </ul>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22m · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22n · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -432,7 +432,7 @@ type: "text/html"
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22m · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22n · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1104,7 +1104,7 @@ function dealDamage(S,att,def){
   def.hp-=dmg; def.morale-=mord;
   sndBattle(att); // V21: Feuer-Klang
   if(att.k.rng) S.arrows.push({x0:att.x,y0:att.y,x1:def.x,y1:def.y,t:0,dur:0.4});
-  else S.sparks.push({x:(att.x+def.x)/2,y:(att.y+def.y)/2,t:0,dur:0.28,col:'hit'});
+  else S.sparks.push({x:(att.x+def.x)/2,y:(att.y+def.y)/2,t:0,dur:0.28,col:'hit',x0:att.x,y0:att.y,x1:def.x,y1:def.y}); // V22n: Schuetze und Ziel fuer den Feuerstrahl in der Raum-Ansicht
   if(def.hp<=0){
     def.hp=0; def.dead=true; def.state='dead'; def.path=null; def.foeId=0;
     if(def.inBun){ if(def.inBun.occ===def.id) def.inBun.occ=null; def.inBun=null; }
@@ -4970,7 +4970,7 @@ const KG3D=(function(){
       st.uSky=gl.getUniformLocation(st.progT,'uSky'); // V21u: Himmelton fuer den Distanz-Nebel
       st.uF=gl.getUniformLocation(st.progF,'uM');
       st.buf={ terr:gl.createBuffer(), terrS:gl.createBuffer(), terrZ:gl.createBuffer(), trees:gl.createBuffer(), // V21u: terrZ traegt den Distanz-Nebel
-        bldg:gl.createBuffer(), unit:gl.createBuffer(), unitB:gl.createBuffer(), ring:gl.createBuffer() };
+        bldg:gl.createBuffer(), unit:gl.createBuffer(), unitB:gl.createBuffer(), ring:gl.createBuffer(), fx:gl.createBuffer() }; // V22n: Puffer fuer Explosionen und Feuerstrahlen
       st.ok=true; st.why='';
       if(S&&terrC){ st.terKey=''; }
       syncBtn();
@@ -5627,7 +5627,8 @@ const KG3D=(function(){
     fx+=(fr22j(sd2)-0.5)*2.2; fz+=(fr22j(sd2+0.5)-0.5)*1.6;
     const armSet=function(shY){ // V22l: die Arme je Haltung: Gewehr, entspannt oder nach vorn
       if(mode==='waffe'){
-        rodR(V,Q,fx+2.2,fz,gy+13,fx+10.5,fz,gy+21.5,0.62,hx('#4a4033'));
+        rodR(V,Q,fx+2.2,fz+0.3,gy+shY-5.5,fx+8,fz+0.2,gy+shY+1.5,0.66,hx('#6e5230')); // V22n: der Holzschaft in der Hand
+        rodR(V,Q,fx+8,fz+0.2,gy+shY+1.5,fx+13.5,fz,gy+shY+6,0.34,hx('#33383d')); // V22n: der Metall-Lauf davor
         limbK(V,Q,fx,fz+2.7,gy+shY,fx+5.4,fz+0.8,gy+16.6,0.75,0.55,uni);
         limbK(V,Q,fx,fz-2.7,gy+shY,fx+6.6,fz-0.6,gy+14.5,0.75,0.55,uni); // V22l: beide Haende am Gewehr
       } else if(mode==='vorn'){
@@ -5685,13 +5686,15 @@ const KG3D=(function(){
     // V22m: kein Boden-Rechteck mehr unter der Gruppe, die Figuren stehen direkt auf der Karte
     for(let i=0;i<n;i++){
       const lz=(i-(n-1)/2)*8.5;
-      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,waffe?'waffe':'frei',sd+i*5.7);
+      figK(V,Q,0,lz,pose,gy,uni,hel,skn,style,(sq.key==='at')?'vorn':(waffe?'waffe':'frei'),sd+i*5.7); // V22n: die Panzerabwehr traegt kein Gewehr, beide Haende am Rohr
     }
     if(sq.key==='medi'){ // V22l: die Sanitaeter tragen das weisse Kennzeichen auf der Brust
       for(let i=0;i<n;i++){ boxR(V,Q,3.4,(i-(n-1)/2)*8.5,3.0,1.6,gy+16.4,gy+18.6,hx('#dedad0')); }
     }
-    if(sq.key==='at'){ // V22l: die Panzerabwehr als schwere Waffe zwischen den Figuren
-      rodR(V,Q,3,-4.2,gy+15,20,-4.2,gy+17.5,1.1,hx('#4a3f30'));
+    if(sq.key==='at'){ // V22n: der PIAT als Rohr ueber den Schultern, die Figuren stuetzen ihn mit beiden Haenden
+      rodR(V,Q,0,-3,gy+15,21,-3,gy+17,1.15,hx('#3f4348'));
+      rodR(V,Q,0,3,gy+15,19,3,gy+17,1.15,hx('#3f4348'));
+      rodR(V,Q,9,0,gy+13.4,14,0,gy+15.6,0.5,hx('#4a3f30'));
     }
     if(sq.key==='art'){ // V22l: die Haubitze als kleiner Koerper mit Rohr und Raedern
       boxR(V,Q,10,0,16,12,gy+1.5,gy+8,hx('#3f4348'));
@@ -5707,10 +5710,10 @@ const KG3D=(function(){
     const sd=sq.x*7.31+sq.y*3.7;
     // V22m: ohne Wall und ohne Scheibe, nur die Waffe und zwei Figuren, nichts wandert mehr mit dem Trupp
     const gun=hx('#3f4348'), gunD=hx('#2c2f33');
-    boxR(V,Q,7,0,19,13,gy+8.8,gy+14.2,gun); // Gehaeuse
+    rodR(V,Q,3.5,0,gy+12.4,15,0,gy+12.4,1.7,gun); // V22n: der Verschluss als schmaler Rundkoerper, kein Kasten schiebt mehr vor dem Trupp her
     rodR(V,Q,16,0,gy+12.4, 33,0,gy+12.4, 1.35,gun); // V22j: der Lauf als Zylinder, kein Brett mehr
     rodR(V,Q,32,0,gy+12.4, 35.4,0,gy+12.4, 1.95,gunD); // Endstueck
-    for(let i=0;i<3;i++) boxR(V,Q,19+i*3.4,0,1.1,3.8,gy+11.3,gy+13.5,gunD); // Rippen am Rohr
+    for(let i=0;i<3;i++) rodR(V,Q,19+i*3.4,0,gy+12.4,19.5+i*3.4,0,gy+12.4,1.55,gunD); // V22n: Kuehl-Ringe als kurze Ringe
     rodR(V,Q,4,2.8,gy+9, -5,15,gy+0.6, 0.9, hx('#4a4436')); // Stuetzbein links
     rodR(V,Q,4,-2.8,gy+9, -5,-15,gy+0.6, 0.9, hx('#4a4436')); // Stuetzbein rechts
     rodR(V,Q,1,0,gy+8.8, -12,0,gy+0.6, 0.9, hx('#4a4436')); // Stuetzbein hinten
@@ -5719,9 +5722,8 @@ const KG3D=(function(){
     const style=(sq.side==='e')?'wm':(S.fac==='usa'?'us':'brit'); // V22l: jede Armee mit eigenem Helm und eigenen Uniform-Farben
     figK(V,Q,-19,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1); // V22m: der Schuetze als ganze Figur hinter dem Lauf
     const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
-    if(b>=3){ // V22h: der Lader kniet an der Munitionskiste, bei Verlusten faellt er zuerst weg
-      figK(V,Q,-13,-32,'knie',gy,uni,hel,skn,style,'vorn',sd+3); // V22m: der Lader als zweite Figur an der Waffe
-      boxR(V,Q,-3,-36,20,14,gy+2.6,gy+15,hx('#4a3d2b'));
+    if(b>=3){ // V22n: der Lader kniet an der Waffe, die Munitionskiste ist weg
+      figK(V,Q,-13,-30,'knie',gy,uni,hel,skn,style,'vorn',sd+3); // der Lader als zweite Figur an der Waffe, ohne Kiste daneben
     }
   }
   function unitStamp22m(){ // V22m: Zustand-Stempel der Truppen, kleine Bewegungen bauen den Puffer nicht neu, das Ruckeln hoert auf
@@ -5805,6 +5807,42 @@ const KG3D=(function(){
     if(w==='herbst') return [0.62,0.55,0.45];
     return [0.58,0.68,0.80];
   }
+  function buildFx(cc){ // V22n: Explosionen und Feuerstrahlen in der Raum-Ansicht, jedes Frame frisch gesammelt
+    const V=[];
+    const bb=function(cx,cy,cz,s,col,a){ // ein zur Kamera gedrehter Effekt-Fleck
+      const rx=cc.r[0]*s, ry=cc.r[1]*s, rz=cc.r[2]*s, ux=cc.u[0]*s, uy=cc.u[1]*s, uz=cc.u[2]*s;
+      V.push(cx-rx-ux,cy-ry-uy,cz-rz-uz,col[0],col[1],col[2],a, cx+rx-ux,cy+ry-uy,cz+rz-uz,col[0],col[1],col[2],a, cx+rx+ux,cy+ry+uy,cz+rz+uz,col[0],col[1],col[2],a);
+      V.push(cx-rx-ux,cy-ry-uy,cz-rz-uz,col[0],col[1],col[2],a, cx+rx+ux,cy+ry+uy,cz+rz+uz,col[0],col[1],col[2],a, cx-rx+ux,cy-ry+uy,cz-rz+uz,col[0],col[1],col[2],a);
+    };
+    const streak=function(x0,z0,x1,z1,y,w,col,a){ // der helle Strahl quer zur Schusslinie
+      let dx=x1-x0, dz=z1-z0; const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L;
+      const px=-dz*w, pz=dx*w;
+      V.push(x0-px,y,z0-pz,col[0],col[1],col[2],a, x1-px,y,z1-pz,col[0],col[1],col[2],a, x1+px,y,z1+pz,col[0],col[1],col[2],a);
+      V.push(x0-px,y,z0-pz,col[0],col[1],col[2],a, x1+px,y,z1+pz,col[0],col[1],col[2],a, x0+px,y,z0+pz,col[0],col[1],col[2],a);
+    };
+    for(const sp of S.sparks){
+      const k=Math.max(0,Math.min(1,sp.t/sp.dur)), f=1-k;
+      if(sp.col==='hit'){
+        if(sp.x0!==undefined){ streak(sp.x0,sp.y0,sp.x1,sp.y1,hAt(sp.x0,sp.y0)+11,1.25,[1,0.86,0.44],f*0.75); bb(sp.x0,hAt(sp.x0,sp.y0)+11.5,sp.y0,2.6+2*k,[1,0.92,0.6],f*0.85); }
+        bb(sp.x1!==undefined?sp.x1:sp.x,hAt(sp.x1!==undefined?sp.x1:sp.x,sp.y1!==undefined?sp.y1:sp.y)+11,sp.y1!==undefined?sp.y1:sp.y,2.2+2.5*k,[1,0.88,0.5],f*0.9);
+      } else if(sp.col==='death'){ // die Explosion: Feuerball waechst, Rauch steigt, der Boden blitzt auf
+        const gy=hAt(sp.x,sp.y);
+        bb(sp.x,gy+9+24*k,sp.y,5+30*k,[1,0.55+0.2*f,0.15],f*0.85);
+        bb(sp.x,gy+15+30*k,sp.y,9+42*k,[0.32,0.3,0.29],f*0.5);
+        if(k<0.35) bb(sp.x,gy+2,sp.y,9+24*k,[1,0.72,0.3],(1-k/0.35)*0.7);
+      } else if(sp.col==='bonus'){
+        bb(sp.x,hAt(sp.x,sp.y)+14,sp.y,3.6,[1,0.82,0.3],f);
+      }
+    }
+    for(const ar of S.arrows){ // das Geschoss fliegt im Bogen, am Ende blitzt der Einschlag
+      const k=Math.max(0,Math.min(1,ar.t/ar.dur));
+      const ax=ar.x0+(ar.x1-ar.x0)*k, az=ar.y0+(ar.y1-ar.y0)*k;
+      const ay=hAt(ax,az)+16+30*Math.sin(Math.PI*k);
+      bb(ax,ay,az,2.4,[0.16,0.16,0.16],0.95);
+      if(k>0.82) bb(ar.x1,hAt(ar.x1,ar.y1)+10,ar.y1,4+10*k,[1,0.7,0.28],(k-0.82)/0.18*0.9);
+    }
+    st.fxBV=V; st.fxBN=V.length/7;
+  }
   function frame(){
     if(!st.gl||!S||!terrC) return;
     try{
@@ -5874,6 +5912,18 @@ const KG3D=(function(){
         gl.bindTexture(gl.TEXTURE_2D,texFor(g.img));
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.verts),gl.DYNAMIC_DRAW);
         gl.drawArrays(gl.TRIANGLES,0,g.verts.length/6);
+      }
+      // V22n: Explosionen und Feuerstrahlen als leichter Effekt-Layer ueber dem Feld
+      buildFx(cc);
+      if(st.fxBN){
+        gl.useProgram(st.progF);
+        gl.uniformMatrix4fv(st.uF,false,cc.m);
+        gl.depthMask(false);
+        gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.fx);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.fxBV),gl.DYNAMIC_DRAW);
+        att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
+        gl.drawArrays(gl.TRIANGLES,0,st.fxBN);
+        gl.depthMask(true);
       }
       if(st.chipTxt!==chipTxt()){ st.chipTxt=chipTxt(); if(st.chip) st.chip.textContent=st.chipTxt; }
     }catch(e){
