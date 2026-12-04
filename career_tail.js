@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22m')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22n')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22m · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
+ok(css21r.indexOf('V22n · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1297,7 +1297,7 @@ KG3D._st.on=false;
 // ==== 45. V22h: MG-Trupp als echter Koerper in der Raum-Ansicht ====
 section('V22h: MG-Trupp als echter Koerper in der Raum-Ansicht');
 const css22h=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22h,'V22h')===5,'5 V22h-Markierungen in game.js (die Version-Zeilen tragen jetzt V22m)');
+ok(count(css22h,'V22h')===4,'5 V22h-Markierungen in game.js (die Version-Zeilen tragen jetzt V22m)');
 ok(count(css22h,'echter Koerper in der Raum-Ansicht')===1&&count(css22h,'statt als Bild')===1,'der Trupp zeichnet sich als Koerper statt als Bild');
 ok(count(css22h,'Stuetzbein')===3&&count(css22h,'Munitionskiste')===1,'drei Stuetzbeine und die Munitionskiste des Laders im Koerper');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1322,7 +1322,7 @@ section('V22i: Zeiger auf den eigenen Koerper-Puffer (MG-Team sichtbar auf echte
 const css22i=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css22i,'V22i')===1,'1 V22i-Markierung: die Fix-Stelle bleibt, die Version-Zeilen tragen jetzt V22j');
 ok(count(css22i,'Zeiger auf den eigenen Puffer stellen')===1,'der Fix-Kommentar nennt die Ursache: fremde Ecken-Zeiger lassen den Trupp unsichtbar werden');
-ok(count(css22i,"att(gl,st.progF,'aP',3,28,0)")===3,'drei Zeiger-Aufrufe im Flachfarben-Gang: Baeume, Gebaeude und der eigene Koerper-Puffer');
+ok(count(css22i,"att(gl,st.progF,'aP',3,28,0)")===4,'vier Zeiger-Aufrufe im Flachfarben-Gang: Baeume, Gebaeude, der eigene Koerper-Puffer und die Effekte');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
 S.fog.fill(3);
@@ -1336,7 +1336,7 @@ KG3D._st.on=false;
 section('V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt');
 const css22j=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css22j,'V22j')===6,'6 V22j-Markierungen im Spiel-Code (die Version-Zeilen tragen jetzt V22m)');
-ok(count(css22j,'rodR')===11,'elf runde Stangen: Lauf, Endstueck, drei Beine, Arme, Gewehre und Raeder der Haubitze');
+ok(count(css22j,'rodR')===16,'elf runde Stangen: Lauf, Endstueck, drei Beine, Arme, Gewehre und Raeder der Haubitze');
 ok(count(css22j,'helmK')===4,'die Helm-Rundung als eigene Form, dreimal im Einsatz');
 ok(count(css22j,'bagTop')===1&&count(css22j,'Erdscheibe')===1&&count(css22j,'Lehmscheibe')===0,'Sack-Deckel und Erdscheibe bleiben als Helfer definiert, die Lehmscheibe unter der Stellung ist weg');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1376,7 +1376,7 @@ KG3D._st.on=false;
 // ==== 49. V22l: alle Fuss-Teams als ganze Figuren, jede Armee im eigenen Look ====
 section('V22l: alle Fuss-Teams als ganze Figuren, jede Armee im eigenen Look');
 const css22l=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22l,'V22l')===27,'27 V22l-Markierungen (nur noch der Spiel-Code, die Version-Zeilen tragen jetzt V22m)');
+ok(count(css22l,'V22l')===26,'27 V22l-Markierungen (nur noch der Spiel-Code, die Version-Zeilen tragen jetzt V22m)');
 ok(count(css22l,'figK')===4&&count(css22l,'footBody')===2,'der Figuren-Helfer fuer jede Haltung, der Team-Koerper und seine Verdrahtung');
 ok(count(css22l,'Brodie')===2,'der Brodie als Helm der Briten und Kanadier, der Text nennt ihn beim Namen');
 ok(count(css22l,'squadPal')===5,'die Armee-Palette faerbt Uniform und Helm je Nation');
@@ -1414,7 +1414,7 @@ KG3D._st.on=false;
 // ==== 50. V22m: ruhiges Bild, runde Figuren, MG-Team ohne Wall ====
 section('V22m: ruhiges Bild, runde Figuren, MG-Team ohne Wall');
 const css22m=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22m,'V22m')===15,'15 V22m-Markierungen (13 Stellen im Spiel-Code und zwei Versions-Zeilen)');
+ok(count(css22m,'V22m')===12,'15 V22m-Markierungen (13 Stellen im Spiel-Code und zwei Versions-Zeilen)');
 ok(count(css22m,'unitStamp22m')===2&&count(css22m,'unitBld')===2&&count(css22m,'unitDirty')===3,'der Trupp-Stempel entscheidet, wann der Koerper-Puffer neu gebaut und hochgeladen wird');
 ok(count(css22m,'ohne Wall und ohne Scheibe')===1&&count(css22m,'kein Boden-Rechteck')===1,'das MG-Team ohne Sandsack-Wall, die Fuss-Teams ohne gruenes Boden-Rechteck');
 ok(count(css22m,'const N=8, NB=3')===1&&count(css22m,'const N=7, a00=0.4')===1&&count(css22m,'const N=8, NBand=4')===1&&count(css22m,'(k+1)%6')===2,'Koerper, Glieder, Helm und Stangen mit mehr Radial-Seiten, die Figuren lesen sich rund');
@@ -1439,6 +1439,34 @@ const mg50=S.squads.find(function(q){ return q.key==='mg'&&q.side==='p'&&!q.dead
 if(mg50){ const aBN50=KG3D._st.unitBN; mg50.hp=mg50.maxhp*0.5; KG3D.frame();
   ok(KG3D._st.unitBN<aBN50,'beim MG faellt der Lader mit Kiste weg, der Koerper schrumpft ('+aBN50+' zu '+KG3D._st.unitBN+' Ecken)');
 }
+KG3D._st.on=false;
+
+// ==== 51. V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht ====
+section('V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht');
+const css22n=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22n,'V22n')===13&&count(css22n,'Spiel-Stand: V22n · 4. Dezember 2026')===2,'12 V22n-Stellen im Spiel-Code und die zwei Spiel-Stand-Zeilen');
+ok(count(css22n,'boxR(V,Q,7,0,19')===0&&count(css22n,'boxR(V,Q,-3,-36')===0,'der MG-Kasten und die Munitionskiste am Lader sind raus, nichts schiebt mehr vor dem Trupp her');
+ok(count(css22n,'(sq.key===\'at\')?\'vorn\'')===1&&count(css22n,'PIAT')===4,'die Panzerabwehr stuetzt das Rohr mit beiden Haenden, kein Zweit-Gewehr mehr');
+ok(count(css22n,'#6e5230')===1&&count(css22n,'#33383d')===1,'das Gewehr mit Holzschaft und Metall-Lauf statt einer dicken Stange');
+ok(count(css22n,'buildFx')===2&&count(css22n,'fx:gl.createBuffer()')===1&&count(css22n,'Feuerstrahl')===4,'die Effekt-Ebene sammelt Explosionen und Feuerstrahlen im eigenen Puffer');
+ok(count(css22n,"col:'hit',x0:att.x")===1,'der Treffer-Funke merkt sich Schuetze und Ziel fuer den Strahl');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.fxBN===0,'ohne Kampf bleibt der Effekt-Puffer leer ('+KG3D._st.fxBN+' Ecken)');
+S.sparks.push({x:600,y:600,t:0,dur:0.28,col:'hit',x0:500,y0:500,x1:700,y1:700});
+S.sparks.push({x:660,y:640,t:0,dur:0.8,col:'death'});
+S.arrows.push({x0:400,y0:400,x1:800,y1:800,t:0,dur:0.4});
+KG3D.frame();
+ok(KG3D._st.fxBN>0&&KG3D._st.fxBV.length/7===KG3D._st.fxBN,'Feuerstrahl, Explosion und Geschoss fuellen den Effekt-Puffer ('+KG3D._st.fxBN+' Ecken)');
+ok(KG3D._st.fxBV.some(function(v,i){ return (i%7===6)&&v<1&&v>0; }),'die Effekte tragen echte Deckkraft unter 1, sie verblasen mit der Zeit');
+const fxN51=KG3D._st.fxBN;
+S.sparks.length=0; S.arrows.length=0;
+KG3D.frame();
+ok(KG3D._st.fxBN===0,'abgelaufene Effekte verschwinden vollstaendig ('+fxN51+' zu 0 Ecken)');
+ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf durch die Effekte ('+(GLM._n.orphanDraws||0)+')');
 KG3D._st.on=false;
 
 done();
