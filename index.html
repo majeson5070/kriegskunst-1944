@@ -234,9 +234,9 @@
         <button class="bigbtn" id="btnTask">📜 AUFGABE ANSEHEN</button>
         <button class="bigbtn" id="btnNums">📈 DER KRIEG NACH ZAHLEN</button>
       </div>
-      <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sechs Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
+      <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22r · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22s · 4. Dezember 2026</div>
     </div>
   </div>
 
@@ -330,7 +330,7 @@
   <div id="scrTheater" class="ovl hide">
     <div class="card panel" style="max-width:1020px">
       <h1>KARRIERE 1942 – 1945</h1>
-      <div class="sub">Sechs Kriegsschauplätze, von der Wüste bis nach Berlin. Jeder Feldzug wird getrennt gespeichert und kann später fortgesetzt werden.</div>
+      <div class="sub">Sieben Kriegsschauplätze, von der Wüste bis nach Berlin. Jeder Feldzug wird getrennt gespeichert und kann später fortgesetzt werden.</div>
       <div id="theaterRow"></div>
       <button class="bigbtn" id="btnTheaterBack" style="background:linear-gradient(180deg,#9aa3ad,#6a7580);color:#12150f">ZURÜCK INS HAUPTMENÜ</button>
     </div>
@@ -362,7 +362,7 @@
       </ul>
       <h2>KARRIERE: FÜNF KRIEGSSCHAUPLÄTZE</h2>
       <ul>
-        <li>Im Hauptmenü <b>KARRIERE</b> wählen: sechs Strategie-Karten von 1942 bis 1945 (El Alamein, Sizilien, Normandie, Ardennen, Rhein, Berlin) mit eigenen und deutschen Divisionen. Jeder Feldzug wird getrennt gespeichert.</li>
+        <li>Im Hauptmenü <b>KARRIERE</b> wählen: sieben Strategie-Karten von 1942 bis 1945 (El Alamein, Sizilien, Normandie, Schelde, Ardennen, Rhein, Berlin) mit eigenen und deutschen Divisionen. Jeder Feldzug wird getrennt gespeichert.</li>
         <li><b>Jeder Schauplatz sieht passend aus:</b> El Alamein und Sizilien sind Wüste (Sand und Dünen, auch im Gefecht), die Ardennen liegen im Winter (Schnee und dunkle Tannen): <b>zugefrorene Seen</b> mit Rissen im Eis, verschneite Tannen, <b>Blockhütten</b> mit warm erleuchteten Fenstern, <b>Lagerfeuer</b> mit Funken und Rauch, Brücken mit Schneekappe und Eiszapfen. Normandie und Rhein sind grünes Feld- und Flussland.</li>
         <li><b>Strategie-Karte zoomen:</b> zwei Finger kneifen = Zoom (bis dreifach), ein Finger ziehen = verschieben. Hebst du beim Kneifen einen Finger ab, schiebt der andere sofort weiter. Am Computer: Knöpfe <b>− / +</b> unter der Karte. Tippen wählt weiterhin die Division.</li>
         <li><b>Antippen</b> wählt eine eigene Division. Nachbarfeld antippen, gerade oder schräg: leer = Vormarsch, deutsche Division = Gefecht auf der Gefechtskarte. Ein Zug pro Division und Runde. Nach RUNDE BEENDEN siehst du die Züge der Wehrmacht live: Jede deutsche Division marschiert sichtbar über die Karte, erst danach beginnen die Gefechte.</li>
@@ -451,7 +451,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22r · 4. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22s · 4. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -3445,6 +3445,28 @@ const THEATERS=[
   pRein:['4. US-Inf.','6. Britische','3. Kanadische','2. US-Panzer'],
   eRein:['716. Inf.','2. Panzer','77. Inf.','9. SS-Pz.'],
   pEntry:[], types:{}},
+ {key:'schelde', tlabel:'1944', name:'SCHELDE', land:'Mündung der Schelde', seaLabel:'NORDSEE',
+  biome:'gruen', deco:'hecken', labels:[[1.6,4.55,'WESTERSCHELDE'],[6.6,0.5,'ZUID-BEVELAND']],
+  pal:{sea:'#1d3a4a', river:'#3f6d94', land:'#5b6d45', hoch:'#3c5231', stadt:'#7d7463', strand:'#b0a06f'},
+  nums:'Vom 2. Oktober bis 8. November 1944 räumte die 1. Kanadische Armee mit britischen und polnischen Verbänden die Schelde-Mündung: Polder, Schlamm, der Leopold-Kanal und die überflutete Insel Walcheren. Rund 12.900 alliierte Verluste, davon 6.367 Kanadier. Der erste Nachschub-Konvoi lief erst am 28. November 1944 in Antwerpen ein.',
+  board:[
+    "..b.b...~~~",
+    ".c......~.U",
+    "......c.~c.",
+    "..b..b....c",
+    ".~~~~~~~~~~",
+    "..b.....c.~",
+    ".......b.O~",
+    "...cb.....~" ],
+  cities:[{x:1,y:1,name:'ANTWERPEN',port:true,big:true},{x:6,y:2,name:'GOES'},
+          {x:9,y:2,name:'MIDDELBURG'},{x:10,y:3,name:'VLISSINGEN',port:true},
+          {x:8,y:5,name:'TERNEUZEN',port:true},{x:3,y:7,name:'BRESKENS',port:true}],
+  pStart:[['2. Kanadische',1,3],['3. Kanadische',0,5],['4. Kan. Panzer',2,1],['52. Britische',0,2],['49. Britische',1,6]],
+  eStart:[['64. Inf.',8,6],['245. Inf.',7,2],['346. Inf.',4,1],['70. Inf.',9,1],['Festungstruppen',10,2]],
+  pStr:100, eStr:80,
+  pRein:['1. Polnische Pz.','51. Highland','4. Britische','53. Welsh'],
+  eRein:['711. Inf.','Fallschirmjäger','Marine-Festung','Volkssturm'],
+  pEntry:[[0,2],[0,5],[1,6]], types:{'.':'polder','b':'heidemoor'}},
  {key:'ardennen', tlabel:'1944/45', name:'ARDENNEN', land:'Wacht am Rhein', seaLabel:'SCHNEEIF',
   biome:'winter', deco:'wald', labels:[[5.2,2.2,'HOHE VENN']],
   pal:{sea:'#9aa5ab', river:'#6d8ea6', land:'#c2c8c4', hoch:'#3f5244', stadt:'#9a948a', strand:'#c2c8c4'},
@@ -5676,8 +5698,9 @@ const KG3D=(function(){
   function figK(V,Q,fx,fz,pose,gy,uni,hel,skn,style,mode,sd2,ph){ // V22o: der Soldat mit echten Proportionen: Schulterlinie, Tornister, Knie, Stiefel und Schritt-Stellung
     fx+=(fr22j(sd2)-0.5)*2.2; fz+=(fr22j(sd2+0.5)-0.5)*1.6;
     const dk=mulC(uni,0.66), bt=mulC(uni,0.5);
-    const stief=function(x,z){ // kurzer dunkler Stiefel, die Spitze zeigt in Blickrichtung
-      limbK(V,Q,x,z,gy+2.4,x+1.5,z,gy+0.4,0.78,0.5,bt);
+    const stief=function(x,z,fy){ // kurzer dunkler Stiefel, die Spitze zeigt in Blickrichtung, V22s: die Fuss-Hoehe gehoert zum Schritt-Schwung
+      const yb=(fy===undefined? gy+1.8: fy);
+      limbK(V,Q,x,z,yb+0.6,x+1.5,z,yb-1.4,0.78,0.5,bt);
     };
     const armSet=function(shY){ // die Arme je Haltung: Gewehr, Tragegriff nach vorn oder entspannt
       if(mode==='waffe'){
@@ -5696,17 +5719,21 @@ const KG3D=(function(){
         rodR(V,Q,fx+7.6,fz+1.4,gy+shY-3.4,fx+7.2,fz+1.3,gy+shY-5.4,0.34,hx('#4a3f30')); // der Griff aus Holz
         const sw22o=(ph? -1: 1); // V22q: die freie Hand des Offiziers schwingt im Takt
         limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4+2.4*sw22o,fz-3.6,gy+shY-9.2+1.2*sw22o,0.72,0.5,uni);
-      } else if(mode==='vorn'){
-        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+7,fz+1.5,gy+shY-4,0.78,0.55,uni);
-        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+7,fz-1.5,gy+shY-4,0.78,0.55,uni); // beide Haende greifen nach vorn
+      } else if(mode==='vorn'){ // V22s: der Arm winkelt am Ellbogen wie bei der Holzpuppe, die Hand bleibt an der Waffe
+        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+3.6,fz+2.2,gy+shY-3.0,0.78,0.55,uni);
+        limbK(V,Q,fx+3.6,fz+2.2,gy+shY-3.0,fx+7,fz+1.5,gy+shY-4,0.55,0.45,uni);
+        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+3.6,fz-2.2,gy+shY-3.0,0.78,0.55,uni);
+        limbK(V,Q,fx+3.6,fz-2.2,gy+shY-3.0,fx+7,fz-1.5,gy+shY-4,0.55,0.45,uni); // beide Haende greifen nach vorn
       } else {
         const sw22q=(ph? -1: 1); // V22q: die freien Arme schwingen gegen die Beine
-        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+1.4+2.6*sw22q,fz+3.6,gy+shY-9.2+1.4*sw22q,0.72,0.5,uni);
-        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+1.4-2.6*sw22q,fz-3.6,gy+shY-9.2-1.4*sw22q,0.72,0.5,uni); // V22q: die haengenden Arme pendeln im Takt
+        limbK(V,Q,fx,fz+2.9,gy+shY-0.3,fx+0.6+1.2*sw22q,fz+3.8,gy+shY-4.6,0.72,0.5,uni);
+        limbK(V,Q,fx+0.6+1.2*sw22q,fz+3.8,gy+shY-4.6,fx+1.4+2.6*sw22q,fz+3.6,gy+shY-9.2+1.4*sw22q,0.55,0.45,uni); // V22s: der Unterarm schwingt aus dem Ellbogen weiter
+        limbK(V,Q,fx,fz-2.9,gy+shY-0.3,fx+0.6-1.2*sw22q,fz-3.8,gy+shY-4.6,0.72,0.5,uni);
+        limbK(V,Q,fx+0.6-1.2*sw22q,fz-3.8,gy+shY-4.6,fx+1.4-2.6*sw22q,fz-3.6,gy+shY-9.2-1.4*sw22q,0.55,0.45,uni); // V22q: die haengenden Arme pendeln im Takt
       }
     };
-    const ober=function(){ // der gemeinsame Oberkoerper: Ruecken mit Tornister, Schulterlinie, Kopf mit Helm
-      torsoK(V,Q,fx,fz,gy+9.6,fx,fz,gy+12.2,1.5,2.05,uni); // V22q: die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken, kein Kasten mehr
+    const ober=function(swH){ // der gemeinsame Oberkoerper: Ruecken mit Tornister, Schulterlinie, Kopf mit Helm; V22s: die Huefte wippt im Takt
+      torsoK(V,Q,fx,fz+0.45*(swH||0),gy+9.6,fx,fz,gy+12.2,1.5,2.05,uni); // V22q: die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken, kein Kasten mehr
       torsoK(V,Q,fx,fz,gy+12.2,fx,fz,gy+13.0,2.08,2.0,hx('#54432c')); // V22q: der Leder-Guertel als runder Reif um die Huefte statt des Blocks
       torsoK(V,Q,fx,fz,gy+11.5,fx,fz,gy+20.5,2.0,2.5,uni);
       torsoK(V,Q,fx-1.7,fz,gy+16.6,fx-1.7,fz,gy+20.2,1.35,1.25,dk); // der Tornister auf dem Ruecken
@@ -5735,11 +5762,12 @@ const KG3D=(function(){
         limbK(V,Q,fx+1.4,fz+1.7,gy+2.8,fx+7,fz+2.2,gy+4.2,0.7,0.5,uni);
         limbK(V,Q,fx+1.4,fz-1.7,gy+2.8,fx+7,fz-2.2,gy+4.2,0.7,0.5,uni);
       }
-    } else if(pose==='knie'){ // der Kniestand, beide Knie am Boden
-      torsoK(V,Q,fx,fz+1.3,gy+9,fx+4.8,fz+1.3,gy+5,1.35,1.0,uni);
-      torsoK(V,Q,fx,fz-1.3,gy+9,fx+4.8,fz-1.3,gy+5,1.35,1.0,uni); // Oberschenkel im Kniestand
-      limbK(V,Q,fx+4.8,fz+1.3,gy+5,fx-1.6,fz+1.5,gy+1.1,0.95,0.6,uni);
-      limbK(V,Q,fx+4.8,fz-1.3,gy+5,fx-1.6,fz-1.5,gy+1.1,0.95,0.6,uni); // die Unterschenkel knien am Boden
+    } else if(pose==='knie'){ // V22s: das Knien nach der Holzpuppe: ein Knie am Boden, der andere Fuss steht vorne auf
+      torsoK(V,Q,fx,fz+1.45,gy+9,fx-2.1,fz+1.9,gy+1.4,1.35,1.0,uni);
+      limbK(V,Q,fx-2.1,fz+1.9,gy+1.4,fx-7.4,fz+2.5,gy+0.9,0.95,0.6,uni); // das hintere Bein kniet, der Schenkel liegt am Boden
+      torsoK(V,Q,fx,fz-1.45,gy+9,fx+5.2,fz-1.9,gy+5.4,1.35,1.0,uni);
+      limbK(V,Q,fx+5.2,fz-1.9,gy+5.4,fx+6.4,fz-2.1,gy+1.6,0.95,0.6,uni); // das vordere Bein steht auf, es stuetzt den Koerper
+      stief(fx+6.4,fz-2.1,gy+1.6);
       torsoK(V,Q,fx,fz,gy+9,fx,fz,gy+18.5,1.85,2.35,uni);
       torsoK(V,Q,fx,fz,gy+18.2,fx,fz,gy+21.3,1.38,1.08,skn); // V22p: der Kopf auch beim Knien gross und sichtbar
       helmK(V,Q,fx,fz,2.2,gy+21.1,1.95,hel,style); // V22p: der Helm sitzt auf dem Kopf
@@ -5747,20 +5775,23 @@ const KG3D=(function(){
       armSet(18.2);
     } else if(pose==='marsch'){ // der Schritt: die Beine wechseln im Takt, wie ein laufender Soldat
       const sw22q=(ph? -1: 1); // V22q: der Takt, die Beine wandern gegenlaeufig vor und zurueck
-      torsoK(V,Q,fx,fz+1.7,gy+11.5,fx+2.5*sw22q,fz+1.9,gy+6.2,1.25,0.85,uni);
-      limbK(V,Q,fx+2.5*sw22q,fz+1.9,gy+6.2,fx+3.7*sw22q,fz+2.1,gy+1.8,0.72,0.5,uni);
-      stief(fx+3.7*sw22q,fz+2.1);
-      torsoK(V,Q,fx,fz-1.7,gy+11.5,fx-2.5*sw22q,fz-1.9,gy+6.2,1.25,0.85,uni);
-      limbK(V,Q,fx-2.5*sw22q,fz-1.9,gy+6.2,fx-3.7*sw22q,fz-2.1,gy+1.8,0.72,0.5,uni);
-      stief(fx-3.7*sw22q,fz-2.1); // V22q: die Fussspitzen wandern mit, der Gang lebt
-      ober();
+      const bein=function(s){ // V22s: das Bein mit Knie-Gelenk wie bei der Holzpuppe, das Schwung-Bein knickt ab
+        const sw=s*sw22q, kz=fz+1.9*s;
+        const vor=(sw>0);
+        const fpx=fx+(vor? 5.0: 4.4)*sw, fpy=vor? gy+1.7: gy+3.4; // das hintere Bein knickt, die Ferse hebt sich vom Boden
+        torsoK(V,Q,fx,fz+1.7*s,gy+11.5,fx+2.8*sw,kz,gy+6.2,1.25,0.85,uni);
+        limbK(V,Q,fx+2.8*sw,kz,gy+6.2,fpx,kz+0.2*s,fpy,0.72,0.5,uni);
+        stief(fpx,kz+0.2*s,fpy);
+      };
+      bein(1); bein(-1);
+      ober(sw22q);
       armSet(20.3);
     } else { // die stehende Figur mit leichtem Stand und Stiefeln
       torsoK(V,Q,fx,fz+1.7,gy+11.5,fx,fz+2.2,gy+1.8,1.25,0.8,uni);
       torsoK(V,Q,fx,fz-1.7,gy+11.5,fx,fz-2.2,gy+1.8,1.25,0.8,uni); // beide Beine tragen die Figur
       stief(fx,fz+2.2);
       stief(fx,fz-2.2);
-      ober();
+      ober(0);
       armSet(20.3);
     }
   }
@@ -5807,17 +5838,30 @@ const KG3D=(function(){
     const uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
     const style=(sq.side==='e')?'wm':(S.fac==='usa'?'us':'brit'); // jede Armee mit eigenem Helm und eigenen Uniform-Farben
     const gun=hx('#3f4348'), gunD=hx('#2c2f33');
-    // V22o: das MG in echter Groesse: MG 42 1,23 m und Vickers 1,16 m gegenueber 1,70 m Soldat, hier rund 20 Einheiten bei 28 grossen Figuren
-    rodR(V,Q,0,0,gy+19.5,6.5,0,gy+19.5,0.5,hx('#6e5230')); // die Schulterstuetze aus Holz, hinten
-    rodR(V,Q,6.5,0,gy+19.5,11,0,gy+19.9,0.6,gun); // das schlanke Gehaeuse in der Mitte
-    rodR(V,Q,11,0,gy+19.9,18.4,0,gy+20.3,0.3,gun); // der duenne Lauf vorn, keine Kanone mehr
-    rodR(V,Q,18.4,0,gy+20.3,19.6,0,gy+20.3,0.42,gunD); // die Muendung
-    rodR(V,Q,11.5,0,gy+19.6,14.6,2.1,gy+15.5,0.26,gunD); // das zusammengelegte Zweibein am Lauf
-    rodR(V,Q,11.5,0,gy+19.6,14.6,-2.1,gy+15.5,0.26,gunD);
-    figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1,walkPh22q(sq)); // der vordere Mann im Takt, die Haende am Zweibein
     const b=Math.max(0,Math.min(4,Math.floor(sq.hp/sq.maxhp*4.999)));
-    if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg, die Munitionskiste bleibt weg
-      figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+1)%2); // der zweite Mann dahinter im Gegentakt, die Haende am Griff
+    if(sq.path){ // V22s: unterwegs tragen zwei Soldaten das MG, im Stand liegt der Schuetze dahinter, der Lader kniet daneben
+      // V22o: das MG in echter Groesse: MG 42 1,23 m und Vickers 1,16 m gegenueber 1,70 m Soldat, hier rund 20 Einheiten bei 28 grossen Figuren
+      rodR(V,Q,0,0,gy+19.5,6.5,0,gy+19.5,0.5,hx('#6e5230')); // die Schulterstuetze aus Holz, hinten
+      rodR(V,Q,6.5,0,gy+19.5,11,0,gy+19.9,0.6,gun); // das schlanke Gehaeuse in der Mitte
+      rodR(V,Q,11,0,gy+19.9,18.4,0,gy+20.3,0.3,gun); // der duenne Lauf vorn, keine Kanone mehr
+      rodR(V,Q,18.4,0,gy+20.3,19.6,0,gy+20.3,0.42,gunD); // die Muendung
+      rodR(V,Q,11.5,0,gy+19.6,14.6,2.1,gy+15.5,0.26,gunD); // das zusammengelegte Zweibein am Lauf
+      rodR(V,Q,11.5,0,gy+19.6,14.6,-2.1,gy+15.5,0.26,gunD);
+      figK(V,Q,4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+1,walkPh22q(sq)); // der vordere Mann im Takt, die Haende am Zweibein
+      if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg, die Munitionskiste bleibt weg
+        figK(V,Q,-4.5,0,'marsch',gy,uni,hel,skn,style,'vorn',sd+3,(walkPh22q(sq)+1)%2); // der zweite Mann dahinter im Gegentakt, die Haende am Griff
+      }
+    } else { // V22s: das Standbild im Feuergefecht: das MG ist auf den Boden gesetzt
+      rodR(V,Q,0,0,gy+8.4,6.5,0,gy+8.4,0.5,hx('#6e5230')); // die Schulterstuetze aus Holz, hinten
+      rodR(V,Q,6.5,0,gy+8.4,11,0,gy+8.9,0.6,gun); // das schlanke Gehaeuse in der Mitte
+      rodR(V,Q,11,0,gy+8.9,18.4,0,gy+9.1,0.3,gun); // der duenne Lauf zeigt zum Gegner
+      rodR(V,Q,18.4,0,gy+9.1,19.6,0,gy+9.1,0.42,gunD); // die Muendung
+      rodR(V,Q,11.5,0,gy+8.9,14.4,2.6,gy+0.5,0.26,gunD); // das Feldgestell steht mit beiden Beinen vorn am Boden
+      rodR(V,Q,11.5,0,gy+8.9,14.4,-2.6,gy+0.5,0.26,gunD);
+      figK(V,Q,5.8,0,'bauch',gy,uni,hel,skn,style,'vorn',sd+1,0); // der Schuetze hinter dem Lauf, beide Haende am Gehaeuse
+      if(b>=3){ // bei Verlusten faellt der zweite Mann zuerst weg
+        figK(V,Q,-3.8,5.6,'knie',gy,uni,hel,skn,style,'frei',sd+3,0); // der Lader kniet daneben und reicht die Gurtbox
+      }
     }
   }
   function auraMark22p(V,cc,sq){ // V22p: die goldene Raute ueber den Figuren, zur Kamera gedreht, fuer Truppen mit Offiziers-Bonus
