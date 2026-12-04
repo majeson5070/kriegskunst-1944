@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22q')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
+ok(count(css21r,'Spiel-Stand: V22r')===2,'Versions-Anzeige auf der Startseite und in der Anleitung');
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22q · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
+ok(css21r.indexOf('V22r · 4. Dezember 2026')>0,'Datum der Anzeige ist der 4. Dezember 2026');
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1444,7 +1444,7 @@ KG3D._st.on=false;
 // ==== 51. V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht ====
 section('V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht');
 const css22n=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22n,'V22n')===5&&count(css22n,'Spiel-Stand: V22q · 4. Dezember 2026')===2,'6 V22n-Stellen im Spiel-Code, die zwei Spiel-Stand-Zeilen tragen jetzt V22q');
+ok(count(css22n,'V22n')===5&&count(css22n,'Spiel-Stand: V22r · 4. Dezember 2026')===2,'5 V22n-Stellen im Spiel-Code, die zwei Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22n,'boxR(V,Q,7,0,19')===0&&count(css22n,'boxR(V,Q,-3,-36')===0,'der MG-Kasten und die Munitionskiste am Lader sind raus, nichts schiebt mehr vor dem Trupp her');
 ok(count(css22n,'(sq.key===\'at\')?\'vorn\'')===1&&count(css22n,'PIAT')===4,'die Panzerabwehr stuetzt das Rohr mit beiden Haenden, kein Zweit-Gewehr mehr');
 ok(count(css22n,'#6e5230')===2&&count(css22n,'#33383d')===1,'das Gewehr mit Holzschaft, Metall-Verschluss und Lauf, das MG traegt den gleichen Holzton');
@@ -1472,7 +1472,7 @@ KG3D._st.on=false;
 // ==== 52. V22o: MG-Trupp als zwei laufende Soldaten, Waffen in echter Groesse ====
 section('V22o: MG-Trupp als zwei laufende Soldaten, Waffen in echter Groesse');
 const css22o=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22o,'V22o')===5&&count(css22o,'Spiel-Stand: V22q · 4. Dezember 2026')===2,'5 V22o-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22q');
+ok(count(css22o,'V22o')===4&&count(css22o,'Spiel-Stand: V22r · 4. Dezember 2026')===2,'4 V22o-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22o,'marsch')===17&&count(css22o,"(sq.path?('m'+walkPh22q(sq)):'s')")===1,'die Schritt-Stellung marsch: unterwegs gehen die Truppen, der Stempel merkt sich den Schritt');
 ok(count(css22o,'echter Groesse')===2&&count(css22o,'Bauchlage')===1,'das MG in echter Groesse wie MG 42 und Vickers, der Liegende bleibt in der Bauchlage');
 ok(count(css22o,'Schulterlinie')===3&&count(css22o,'Tornister')===4,'Schulterlinie und Tornister geben den Figuren echte Koerper-Proportionen');
@@ -1498,7 +1498,7 @@ KG3D._st.on=false;
 // ==== 53. V22p: Kopf und Huefte sichtbar, Offizier mit Pistole und Bonus-Raute ====
 section('V22p: Kopf und Huefte sichtbar, Offizier mit Pistole und Bonus-Raute');
 const css22p=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22p,'V22p')===13&&count(css22p,'Spiel-Stand: V22q · 4. Dezember 2026')===2,'13 V22p-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22q');
+ok(count(css22p,'V22p')===13&&count(css22p,'Spiel-Stand: V22r · 4. Dezember 2026')===2,'13 V22p-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22p,'Schirmmuetze')===1&&count(css22p,'Pistole')===3&&count(css22p,'caa969')===5,'der Offizier mit Schirmmuetze, goldenem Abzeichen, Schulterstuecken und Pistole in der Hand');
 ok(count(css22p,'Guertel')===4&&count(css22p,'Huefte')===2,'Huefte und Leder-Guertel geben den Figuren eine echte Taille zwischen Rumpf und Beinen');
 ok(count(css22p,'cmdNear')===3&&count(css22p,'drawCmdAura22p')===2&&count(css22p,'auraMark22p')===2,'die Bonus-Pruefung und die goldene Raute in beiden Ansichten');
@@ -1535,7 +1535,7 @@ KG3D._st.on=false;
 // ==== 54. V22q: fliessende Huefte, Arme und Beine im Schritt-Takt ====
 section('V22q: fliessende Huefte, Arme und Beine im Schritt-Takt');
 const css22q=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22q,'V22q')===13&&count(css22q,'Spiel-Stand: V22q · 4. Dezember 2026')===2,'11 V22q-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen');
+ok(count(css22q,'V22q')===11&&count(css22q,'Spiel-Stand: V22r · 4. Dezember 2026')===2,'9 V22q-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22q,'kegelig')===1&&count(css22q,'kein Kasten mehr')===1,'die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken statt aus einem Kasten');
 ok(count(css22q,'walkPh22q')===5&&count(css22q,'fuenf Wechsel je Sekunde')===1,'der Schritt-Takt als eigene Pruefung, fuenf Wechsel je Sekunde, stehende Truppen ohne Takt');
 ok(count(css22q,"(walkPh22q(sq)+i)%2")===1&&count(css22q,"(walkPh22q(sq)+1)%2")===1&&count(css22q,'im Gegentakt')===1,'jede Figur im eigenen Versatz, die MG-Truppe im Gegentakt');
@@ -1563,5 +1563,52 @@ if(inf54){
   ok(KG3D._st.unitBld===bd54b,'ohne Marsch gibt es keinen Takt, Stillstand baut nichts neu ('+KG3D._st.unitBld+' von '+bd54b+')');
 }
 KG3D._st.on=false;
+
+// ==== 55. V22r: Huegel-Stufen, gehende Panzerabwehr, Hauptseite mit Knöpfen ====
+section('V22r: Truppen laufen den Huegel hinauf, Panzerabwehr geht, Aufgabe und Zahlen hinter Knöpfen');
+const css22r=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(css22r,'V22r')===5&&count(css22r,'Spiel-Stand: V22r · 4. Dezember 2026')===2,'3 V22r-Stellen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22r');
+ok(count(css22r,'meshH')===16&&count(css22r,"sq.path?'marsch':((sq.key==='at'||sq.key==='art')?'knie':'stand')")===1,'die geglaettete Flaechen-Hoehe fuer Truppen und Effekte, die Panzerabwehr geht unterwegs und kniet nur im Stand');
+ok(count(css22r,'hAt(sq.x')===0&&count(css22r,'translateZ(0)')===1,'keine Truppe steht mehr auf der rohen Feld-Hoehe, das Menue liegt auf eigener Ebene und flackert nicht');
+ok(count(css22r,'homeDocs')===4&&count(css22r,'ovTask')===4&&count(css22r,'btnNums')===4,'Aufgabe und DER KRIEG NACH ZAHLEN liegen je hinter einem Knopf auf der Hauptseite');
+ok(typeof KG3D.meshH==='function','meshH ist wie hAt ohne WebGL testbar');
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+started=true;
+const save55=[];
+for(let y55=9;y55<=11;y55++) for(let x55=9;x55<=11;x55++){ save55.push(S.map[y55*MW+x55]); S.map[y55*MW+x55]=TC.HILL; }
+ok(Math.round(KG3D.meshH(10*TILE+16,10*TILE+16))===46,'auf dem Plateau bleibt die Flaeche oben (46)');
+const sl55=KG3D.meshH(9*TILE+8,10*TILE+16);
+ok(sl55>0&&sl55<46&&sl55<KG3D.hAt(9*TILE+8,10*TILE+16),'am Hang liegt die Flaeche zwischen Wiese und Gipfel ('+sl55.toFixed(1)+' statt '+'46'+'), die Truppe läuft sichtbar hoch');
+S.fog.fill(3);
+KG3D.battleSync();
+KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN>30000,'die Truppen auf der geglaetteten Flaeche bauen sich auf ('+KG3D._st.unitBN+' Ecken)');
+ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf ('+(GLM._n.orphanDraws||0)+')');
+const at55=S.squads.find(function(q){ return q.key==='at'&&q.side==='p'&&!q.dead; });
+if(at55){
+  at55.path=[{x:at55.x+60,y:at55.y}]; at55.pi=0;
+  KG3D.frame();
+  const bd55=KG3D._st.unitBld||0;
+  S.time+=0.25;
+  KG3D.frame();
+  ok(KG3D._st.unitBld>bd55,'die Panzerabwehr geht unterwegs im Schritt-Takt ('+bd55+' zu '+KG3D._st.unitBld+')');
+  at55.path=null; KG3D.frame();
+} else ok(false,'Panzerabwehr-Trupp fuer den Test gefunden');
+for(let y55=9;y55<=11;y55++) for(let x55=9;x55<=11;x55++){ S.map[y55*MW+x55]=save55.shift(); }
+KG3D._st.on=false;
+ok(typeof TAGS.btnTask.onclick==='function'&&typeof TAGS.btnNums.onclick==='function','beide Knöpfe der Hauptseite sind verdrahtet');
+ok(TAGS.ovTask.classList.contains('hide')&&TAGS.ovNums.classList.contains('hide'),'beide Seiten starten verdeckt');
+TAGS.btnTask.onclick();
+ok(!TAGS.ovTask.classList.contains('hide'),'Knopf AUFGABE oeffnet die Aufgabenseite');
+TAGS.btnTaskBack.onclick();
+ok(TAGS.ovTask.classList.contains('hide'),'ZURUECK schliesst die Aufgabenseite');
+TAGS.btnNums.onclick();
+ok(!TAGS.ovNums.classList.contains('hide'),'Knopf DER KRIEG NACH ZAHLEN oeffnet die Historie');
+TAGS.btnNumsBack.onclick();
+ok(TAGS.ovNums.classList.contains('hide'),'ZURUECK schliesst die Historie');
+TAGS.btnTask.onclick();
+goHomeMenu();
+ok(TAGS.ovTask.classList.contains('hide')&&TAGS.ovNums.classList.contains('hide'),'der Weg ins Hauptmenue schliesst beide Seiten');
+if(S) S.pause=false;
 
 done();
