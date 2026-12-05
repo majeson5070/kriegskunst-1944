@@ -332,7 +332,7 @@ function stateFromSeed(seed,mtyp){
   return { seed:(seed||11), mapType:(mtyp||'fluss'), map:genMap(seed||11,mtyp||'fluss'),
     towns:TOWNS.map(function(t){ return {x:t.x,y:t.y,name:t.name,hq:!!t.hq,owner:t.owner,cap:100}; }),
     squads:[], arrows:[], sparks:[], msgs:[], form:{p:'column',e:'line'},
-    time:0, sid:1, speed:1, pause:false, over:null, aiT:0,
+    time:0, sid:1, speed:1, pause:false, over:null, aiT:0, aiWav:26, // V22af: erste Wehrmacht-Gruppe kommt nach 26 Sekunden
     routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0, weather:WEATHERS[Math.floor(mulberry32(((seed||11)*2654435761)>>>0)()*WEATHERS.length)],
     mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null,
     fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], hero:'' };
@@ -885,8 +885,43 @@ function tick(S,dt){
     }
   }
 }
+// V22af: Gruppenangriff. Die Wehrmacht sammelt freie Trupps und stoesst mit
+// ihnen gemeinsam auf den duennst bewachten Ort des Spielers vor. Offizier,
+// Sanitaeter und Haubitzen bleiben draussen, Trupps im Gefecht auch.
+function aiAssault(S,own,foes){
+  if(own.length<6) return;
+  const cand=[];
+  for(const sq of own){
+    if(sq.key==='cmd'||sq.key==='medi') continue;
+    if(sq.k.hold||sq.foeId) continue;
+    if(sq.state==='flee') continue;
+    cand.push(sq);
+  }
+  if(cand.length<2) return;
+  const pT=S.towns.filter(function(t){ return t.owner==='p'; });
+  if(!pT.length) return;
+  const hq=S.towns[10];
+  let tg=null, best=1e9;
+  for(const t of pT){ // V22af: der Ort mit den wenigsten Verteidigern im Umkreis 300 gewinnt
+    const tx=t.x*TILE+16, ty=t.y*TILE+16;
+    let def=0;
+    for(const f of foes){ if(Math.hypot(f.x-tx,f.y-ty)<300) def++; }
+    const dHome=hq&&hq.owner==='e'?Math.hypot(tx-(hq.x*TILE+16),ty-(hq.y*TILE+16)):0;
+    const score=def*100+dHome*0.02;
+    if(score<best){ best=score; tg={x:tx,y:ty,name:t.name}; }
+  }
+  if(!tg) return;
+  cand.sort(function(a,b){ return Math.hypot(a.x-tg.x,a.y-tg.y)-Math.hypot(b.x-tg.x,b.y-tg.y); });
+  const grp=cand.slice(0,4);
+  commandMove(S,grp.map(function(q){ return q.id; }),tg.x,tg.y,'e');
+  const moved=grp.filter(function(q){ return q.path; });
+  if(!moved.length) return;
+  for(const q of moved){ q.assT=S.time+45; } // V22af: waehrend des Vorstosses gilt die Wach-Leine nicht
+  pushMsg(S,'Wehrmacht: Vorstoß auf '+tg.name+' mit '+moved.length+' Trupps!');
+}
 function tickAI(S,dt){
-  S.aiT-=dt; if(S.aiT>0) return; S.aiT=0.7;
+  S.aiT-=dt; S.aiWav=((typeof S.aiWav==='number')?S.aiWav:26)-dt; // V22af: eigener Timer fuer die Gruppen-Vorstoesse
+  if(S.aiT>0) return; S.aiT=0.7;
   const foes=fighting(S,'p'); const own=fighting(S,'e');
   // Wehrmacht baut eigene Truppen im Hauptquartier (Ort 10)
   const hq=S.towns[10];
@@ -917,6 +952,7 @@ function tickAI(S,dt){
     }
   }
   if(!foes.length) return;
+  if(S.aiWav<=0){ S.aiWav=Math.max(18,Math.round(40-(S.diff||1)*10)); aiAssault(S,own,foes); } // V22af: Rekrut alle 34 Sekunden, Elite alle 26
   const sight=340*(0.75+0.35*S.diff);
   for(const sq of own){
     if(sq.key==='cmd'){
@@ -931,6 +967,7 @@ function tickAI(S,dt){
       continue;
     }
     if(sq.home>=0){
+      if(sq.assT&&S.time<sq.assT) continue; // V22af: Trupps im Vorstoß schickt die Wach-Leine nicht nach Hause
       const homeT=S.towns[sq.home], hx=homeT.x*TILE+16, hy=homeT.y*TILE+16;
       const nf=nearestFoe(S,sq,1e9);
       if(sq.foeId){
