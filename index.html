@@ -236,7 +236,7 @@
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22af · 5. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22ag · 5. Dezember 2026</div>
     </div>
   </div>
 
@@ -453,7 +453,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22af · 5. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22ag · 5. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -1374,7 +1374,7 @@ function aiAssault(S,own,foes){
   for(const t of pT){ // V22af: der Ort mit den wenigsten Verteidigern im Umkreis 300 gewinnt
     const tx=t.x*TILE+16, ty=t.y*TILE+16;
     let def=0;
-    for(const f of foes){ if(Math.hypot(f.x-tx,f.y-ty)<300) def++; }
+    for(const f of foes){ if(Math.hypot(f.x-tx,f.y-ty)<300&&sideSees(S,'e',f.x,f.y)) def++; } // V22ag: Verteidiger zaehlen nur, wenn die Wehrmacht sie wirklich sieht
     const dHome=hq&&hq.owner==='e'?Math.hypot(tx-(hq.x*TILE+16),ty-(hq.y*TILE+16)):0;
     const score=def*100+dHome*0.02;
     if(score<best){ best=score; tg={x:tx,y:ty,name:t.name}; }
@@ -1427,7 +1427,7 @@ function tickAI(S,dt){
     if(sq.key==='cmd'){
       const hq=S.towns[10], hx=hq.x*TILE+16, hy=hq.y*TILE+16;
       const nf=nearestFoe(S,sq,1e9);
-      if(nf&&Math.hypot(nf.x-sq.x,nf.y-sq.y)<300){
+      if(nf&&Math.hypot(nf.x-sq.x,nf.y-sq.y)<300&&sideSees(S,'e',nf.x,nf.y)){ // V22ag: unter dem Nebel sieht der Offizier keine Zuege
         const d=Math.hypot(sq.x-nf.x,sq.y-nf.y)||1;
         commandMove(S,[sq.id],clamp(sq.x+(sq.x-nf.x)/d*140,10,WW-10),clamp(sq.y+(sq.y-nf.y)/d*140,10,WH-10),'e');
       } else if(Math.hypot(sq.x-hx,sq.y-hy)>140&&hq.owner==='e'){
@@ -6393,7 +6393,6 @@ render();
 // ==== V21c: Fehler-Selbstfang. Safari zeigt bei window.onerror nur "Script error.", die eigenen Faenge zeigen die echte Meldung ====
 function render(){ try{ renderCore(); }catch(err){ if(typeof errShow==='function'){ errShow(err); requestAnimationFrame(render); } else { throw err; } } }
 function gameLoop(t){ try{ gameLoopCore(t); }catch(err){ if(typeof errShow==='function'){ errShow(err); } else { throw err; } } }
-
 </script>
 </body>
 </html>
