@@ -58,7 +58,7 @@ const KINDS={
   inf:{key:'inf', name:'Schützentrupp', pl:4, hp:130, dmg:16, rg:38,  sp:46, cd:1.1, rng:false, sight:6},
   mg:{key:'mg',  name:'MG-Team',       pl:3, hp:72,  dmg:9,  rg:160, sp:42, cd:2.2, rng:true, sight:6},
   at:{key:'at',  name:'Panzerabwehr',  pl:2, hp:90,  dmg:34, rg:60,  sp:38, cd:2.4, rng:true, vsVeh:2.2, sight:5},
-  tank:{key:'tank',name:'Panzer',       pl:1, hp:300, dmg:40, rg:95,  sp:34, cd:2.6, rng:true, veh:true, sight:5},
+  tank:{key:'tank',name:'Panzer',       pl:1, hp:280, dmg:40, rg:130, sp:34, cd:1.8, rng:true, veh:true, sight:5}, // V22am: der Kampfpanzer nach dem Handbuch: 280 Panzerung, Reichweite 130, Takt 1,8
   jeep:{key:'jeep',name:'Jeep',        pl:1, hp:110, dmg:0,  rg:0,   sp:62, cd:2.0, rng:false, veh:true, noAggro:true, sight:8}, // V22al: der geländegängige Aufklärer aus dem 3D-Betrachter, unbewaffnet, am schnellsten und mit dem weitesten Blick
   car:{key:'car',  name:'Spähwagen',   pl:1, hp:150, dmg:12, rg:110, sp:48, cd:1.8, rng:true, veh:true, vsVeh:0.5, sight:8}, // V22al: der gepanzerte Späher mit kleinem Drehturm, nach dem Vorbild M8 Greyhound, Daimler und Fox
   htank:{key:'htank',name:'Schwerer Panzer', pl:1, hp:520, dmg:75, rg:155, sp:22, cd:3.2, rng:true, veh:true, vsVeh:2.0, sight:4}, // V22al: der Koloss mit der schweren Kanone wie im Handbuch: 520 Panzerung, 75 Schaden, langsam
@@ -88,7 +88,7 @@ const PROD={
   inf: {mun:100, fuel:10,  t:6},
   mg:  {mun:150, fuel:15,  t:8},
   at:  {mun:130, fuel:25,  t:9},
-  tank:{mun:220, fuel:120, t:16},
+  tank:{mun:220, fuel:140, t:14}, // V22am: Handbuch: 220 Munition, 140 Treibstoff, 14 Sekunden
   art: {mun:210, fuel:30,  t:14},
   lvt: {mun:190, fuel:70,  t:12},
   jeep: {mun:160, fuel:20,  t:5}, // V22al: Handbuch: 160 Munition, 20 Treibstoff, 5 Sekunden
@@ -1230,7 +1230,7 @@ const HKIND={inf:null, mg:'#54596b', at:'#6e4a3c', art:'#3f566b', lvt:'#3e6478',
 const FMODS={
   british:{inf:'Schützentrupp', mg:'Vickers-MG', at:'PIAT-Trupp', tank:'Cromwell', art:'25-Pfünder-Haubitze', lvt:'Buffalo-LVT', medi:'Feldsanitäter (RAMC)', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Jeep', car:'Daimler-Spähwagen', htank:'Churchill'}, // V22al
   canada: {inf:'Schützentrupp', mg:'Vickers-MG', at:'PIAT-Trupp', tank:'Ram-Panzer', art:'25-Pfünder-Haubitze', lvt:'Buffalo-LVT', medi:'Feldsanitäter', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Jeep', car:'Fox-Spähwagen', htank:'Churchill'}, // V22al
-  usa:    {inf:'Schützentrupp', mg:'Browning-MG', at:'Bazooka-Trupp', tank:'Sherman', art:'105-mm-Haubitze', lvt:'Buffalo-LVT', medi:'Medic-Trupp', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Willys Jeep', car:'M8 Greyhound', htank:'M26 Pershing'}
+  usa:    {inf:'Schützentrupp', mg:'Browning-MG', at:'Bazooka-Trupp', tank:'M4 Sherman', art:'105-mm-Haubitze', lvt:'Buffalo-LVT', medi:'Medic-Trupp', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Willys Jeep', car:'M8 Greyhound', htank:'M26 Pershing'}
 };
 const WMODS={inf:'Schützentrupp', mg:'MG 42', at:'Panzerschreck', tank:'Panzer IV', art:'10,5-cm-leFH', lvt:'LVT (Beute)', medi:'Krankenträger', pionier:'Piopatrulle', cmd:'Kommandant', jeep:'Kübelwagen', car:'Sd.Kfz. 250', htank:'Tiger I'}; // V22al: der schwere Panzer der Wehrmacht ist der Tiger I
 function kindLabel(S,sq){
