@@ -498,9 +498,10 @@ function setupArmies(S){
   // Wehrmachts-Bunker an zwei Vororten
   for(const bi of [4,7]){ const bt=TOWNS[bi]; makeBunker(S,'e',bt.x*TILE+16,bt.y*TILE+16); }
   makeWerk(S,'e',TOWNS[7].x*TILE-38,TOWNS[7].y*TILE+20); // Wehrmacht-Werkstatt
-  makeKaserne(S,'p',TOWNS[0].x*TILE+42,TOWNS[0].y*TILE+56); // eigene Kaserne am Brueckenkopf
-  makeWerk(S,'p',TOWNS[0].x*TILE-42,TOWNS[0].y*TILE+54); // eigene Werkstatt am Brueckenkopf
-  makeHouse(S,'p',TOWNS[0].x*TILE+2,TOWNS[0].y*TILE+66); // Nachschubhaus am Brueckenkopf
+  // V22ar: die drei Start-Gebaeude stehen jetzt weit auseinander: Werkstatt im Westen, Kaserne im Osten, Nachschubhaus im Sueden
+  makeKaserne(S,'p',TOWNS[0].x*TILE+100,TOWNS[0].y*TILE+70); // eigene Kaserne im Osten des Brueckenkopfs
+  makeWerk(S,'p',TOWNS[0].x*TILE-100,TOWNS[0].y*TILE+70); // eigene Werkstatt im Westen des Brueckenkopfs
+  makeHouse(S,'p',TOWNS[0].x*TILE+2,TOWNS[0].y*TILE+112); // Nachschubhaus klar suedlich des Hauptquartiers
 }
 function byId(S,id){ for(const q of S.squads) if(q.id===id) return q; return null; }
 function alive(S,side){ return S.squads.filter(function(q){ return q.side===side&&!q.dead&&!q.gone; }); }
@@ -2050,6 +2051,7 @@ function renderCore(){
   }
   for(const sq of drawList) drawSquad(ctx,sq);
   drawCmdAura22p(ctx,drawList); // V22p: die goldene Raute ueber der Truppe zeigt den Offiziers-Bonus auch in der flachen Karte
+  drawBauHint(ctx); // V22ar: der Bau-Hinweis leuchtet ueber der eigenen Kaserne und Werkstatt
   }
   for(const t of S.towns){ // V22c: Eroberungs-Ring, Zone und Hinweis-Chip am Ort zeichnen in beiden Ansichten
     let nearOwn22=false;
@@ -2363,6 +2365,30 @@ function drawNeben(c,nb){ // V22ak: das Nebengebaeude in der flachen Karte: Bret
   c.lineWidth=1.1; c.beginPath(); c.ellipse(0,2,12,7,0,0,7); c.stroke();
   c.restore();
 }
+function drawBauHint(c){ // V22ar: klarer Hinweis ueber der eigenen Kaserne und Werkstatt: antippen und bauen
+  if(!S||!started||SEL.length||BUIOPEN||PLACING||RALLY) return;
+  const pul=0.5+0.5*Math.sin(Date.now()*0.004);
+  const one=function(b,txt,ty){
+    const p=worldToScreen(b.x,b.y);
+    if(p.x<-90||p.y<-90||p.x>vwpx()+90||p.y>vhpx()+90) return;
+    const fs=Math.max(zoom,0.72);
+    c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
+    c.strokeStyle='rgba(255,196,110,'+(0.3+0.5*pul).toFixed(3)+')';
+    c.lineWidth=2;
+    c.beginPath(); c.ellipse(0,2,28,15,0,0,7); c.stroke();
+    c.font='bold 10px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    const w2=c.measureText(txt).width/2+8;
+    c.fillStyle='rgba(24,18,10,0.85)';
+    c.fillRect(-w2,ty-9,w2*2,15);
+    c.strokeStyle='rgba(255,196,110,0.55)'; c.lineWidth=1;
+    c.strokeRect(-w2,ty-9,w2*2,15);
+    c.fillStyle='rgba(255,226,160,0.97)';
+    c.fillText(txt,0,ty-1);
+    c.restore();
+  };
+  for(const k of S.kasernes){ if(k.side==='p') one(k,'Antippen: Truppen bauen',-36); }
+  for(const w of S.werks){ if(w.side==='p') one(w,'Antippen: Fahrzeuge bauen',-30); }
+}
 function drawTower(c,t){
   const p=worldToScreen(t.x,t.y);
   if(p.x<-60||p.y<-80||p.x>vwpx()+60||p.y>vhpx()+60) return;
@@ -2487,7 +2513,11 @@ function applyZoom(factor,px,py){
   zoom=nz.z; cam.x=nz.x; cam.y=nz.y;
   const cl=clampCamF(cam.x,cam.y,zoom,vw,vh); cam.x=cl.x; cam.y=cl.y;
 }
-cv.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+cv.addEventListener('contextmenu',function(e){ // V22ar: die rechte Maustaste loest die gewaehlte Einheit wieder los
+  e.preventDefault();
+  if(!S||!started) return;
+  if(SEL.length){ SEL=[]; if(GROUP) groupOff(); pushMsg(S,'Rechtsklick: Auswahl aufgelöst.'); }
+});
 cv.addEventListener('pointerdown',function(e){
   if(!S||!started) return;
   if(BUIOPEN) closeBuildPop(); // Karte antippen: Bau-Fenster ist sofort weg
@@ -2545,6 +2575,7 @@ cv.addEventListener('pointerup',function(e){
   delete pointers[e.pointerId]; pinchPrev=null;
   if(!downInfo||!S||!started){ downInfo=null; return; }
   if(downInfo.id!==e.pointerId){ return; }
+  if(downInfo.type==='mouse'&&downInfo.btn!==0){ downInfo=null; return; } // V22ar: rechte und mittlere Maustaste geben keine Befehle, nur die linke
   const pp=canPt(e), px=pp.x, py=pp.y;
   if(downInfo.box&&downInfo.box.w>8){
     const ids=[];
