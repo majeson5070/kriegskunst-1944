@@ -161,7 +161,7 @@ function tickProd(S,dt){
   S.prod.shift();
   const c=PROD[it.key], b=ownBld(S,it.bld);
   if(b){
-    const nq=makeSquad(S,'p',it.key,b.x+36,b.y+16);
+    const nq=makeSquad(S,'p',it.key,b.x+76,b.y+56); // V22as: der Ausgang liegt vor der grossen Front der Kaserne und Werkstatt
     const rp=S.rally&&S.rally[it.bld]; // V22ah: Sammelpunkt: frisch gebaute Truppen laufen zuerst dorthin
     if(rp){ commandMove(S,[nq.id],rp.x,rp.y,'p'); }
     const bn=(it.bld==='werk')?'Werkstatt':'Kaserne';
@@ -356,7 +356,7 @@ function genMapTry(seed,mtyp){
   for(const t of TOWNS){
     for(let y=t.y-2;y<=t.y+2;y++) for(let x=t.x-2;x<=t.x+2;x++) clear(x,y);
     put(t.x,t.y,TC.GRASS); // der Ort selbst ist immer begehbar
-    if(t.hq){ for(let y=t.y-4;y<=t.y+4;y++) for(let x=t.x-6;x<=t.x+6;x++) clear(x,y); }
+    if(t.hq){ for(let y=t.y-7;y<=t.y+7;y++) for(let x=t.x-8;x<=t.x+8;x++) clear(x,y); } // V22as: rund ums Hauptquartier mehr freie Ebene fuer die grossen Gebaeude
   }
   return m;
 }
@@ -479,10 +479,10 @@ function makeSquad(S,side,key,x,y){
 function setupArmies(S){
   const px=TOWNS[0].x*TILE+16, py=TOWNS[0].y*TILE+16;
   makeSquad(S,'p','cmd',px,py-24).home=0;
-  makeSquad(S,'p','inf',px-44,py+24);
-  makeSquad(S,'p','inf',px+44,py+30);
-  makeSquad(S,'p','mg',px-12,py+58);
-  makeSquad(S,'p','at',px+58,py-28);
+  makeSquad(S,'p','inf',px-66,py-8);
+  makeSquad(S,'p','inf',px-66,py-76);
+  makeSquad(S,'p','mg',px-30,py-46);
+  makeSquad(S,'p','at',px+60,py-64); // V22as: die Start-Truppen ruecken nach Nord-West, die Gebaeude wachsen
   // V22c: kleiner Brueckenkopf wie in den klassischen Strategie-Spielen: Panzer, Geschuetze und Sanitaeter
   // kommen aus Kaserne und Werkstatt, beide Seiten bauen im Gefecht weiter auf
   const GARR=[[1,'inf'],[2,'inf'],[3,'mg'],[4,'art'],[5,'inf'],[6,'at'],[8,'inf'],[9,'mg']];
@@ -497,11 +497,11 @@ function setupArmies(S){
   makeSquad(S,'e','mg',hq.x*TILE-40,hq.y*TILE-44).home=10;
   // Wehrmachts-Bunker an zwei Vororten
   for(const bi of [4,7]){ const bt=TOWNS[bi]; makeBunker(S,'e',bt.x*TILE+16,bt.y*TILE+16); }
-  makeWerk(S,'e',TOWNS[7].x*TILE-38,TOWNS[7].y*TILE+20); // Wehrmacht-Werkstatt
+  makeWerk(S,'e',TOWNS[7].x*TILE-100,TOWNS[7].y*TILE+110); // V22as: Wehrmacht-Werkstatt weiter draussen, die Halle waechst
   // V22ar: die drei Start-Gebaeude stehen jetzt weit auseinander: Werkstatt im Westen, Kaserne im Osten, Nachschubhaus im Sueden
-  makeKaserne(S,'p',TOWNS[0].x*TILE+100,TOWNS[0].y*TILE+70); // eigene Kaserne im Osten des Brueckenkopfs
-  makeWerk(S,'p',TOWNS[0].x*TILE-100,TOWNS[0].y*TILE+70); // eigene Werkstatt im Westen des Brueckenkopfs
-  makeHouse(S,'p',TOWNS[0].x*TILE+2,TOWNS[0].y*TILE+112); // Nachschubhaus klar suedlich des Hauptquartiers
+  makeKaserne(S,'p',TOWNS[0].x*TILE+160,TOWNS[0].y*TILE+84); // V22as: eigene Kaserne im Osten, echte Baracken-Groesse
+  makeWerk(S,'p',TOWNS[0].x*TILE-100,TOWNS[0].y*TILE+84); // V22as: eigene Werkstatt im Westen, echte Hallen-Groesse
+  makeHouse(S,'p',TOWNS[0].x*TILE+16,TOWNS[0].y*TILE+185); // V22as: Nachschubhaus klar suedlich des Hauptquartiers
 }
 function byId(S,id){ for(const q of S.squads) if(q.id===id) return q; return null; }
 function alive(S,side){ return S.squads.filter(function(q){ return q.side===side&&!q.dead&&!q.gone; }); }
@@ -2255,8 +2255,8 @@ function drawBunker(c,b){
 }
 function drawWerk(c,w){
   const p=worldToScreen(w.x,w.y);
-  if(p.x<-60||p.y<-60||p.x>vwpx()+60||p.y>vhpx()+60) return;
-  const fs=Math.max(zoom,0.72);
+  if(p.x<-170||p.y<-170||p.x>vwpx()+170||p.y>vhpx()+170) return;
+  const fs=Math.max(zoom,0.72)*3; // V22as: die Werkstatt in echtem Wuchs (Recherche: Standard-Halle 15x30 m)
   c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
   c.fillStyle='rgba(15,18,12,0.4)'; c.beginPath(); c.ellipse(2,7,17,8,0,0,7); c.fill();
   // V22ak: Halle mit Pultdach wie die Fabrik im 3D-Betrachter
@@ -2287,8 +2287,8 @@ function drawWerk(c,w){
 }
 function drawHouse(c,h){
   const p=worldToScreen(h.x,h.y);
-  if(p.x<-60||p.y<-60||p.x>vwpx()+60||p.y>vhpx()+60) return;
-  const fs=Math.max(zoom,0.72);
+  if(p.x<-170||p.y<-170||p.x>vwpx()+170||p.y>vhpx()+170) return;
+  const fs=Math.max(zoom,0.72)*3; // V22as: das Nachschubhaus in echtem Wuchs (Recherche: Baracke rund 6x14 m)
   c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
   c.fillStyle='rgba(15,18,12,0.4)'; c.beginPath(); c.ellipse(2,7,18,8,0,0,7); c.fill();
   // flaches Laengery mit Satteldach
@@ -2320,8 +2320,8 @@ function drawHouse(c,h){
 }
 function drawKaserne(c,k){
   const p=worldToScreen(k.x,k.y);
-  if(p.x<-70||p.y<-70||p.x>vwpx()+70||p.y>vhpx()+70) return;
-  const fs=Math.max(zoom,0.72);
+  if(p.x<-170||p.y<-170||p.x>vwpx()+170||p.y>vhpx()+170) return;
+  const fs=Math.max(zoom,0.72)*3; // V22as: die Kaserne in echtem Wuchs (Recherche: Baracke 6x24 m, Nissen-Huette 9 m)
   c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
   c.fillStyle='rgba(15,18,12,0.4)'; c.beginPath(); c.ellipse(2,8,21,9,0,0,7); c.fill();
   // langes Unterkunftshaus mit zwei Dachreihen
@@ -2342,7 +2342,7 @@ function drawKaserne(c,k){
   c.fillStyle='#3a352c'; c.fillRect(-2.5,3.5,5,4.5);
   c.strokeStyle='#5c4a35'; c.lineWidth=1.2;
   c.beginPath(); c.moveTo(12,-15); c.lineTo(12,-26); c.stroke();
-  c.fillStyle=k.side==='p'?'#4a6b8a':'#a45240';
+  c.fillStyle=k.side==='p'?FACTIONS[S.fac].tint:'#a45240'; // V22as: die kleine Fahne an der Kaserne zeigt die Farbe der eigenen Armee
   c.beginPath(); c.moveTo(12,-26); c.lineTo(19,-23.5); c.lineTo(12,-21); c.closePath(); c.fill();
   // Team-Ring
   c.strokeStyle=(k.side==='p')?'rgba(159,194,236,0.85)':'rgba(226,149,131,0.85)';
@@ -2351,8 +2351,8 @@ function drawKaserne(c,k){
 }
 function drawNeben(c,nb){ // V22ak: das Nebengebaeude in der flachen Karte: Bretterschuppen mit Pultdach, Kammertuer und Feuerholz
   const p=worldToScreen(nb.x,nb.y);
-  if(p.x<-50||p.y<-50||p.x>vwpx()+50||p.y>vhpx()+50) return;
-  const fs=Math.max(zoom,0.72);
+  if(p.x<-150||p.y<-150||p.x>vwpx()+150||p.y>vhpx()+150) return;
+  const fs=Math.max(zoom,0.72)*3; // V22as: auch der Schuppen waechst auf sein echtes Mass
   c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
   c.fillStyle='rgba(15,18,12,0.4)'; c.beginPath(); c.ellipse(1.5,5,11,5.5,0,0,7); c.fill();
   c.fillStyle=nb.side==='p'?'#7a6f5c':'#6b6152';
@@ -2366,28 +2366,45 @@ function drawNeben(c,nb){ // V22ak: das Nebengebaeude in der flachen Karte: Bret
   c.restore();
 }
 function drawBauHint(c){ // V22ar: klarer Hinweis ueber der eigenen Kaserne und Werkstatt: antippen und bauen
-  if(!S||!started||SEL.length||BUIOPEN||PLACING||RALLY) return;
+  if(!S||!started) return;
+  if(BUIOPEN&&BUIBLD){ // V22as: das angetippte Bau-Gebaeude bleibt gold leuchtend markiert, solange sein Menue offen ist
+    const p=worldToScreen(BUIBLD.x,BUIBLD.y);
+    if(p.x>-240&&p.y>-300&&p.x<vwpx()+240&&p.y<vhpx()+240){
+      const pul=0.5+0.5*Math.sin(Date.now()*0.004);
+      const fs=Math.max(zoom,0.72);
+      c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
+      c.strokeStyle='rgba(255,196,110,'+(0.55+0.4*pul).toFixed(3)+')';
+      c.lineWidth=3.2;
+      c.beginPath(); c.ellipse(0,2,86,46,0,0,7); c.stroke();
+      c.strokeStyle='rgba(255,226,160,0.3)';
+      c.lineWidth=1.4;
+      c.beginPath(); c.ellipse(0,2,96,52,0,0,7); c.stroke();
+      c.restore();
+    }
+    return;
+  }
+  if(SEL.length||BUIOPEN||PLACING||RALLY) return;
   const pul=0.5+0.5*Math.sin(Date.now()*0.004);
   const one=function(b,txt,ty){
     const p=worldToScreen(b.x,b.y);
-    if(p.x<-90||p.y<-90||p.x>vwpx()+90||p.y>vhpx()+90) return;
+    if(p.x<-160||p.y<-160||p.x>vwpx()+160||p.y>vhpx()+160) return;
     const fs=Math.max(zoom,0.72);
     c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
     c.strokeStyle='rgba(255,196,110,'+(0.3+0.5*pul).toFixed(3)+')';
     c.lineWidth=2;
-    c.beginPath(); c.ellipse(0,2,28,15,0,0,7); c.stroke();
-    c.font='bold 10px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
-    const w2=c.measureText(txt).width/2+8;
+    c.beginPath(); c.ellipse(0,2,80,42,0,0,7); c.stroke(); // V22as: der Hinweis-Ring waechst mit den groesseren Gebaeuden
+    c.font='bold 13px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    const w2=c.measureText(txt).width/2+9;
     c.fillStyle='rgba(24,18,10,0.85)';
-    c.fillRect(-w2,ty-9,w2*2,15);
+    c.fillRect(-w2,ty-11,w2*2,20);
     c.strokeStyle='rgba(255,196,110,0.55)'; c.lineWidth=1;
-    c.strokeRect(-w2,ty-9,w2*2,15);
+    c.strokeRect(-w2,ty-11,w2*2,20);
     c.fillStyle='rgba(255,226,160,0.97)';
     c.fillText(txt,0,ty-1);
     c.restore();
   };
-  for(const k of S.kasernes){ if(k.side==='p') one(k,'Antippen: Truppen bauen',-36); }
-  for(const w of S.werks){ if(w.side==='p') one(w,'Antippen: Fahrzeuge bauen',-30); }
+  for(const k of S.kasernes){ if(k.side==='p') one(k,'Antippen: Truppen bauen',-100); }
+  for(const w of S.werks){ if(w.side==='p') one(w,'Antippen: Fahrzeuge bauen',-78); }
 }
 function drawTower(c,t){
   const p=worldToScreen(t.x,t.y);
@@ -2602,8 +2619,8 @@ cv.addEventListener('pointerup',function(e){
     const hit=hitSquad(w.x,w.y);
     if(!SEL.length){ // Gebaeude-Prioritaet: Kaserne/Werkstatt/Nachschubhaus ohne Auswahl oeffnen ihr Menue
       const ksT=ownKasAt(S,w.x,w.y), wsT=ownWerkAt(S,w.x,w.y), hsT=ownHouseAt(S,w.x,w.y);
-      if(ksT){ openBuildPop('kas'); downInfo=null; return; }
-      if(wsT){ openBuildPop('werk'); downInfo=null; return; }
+      if(ksT){ BUIBLD={x:ksT.x,y:ksT.y}; openBuildPop('kas'); downInfo=null; return; } // V22as: das angetippte Gebaeude bekommt seine goldene Markierung
+      if(wsT){ BUIBLD={x:wsT.x,y:wsT.y}; openBuildPop('werk'); downInfo=null; return; }
       if(hsT){ pushMsg(S,'Nachschubhaus: +2,0 🔩 und +0,7 ⛽ pro Sekunde, solange es steht.'); downInfo=null; return; }
     }
     if(hit&&hit.side==='p'&&hit.state!=='flee'){
@@ -2701,7 +2718,7 @@ $('btnMap').onclick=function(){ // V18d: Gelände, Nummer UND Angriffsrichtung k
   buildMenu();
 };
 // ==== Leiste und Bau-Popup ====
-let BUIOPEN=false, BARSLIM=false;
+let BUIOPEN=false, BARSLIM=false, BUIBLD=null; // V22as: das angetippte Bau-Gebaeude, das seine goldene Markierung behaelt
 let TOPMIN=false; // V18d: Spielübersicht (obere Leiste) verkleinert?
 $('btnTopFold').onclick=function(){ // V18d: Uebersicht zu, kleiner Oeffnen-Knopf bleibt
   TOPMIN=true; $('top').style.display='none'; $('btnTopOpen').style.display='block';
@@ -2709,7 +2726,7 @@ $('btnTopFold').onclick=function(){ // V18d: Uebersicht zu, kleiner Oeffnen-Knop
 $('btnTopOpen').onclick=function(){ // V18d: Uebersicht zurueckholen
   TOPMIN=false; $('top').style.display='flex'; $('btnTopOpen').style.display='none';
 };
-function closeBuildPop(){ BUIOPEN=false; BUILDMODE='hq'; $('buildPop').style.display='none'; $('btnBui').classList.remove('on'); }
+function closeBuildPop(){ BUIOPEN=false; BUILDMODE='hq'; BUIBLD=null; $('buildPop').style.display='none'; $('btnBui').classList.remove('on'); }
 $('buiClose').onclick=function(){ closeBuildPop(); }; // ✕ im Fenster
 $('btnBui').onclick=function(){
   if(BARSLIM) return; // schmale Leiste: kein Popup
@@ -2725,6 +2742,10 @@ $('btnBar').onclick=function(){
 $('prodB').onclick=function(){
   if(S&&S.prod&&cancelProd(S,0)) pushMsg(S,'Produktion abgebrochen, Munition und Treibstoff zurückerstattet.');
 };
+{ const rbH=$('btnRel'); if(rbH) rbH.onclick=function(){ // V22as: am Handy die Auswahl loslassen, wo es keine rechte Maustaste gibt
+  if(!S||!started) return;
+  if(SEL.length){ SEL=[]; if(GROUP) groupOff(); pushMsg(S,'Auswahl losgelassen.'); }
+}; }
 $('zin').onclick=function(){ applyZoom(1.3); };
 $('zout').onclick=function(){ applyZoom(1/1.3); };
 // ==== Nachschub: Truppen im Hauptquartier bauen ====
@@ -2865,20 +2886,26 @@ function startWerkPlace(){
   closeBuildPop();
   pushMsg(S,'Bauplatz für die Werkstatt antippen: nahe eigener Truppen oder eines eigenen Ortes (220 m). ESC bricht ab.');
 }
+function bldTooClose(S,wx,wy){ // V22as: Bau-Gebaeude brauchen im echten Wuchs Abstand, kein Gestapel
+  const all=(S.kasernes||[]).concat(S.werks||[],S.houses||[],S.nebens||[]);
+  for(const b of all){ if(Math.hypot(b.x-wx,b.y-wy)<130) return true; }
+  return false;
+}
 function placeWerk(wx,wy){
   PLACING=false;
   if(!canPlaceF(S,wx,wy)){ pushMsg(S,'Hier nicht möglich: zu weit weg oder unpassierbares Gelände.'); return; }
+  if(bldTooClose(S,wx,wy)){ pushMsg(S,'Zu nah an einem anderen Gebäude: mindestens 130 m Abstand.'); return; } // V22as
   if(S.mun<WP.mun||S.fuel<WP.fuel){ pushMsg(S,'Nicht genug Munition oder Treibstoff.'); return; }
   S.mun-=WP.mun; S.fuel-=WP.fuel;
   makeWerk(S,'p',wx,wy);
   pushMsg(S,'Werkstatt errichtet: Jeep, Spähwagen und Haubitzen in '+WP_R+' m werden mit '+WP_REP+' HP/s repariert.');
 }
 function ownWerkAt(S,x,y){
-  for(const w of S.werks){ if(w.side==='p'&&Math.hypot(w.x-x,w.y-y)<=26) return w; }
+  for(const w of S.werks){ if(w.side==='p'&&Math.hypot(w.x-x,w.y-y)<=52) return w; } // V22as: der Treffer-Kreis waechst mit dem Gebaeude
   return null;
 }
-function ownHouseAt(S,x,y){ for(const h of S.houses){ if(h.side==='p'&&Math.hypot(h.x-x,h.y-y)<=26) return h; } return null; }
-function ownKasAt(S,x,y){ for(const k of S.kasernes){ if(k.side==='p'&&Math.hypot(k.x-x,k.y-y)<=26) return k; } return null; }
+function ownHouseAt(S,x,y){ for(const h of S.houses){ if(h.side==='p'&&Math.hypot(h.x-x,h.y-y)<=52) return h; } return null; } // V22as: der Treffer-Kreis waechst mit dem Gebaeude
+function ownKasAt(S,x,y){ for(const k of S.kasernes){ if(k.side==='p'&&Math.hypot(k.x-x,k.y-y)<=52) return k; } return null; } // V22as: der Treffer-Kreis waechst mit dem Gebaeude
 function ownTowerAt(S,x,y){ for(const t of S.towers){ if(t.side==='p'&&Math.hypot(t.x-x,t.y-y)<=26) return t; } return null; }
 function startHousePlace(){
   if(!S||!started) return;
@@ -2891,6 +2918,7 @@ function startHousePlace(){
 function placeHouse(wx,wy){
   PLACING=false;
   if(!canPlaceF(S,wx,wy)){ pushMsg(S,'Hier nicht möglich: zu weit weg oder unpassierbares Gelände.'); return; }
+  if(bldTooClose(S,wx,wy)){ pushMsg(S,'Zu nah an einem anderen Gebäude: mindestens 130 m Abstand.'); return; } // V22as
   if(S.mun<HP_.mun||S.fuel<HP_.fuel){ pushMsg(S,'Nicht genug Munition oder Treibstoff.'); return; }
   S.mun-=HP_.mun; S.fuel-=HP_.fuel;
   makeHouse(S,'p',wx,wy);
@@ -2907,6 +2935,7 @@ function startKasPlace(){
 function placeKaserne(wx,wy){
   PLACING=false;
   if(!canPlaceF(S,wx,wy)){ pushMsg(S,'Hier nicht möglich: zu weit weg oder unpassierbares Gelände.'); return; }
+  if(bldTooClose(S,wx,wy)){ pushMsg(S,'Zu nah an einem anderen Gebäude: mindestens 130 m Abstand.'); return; } // V22as
   if(S.mun<KP.mun||S.fuel<KP.fuel){ pushMsg(S,'Nicht genug Munition oder Treibstoff.'); return; }
   S.mun-=KP.mun; S.fuel-=KP.fuel;
   makeKaserne(S,'p',wx,wy);
@@ -2923,6 +2952,7 @@ function startNebenPlace(){ // V22ak: das Nebengebaeude aus dem 3D-Betrachter, b
 function placeNeben(wx,wy){
   PLACING=false;
   if(!canPlaceF(S,wx,wy)){ pushMsg(S,'Hier nicht möglich: zu weit weg oder unpassierbares Gelände.'); return; }
+  if(bldTooClose(S,wx,wy)){ pushMsg(S,'Zu nah an einem anderen Gebäude: mindestens 130 m Abstand.'); return; } // V22as
   if(S.mun<NP.mun||S.fuel<NP.fuel){ pushMsg(S,'Nicht genug Munition oder Treibstoff.'); return; }
   S.mun-=NP.mun; S.fuel-=NP.fuel;
   makeNeben(S,'p',wx,wy);
@@ -3048,6 +3078,7 @@ function updateHUD(){
   } else epc.style.display='none';
   refreshBuild();
   const chosen=SEL.map(function(id){ return byId(S,id); }).filter(function(q){ return q&&!q.gone; });
+  { const rbV22as=$('btnRel'); if(rbV22as) rbV22as.style.display=chosen.length?'inline-block':'none'; } // V22as: der Los-Knopf erscheint nur, wenn eine Truppe gewaehlt ist
   { const pa0=$('pioActs'); if(pa0) pa0.style.display='none'; }
   if(!chosen.length){
     $('selName').textContent='Keine Auswahl';
@@ -5010,12 +5041,12 @@ const KG3D=(function(){
     tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
     if(dep){ // V22ak: das Depot des Nachschubhauses: breites Rolltor nach Sueden, Firstbalken, Kistenstapel und Fass davor
-      boxC(V,x0+2,x1-2,yr-1.2,yr+0.4,zm-1.4,zm+1.4,hx('#6e5230')); // der Firstbalken ueber dem Dach wie im Betrachter
+      boxC(V,x0+2*sc,x1-2*sc,yr-1.2*sc,yr+0.4*sc,zm-1.4*sc,zm+1.4*sc,hx('#6e5230')); // der Firstbalken ueber dem Dach wie im Betrachter
       const tor=hx('#4a4038'), lam=hx('#6a563f');
-      boxC(V,x0+5,x1-5,y0+0.4,y0+6.2,z1+0.15,z1+0.5,tor); // das breite Rolltor in der Kamera-Wand
-      boxC(V,x0+5,x1-5,y0+2.6,y0+3.0,z1+0.2,z1+0.55,lam); boxC(V,x0+5,x1-5,y0+4.7,y0+5.1,z1+0.2,z1+0.55,lam); // die zwei Lamellen des Rolltors
-      boxC(V,x1-13,x1-7,y0,y0+4.4,z1+2,z1+7,hx('#8a6a3f')); boxC(V,x1-11,x1-8,y0+4.4,y0+7.2,z1+2.5,z1+5.5,hx('#a5824f')); // der Kistenstapel am Tor
-      boxC(V,x0+7,x0+10,y0,y0+3.4,z1+2.5,z1+5.5,hx('#5c4a35')); // das Fass vor dem Rolltor
+      boxC(V,x0+5*sc,x1-5*sc,y0+0.4*sc,y0+6.2*sc,z1+0.15*sc,z1+0.5*sc,tor); // das breite Rolltor in der Kamera-Wand
+      boxC(V,x0+5*sc,x1-5*sc,y0+2.6*sc,y0+3.0*sc,z1+0.2*sc,z1+0.55*sc,lam); boxC(V,x0+5*sc,x1-5*sc,y0+4.7*sc,y0+5.1*sc,z1+0.2*sc,z1+0.55*sc,lam); // die zwei Lamellen des Rolltors
+      boxC(V,x1-13*sc,x1-7*sc,y0,y0+4.4*sc,z1+2*sc,z1+7*sc,hx('#8a6a3f')); boxC(V,x1-11*sc,x1-8*sc,y0+4.4*sc,y0+7.2*sc,z1+2.5*sc,z1+5.5*sc,hx('#a5824f')); // der Kistenstapel am Tor
+      boxC(V,x0+7*sc,x0+10*sc,y0,y0+3.4*sc,z1+2.5*sc,z1+5.5*sc,hx('#5c4a35')); // das Fass vor dem Rolltor
     } else {
       detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: Firstband, Fenster, Tür, Schornstein
     }
@@ -5039,12 +5070,33 @@ const KG3D=(function(){
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
     detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: auch Dorfhäuser mit Fenstern und Schornstein
   }
-  function flagB(V,x,z,t){ // V22c: gehisste Fahne als echter Koerper am Ort, Farbe nach Besitzer, Tuch in drei Segmenten
-    const gy=hAt(x,z), pc=(t&&t.owner==='p')?hx(FACTIONS[S.fac].tint):hx('#a33c2e');
-    boxC(V,x-1.1,x+1.1,gy,gy+27,z-1.1,z+1.1,[0.23,0.21,0.17]);
-    quadC(V,[x+1,gy+17,z].concat(pc),[x+6,gy+18,z-1.6].concat(pc),[x+6,gy+25,z-1.6].concat(pc),[x+1,gy+24,z].concat(pc));
-    quadC(V,[x+6,gy+18,z-1.6].concat(pc),[x+11,gy+19,z].concat(pc),[x+11,gy+26,z].concat(pc),[x+6,gy+25,z-1.6].concat(pc));
-    quadC(V,[x+11,gy+19,z].concat(pc),[x+15,gy+20,z+1.6].concat(pc),[x+15,gy+27,z+1.6].concat(pc),[x+11,gy+26,z].concat(pc));
+  function flagB(V,x,z,t){ // V22c: gehisste Fahne als echter Koerper am Ort, Farbe nach Besitzer, Tuch in drei Segmenten; V22as: die echte Fahne der jeweiligen Armee
+    const gy=hAt(x,z);
+    boxC(V,x-1.6,x+1.6,gy,gy+66,z-1.6,z+1.6,[0.23,0.21,0.17]); // der Mast
+    const clothCol=function(u,v){ // das Farb-Muster der Fahne in der Zellen-Mitte
+      const wh=hx('#f2f2ec'), rd=hx('#c23a2e');
+      if(t&&t.owner!=='p'){ return (v<0.34)?hx('#14140f'):((v>0.66)?hx('#a33c2e'):wh); } // die Wehrmacht in Schwarz-Weiss-Rot
+      if(S.fac==='usa'){
+        if(u<0.42&&v<0.5) return (Math.abs(Math.sin(u*22))*Math.abs(Math.sin(v*16))>0.55)?wh:hx('#33507e'); // der Sternen-Kanton mit weissen Punkten
+        return (Math.floor(v*7)%2===0)?rd:wh; // die Streifen des Sternenbanners
+      }
+      if(S.fac==='canada'){
+        if(u<0.25||u>0.75) return rd; // die roten Rand-Streifen
+        if(u>0.42&&u<0.58&&v>0.3&&v<0.72) return rd; // das Ahorn-Blatt als grober Block
+        return wh;
+      }
+      if(Math.abs(v-u)<0.17||Math.abs(v-(1-u))<0.17) return (Math.abs(v-u)<0.06||Math.abs(v-(1-u))<0.06)?rd:wh; // die Diagonalen des Union Jack
+      if(Math.abs(v-0.5)<0.15||Math.abs(u-0.5)<0.15) return (Math.abs(v-0.5)<0.07||Math.abs(u-0.5)<0.07)?rd:wh; // das Kreuz des Heiligen Georg
+      return hx('#31456e'); // das dunkelblaue Tuch
+    };
+    const NU=10, NV=4, W=35, H=25; // das Tuch haengt in drei Wellen-Bogen, als feines Raster gemustert
+    const zW=function(u){ if(u<0.36) return z-4*(u/0.36); if(u<0.71) return z-4+4*((u-0.36)/0.35); return z+4*((u-0.71)/0.29); };
+    const yB=function(u){ return gy+41+u*7.5; };
+    for(let i=0;i<NU;i++) for(let j=0;j<NV;j++){
+      const u0=i/NU, u1=(i+1)/NU, v0=j/NV, v1=(j+1)/NV;
+      const pc=clothCol((u0+u1)/2,(v0+v1)/2);
+      quadC(V,[x+1.6+u0*W,yB(u0)+v0*H,zW(u0)].concat(pc),[x+1.6+u1*W,yB(u1)+v0*H,zW(u1)].concat(pc),[x+1.6+u1*W,yB(u1)+v1*H,zW(u1)].concat(pc),[x+1.6+u0*W,yB(u0)+v1*H,zW(u0)].concat(pc));
+    }
   }
   function boxC(V,x0,x1,y0,y1,z0,z1,c){ // V21q: freier Quader mit Licht von Nord-West; V21v: kräftigerer Kontrast
     const cN=mulC(c,1.14), cS=mulC(c,0.66), cW=mulC(c,1.02), cT=mulC(c,1.0);
@@ -5097,8 +5149,8 @@ const KG3D=(function(){
   function werkB(V,w){ // V22d/V22ak: Werkstatt als echte Halle mit Pultdach wie die Fabrik im 3D-Betrachter, dazu Werkstor, Fenster, Anbau und Kran
     const px=(w.side==='p'), wall=hx(px?'#7d7466':'#6d6357'), roof=hx(px?'#948a79':'#857a6d');
     const x=w.x, z=w.y, gy=hAt(x,z)-1;
-    const x0=x-17,x1=x+17,z0=z-13,z1=z+13,yw=gy+10,yb=gy+16.5; // V22ak: das Pultdach faellt nach Westen ab, die Ostwand steht hoch wie die Fabrik im Betrachter
-    shadowQ(V,x,z,44,34);
+    const x0=x-51,x1=x+51,z0=z-39,z1=z+39,yw=gy+30,yb=gy+49.5; // V22ak: das Pultdach faellt nach Westen ab; V22as: die Halle in echtem Wuchs (15x30 m)
+    shadowQ(V,x,z,132,102);
     const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58), rW=mulC(roof,0.85);
     quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,yb,z0].concat(wN),[x0,yw,z0].concat(wN)); // die Nordwand schliesst bis zur schraegen Dachkante
     quadC(V,[x0,gy,z1].concat(wS),[x0,yw,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,gy,z1].concat(wS)); // die Suedwand ebenfalls
@@ -5107,12 +5159,12 @@ const KG3D=(function(){
     quadC(V,[x0,yw,z0].concat(rN),[x0,yw,z].concat(rN),[x1,yb,z].concat(rN),[x1,yb,z0].concat(rN)); // das Pultdach: Nord-Haelfte hell
     quadC(V,[x0,yw,z].concat(rS),[x0,yw,z1].concat(rS),[x1,yb,z1].concat(rS),[x1,yb,z].concat(rS)); // das Pultdach: Sued-Haelfte dunkel
     const zf=z1+0.35, dk=[0.10,0.11,0.13], gl=[1.0,0.85,0.4];
-    quadC(V,[x-8,gy+0.5,zf].concat(dk),[x+8,gy+0.5,zf].concat(dk),[x+8,gy+7,zf].concat(dk),[x-8,gy+7,zf].concat(dk));
-    quadC(V,[x+9,gy+3,zf].concat(gl),[x+15,gy+3,zf].concat(gl),[x+15,gy+9,zf].concat(gl),[x+9,gy+9,zf].concat(gl));
+    quadC(V,[x-24,gy+1.5,zf].concat(dk),[x+24,gy+1.5,zf].concat(dk),[x+24,gy+21,zf].concat(dk),[x-24,gy+21,zf].concat(dk));
+    quadC(V,[x+27,gy+9,zf].concat(gl),[x+45,gy+9,zf].concat(gl),[x+45,gy+27,zf].concat(gl),[x+27,gy+27,zf].concat(gl));
     const wing=hx('#8a7452'), kran=hx('#4a3f2e');
-    boxB(V,x-21,z,12,14,7,wing);
-    boxC(V,x+17,x+19,gy+6,gy+19,z-1,z+1,kran);
-    boxC(V,x+17,x+31,gy+17.5,gy+19,z-1,z+1,kran);
+    boxB(V,x-63,z,36,42,21,wing);
+    boxC(V,x+51,x+57,gy+18,gy+57,z-3,z+3,kran);
+    boxC(V,x+51,x+93,gy+52.5,gy+57,z-3,z+3,kran);
   }
     function towerB(V,t){ // V22d: Holzturm mit schraegen Beinen, Streben, Plattform und Bruestung wie in der flachen Karte; V22aj: auf die Hoehe des 3D-Betrachters gebracht: Doppeltreling, Leiter, Kiste und Dach ueber der Wache
     const x=t.x, z=t.y, gy=hAt(x,z), leg=hx('#6b4f33'), plt=hx('#8a6b45'), bra=hx('#a5825a');
@@ -5169,8 +5221,8 @@ const KG3D=(function(){
   function nebenB(V,nb){ // V22ak: das Nebengebaeude wie im 3D-Betrachter: kleiner Bretterschuppen mit Pultdach, Kammertuer und Feuerholz vor der Kamera-Seite
     const wall=hx(nb.side==='p'?'#7a6f5c':'#6b6152'), roof=hx(nb.side==='p'?'#8a7a5e':'#7c6d55');
     const x=nb.x, z=nb.y, gy=hAt(x,z)-1;
-    const x0=x-12,x1=x+12,z0=z-9,z1=z+9,yw=gy+7,yb=gy+10.5; // 24 auf 18 Welt-Einheiten, das Dach faellt nach Westen ab
-    shadowQ(V,x,z,30,22);
+    const x0=x-36,x1=x+36,z0=z-27,z1=z+27,yw=gy+21,yb=gy+31.5; // V22as: 72 auf 54 Welt-Einheiten in echtem Wuchs, das Dach faellt nach Westen ab
+    shadowQ(V,x,z,90,66);
     const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58);
     quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,yb,z0].concat(wN),[x0,yw,z0].concat(wN));
     quadC(V,[x0,gy,z1].concat(wS),[x0,yw,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,gy,z1].concat(wS));
@@ -5178,8 +5230,8 @@ const KG3D=(function(){
     quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,yb,z0].concat(wS));
     quadC(V,[x0,yw,z0].concat(rN),[x0,yw,z].concat(rN),[x1,yb,z].concat(rN),[x1,yb,z0].concat(rN));
     quadC(V,[x0,yw,z].concat(rS),[x0,yw,z1].concat(rS),[x1,yb,z1].concat(rS),[x1,yb,z].concat(rS));
-    boxC(V,x-2.5,x+2.5,gy,gy+5.4,z1+0.1,z1+0.45,hx('#4a4038')); // die Kammertuer nach Sueden
-    boxC(V,x-6,x-3,gy,gy+2.2,z1+1.5,z1+4.5,hx('#5c4a35')); boxC(V,x-5.6,x-3.4,gy+2.2,gy+4.2,z1+1.8,z1+4.2,hx('#8a6a3f')); // die zwei Feuerholz-Lagen
+    boxC(V,x-7.5,x+7.5,gy,gy+16.2,z1+0.3,z1+1.35,hx('#4a4038')); // die Kammertuer nach Sueden
+    boxC(V,x-18,x-9,gy,gy+6.6,z1+4.5,z1+13.5,hx('#5c4a35')); boxC(V,x-16.8,x-10.2,gy+6.6,gy+12.6,z1+5.4,z1+12.6,hx('#8a6a3f')); // die zwei Feuerholz-Lagen
   }
   function antennaB(V,ax,az){ // V22ak: die Funk-Antenne des HQ wie im 3D-Betrachter: Mast mit drei Querstreben und heller Spitze
     const gy=hAt(ax,az)-1, st=hx('#4a3f2e');
@@ -5190,8 +5242,8 @@ const KG3D=(function(){
   function buildBldg(){
     const V=[];
     const vis=function(o){ if(o.side!=='e') return 1; return (tileFog(S,Math.floor(o.x/TILE),Math.floor(o.y/TILE))&2)?1:0; };
-    for(const h of S.houses){ if(!vis(h)) continue; houseB(V,h,1,1); }
-    for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,1.3,0); } // V22ak: die Kaserne behaelt Fenster und Tuer, dep=0
+    for(const h of S.houses){ if(!vis(h)) continue; houseB(V,h,2.7,1); } // V22as: das Nachschubhaus im echten Wuchs
+    for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,3.3,0); } // V22ak: die Kaserne behaelt Fenster und Tuer, dep=0; V22as: echte Baracken-Groesse
     for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,26,20,8,hx('#6a675a'),1); slitB(V,b.x,b.y); sandbagB(V,b.x,b.y); mgB(V,b); } // V21q: Bunker mit Schießscharte; V22a: staerker bemessen; V22d: Sandsaecke davor; V22aj: das MG steckt in der Scharte und blitzt beim Feuern
     for(const w of S.werks){ if(!vis(w)) continue; werkB(V,w); } // V22d: Halle mit Dach, Tor, Fenster, Anbau und Kran statt kahlen Kasten
     for(const t of S.towers){ if(!vis(t)) continue; towerB(V,t); wacheB(V,t); } // V21q: Wachturm mit Spitzdach; V22d: Holzbeine und Bruestung; V22aj: Betrachter-Hoehe, die Wache steht oben auf der Plattform
