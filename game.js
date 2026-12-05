@@ -1707,50 +1707,7 @@ function drawVeh22al(c,sq,pal){ // V22al: die flachen Bilder der drei neuen Fahr
     c.strokeStyle='rgba(255,246,214,0.25)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(-15,-7); c.lineTo(15,-7); c.stroke(); // der helle Schein auf der Kante
   }
 }
-function drawTank22an(c,sq,pal){ // V22an: der Kampfpanzer als echtes flaches Bild nach dem 3D-Betrachter, V22ao: der Cromwell neu nach dem Panzer-Bild des Nutzers mit Kasten-Turm, weissem Kreis am Rohr und sechs Rollen
-  c.fillStyle='rgba(15,18,10,0.32)'; c.beginPath(); c.ellipse(3,8,16,6.5,0,0,7); c.fill(); // der Schatten am Boden wie bei allen Fahrzeugen
-  const hg=c.createLinearGradient(0,-7,0,7);
-  hg.addColorStop(0,pal.cloth2); hg.addColorStop(1,pal.cloth);
-  c.fillStyle='#2e2b24'; c.fillRect(-15,-9.4,30,4.2); c.fillRect(-15,5.2,30,4.2); // die Ketten links und rechts
-  c.strokeStyle='rgba(150,144,130,0.55)'; c.lineWidth=1.4; // die Rollen im Laufwerk
-  if(sq.side==='e'){ // der Panzer IV der Wehrmacht: Antriebsrad vorne im Bug, Leitrolle hinten, fuenf Rollen, Schuerzen ueber den Ketten
-    c.beginPath(); c.arc(11.5,-7.3,2.3,0,7); c.stroke(); c.beginPath(); c.arc(11.5,7.3,2.3,0,7); c.stroke(); // das grosse Antriebsrad vorne
-    c.beginPath(); c.arc(-11.5,-7.3,1.8,0,7); c.stroke(); c.beginPath(); c.arc(-11.5,7.3,1.8,0,7); c.stroke(); // die Leitrolle hinten
-    for(let r22an=-6;r22an<=6;r22an+=3){ c.beginPath(); c.arc(r22an,-7.3,1.5,0,7); c.stroke(); c.beginPath(); c.arc(r22an,7.3,1.5,0,7); c.stroke(); } // die fuenf Rollen in der Mitte
-    c.fillStyle=hg; cRoundRect(c,-13.5,-6.8,27,13.6,2); c.fill(); // die graue Wanne
-    c.fillStyle='rgba(70,70,68,0.9)'; c.fillRect(-13.5,-9.6,27,2.2); c.fillRect(-13.5,7.4,27,2.2); // die Schuerzen ueber den Ketten
-    c.fillStyle='#3A3A3A'; c.beginPath(); c.arc(-0.5,0,5.4,0,7); c.fill(); // der Rundturm in der Mitte
-    c.fillStyle='rgba(120,120,116,0.8)'; c.beginPath(); c.arc(-0.5,-1.4,1.4,0,7); c.fill(); // die Kuppel auf dem Turm
-    c.strokeStyle=pal.weapon; c.lineWidth=2.2; c.beginPath(); c.moveTo(3,0); c.lineTo(18,0); c.stroke(); // das lange Rohr
-    c.fillStyle=pal.weapon; c.fillRect(17,-1.6,3.2,3.2); // die verdickte Muendung
-    c.strokeStyle='rgba(255,246,214,0.25)'; c.lineWidth=1; c.beginPath(); c.moveTo(-13.5,-6.8); c.lineTo(13.5,-6.8); c.stroke(); // der helle Schein auf der Kante
-  } else if(S.fac==='usa'){ // der M4 Sherman der USA: hohe Wanne, groesstes Rad vorne, kleiner Rang-Stern, Turm vor der Mitte
-    c.beginPath(); c.arc(10.5,-7.3,2.6,0,7); c.stroke(); c.beginPath(); c.arc(10.5,7.3,2.6,0,7); c.stroke(); // das groesste Rad vorne
-    c.beginPath(); c.arc(-11,-7.3,1.4,0,7); c.stroke(); c.beginPath(); c.arc(-11,7.3,1.4,0,7); c.stroke(); // die kleine Rolle hinten
-    for(let r22b=-5;r22b<=5;r22b+=2.5){ c.beginPath(); c.arc(r22b,-7.3,1.5,0,7); c.stroke(); c.beginPath(); c.arc(r22b,7.3,1.5,0,7); c.stroke(); }
-    c.fillStyle=hg; cRoundRect(c,-13.5,-7,27,14,2.5); c.fill(); // die hohe Wanne, das Heck steht hoch an
-    c.fillStyle=pal.cloth2; cRoundRect(c,5,-6.5,8,13,1.5); c.fill(); // die Fahrerhaube vorne auf dem Bug
-    c.fillStyle='#5d7a1f'; c.beginPath(); c.arc(2,0,5.2,0,7); c.fill(); // der Turm vor der Mitte
-    c.strokeStyle=pal.weapon; c.lineWidth=2.2; c.beginPath(); c.moveTo(6,0); c.lineTo(16,0); c.stroke(); // das mittellange Rohr
-    c.fillStyle='#f2f2f0'; c.beginPath(); // der kleine Rang-Stern auf der Wanne
-    for(let i22st=0;i22st<5;i22st++){ const aA22=-Math.PI/2+i22st*2*Math.PI/5, aB22=aA22+Math.PI/5; c.lineTo(-8+Math.cos(aA22)*3, Math.sin(aA22)*3); c.lineTo(-8+Math.cos(aB22)*1.2, Math.sin(aB22)*1.2); }
-    c.closePath(); c.fill();
-    c.strokeStyle='rgba(255,246,214,0.25)'; c.lineWidth=1; c.beginPath(); c.moveTo(-13.5,-6.8); c.lineTo(13.5,-6.8); c.stroke(); // der helle Schein auf der Kante
-  } else { // V22ao: der Cromwell der Briten und Kanadier genau nach dem Panzer-Bild des Nutzers: schlanker Kasten-Koerper, Kasten-Turm mit Luke, weisser Kreis am Rohr-Ansatz, sechs Rollen je Seite
-    c.fillStyle='#2e2b24'; c.fillRect(-14,-6.2,28,2.6); c.fillRect(-14,3.6,28,2.6); // die Ketten als schmale dunkle Baender wie im Bild
-    for(let r22d=-8.75;r22d<=8.75;r22d+=3.5){ c.fillStyle='#4a473f'; c.beginPath(); c.arc(r22d,-4.9,1,0,7); c.fill(); c.strokeStyle='rgba(150,144,130,0.55)'; c.lineWidth=0.9; c.stroke(); c.fillStyle='#4a473f'; c.beginPath(); c.arc(r22d,4.9,1,0,7); c.fill(); c.stroke(); } // die sechs Rollen je Seite wie im Bild
-    c.fillStyle=hg; cRoundRect(c,-13.5,-4.8,27,9.6,1.4); c.fill(); // die flache Wanne wie im Bild
-    c.strokeStyle='rgba(30,26,18,0.3)'; c.lineWidth=0.8; c.stroke(); // die dunkle Kante um die Wanne
-    c.fillStyle=pal.cloth2; cRoundRect(c,9.5,-4.8,4,9.6,1.2); c.fill(); // die geneigte Frontplatte vorne
-    c.fillStyle=pal.helm; cRoundRect(c,-5.8,-5,10.8,10,1.6); c.fill(); // der Kasten-Turm wie im Bild statt der runden Wulst
-    c.strokeStyle='rgba(30,26,18,0.3)'; c.lineWidth=0.8; c.stroke(); // die dunkle Kante um den Kasten-Turm
-    c.fillStyle=pal.cloth2; c.beginPath(); c.arc(-1.2,-5,1.5,Math.PI,Math.PI*2); c.fill(); // die Luke oben auf dem Turm wie im Bild
-    c.fillStyle='#f2f2ec'; c.beginPath(); c.arc(4.6,0,1.3,0,7); c.fill(); // der weisse Kreis am Rohr-Ansatz wie im Bild
-    c.strokeStyle=pal.weapon; c.lineWidth=1.8; c.beginPath(); c.moveTo(4.6,0); c.lineTo(15,0); c.stroke(); // das duenne Rohr, es ragt kaum ueber die Wanne hinaus
-    c.strokeStyle='rgba(200,195,180,0.6)'; c.lineWidth=0.9; c.beginPath(); c.moveTo(-4.6,-5); c.lineTo(-6.2,-9.5); c.stroke(); // die Antenne hinten am Turm wie im Bild
-    c.strokeStyle='rgba(255,246,214,0.25)'; c.lineWidth=1; c.beginPath(); c.moveTo(-13,-4.8); c.lineTo(13,-4.8); c.stroke(); // der helle Schein auf der Kante der schlanken Wanne
-  }
-}
+// V22ap: das Panzer-Bild mit Cromwell, Sherman und Panzer IV ist vollstaendig entfernt, der Nutzer will es nicht
 function drawSquad(c,sq){
   const sc0=worldToScreen(sq.x,sq.y);
   if(sc0.x<-80||sc0.y<-80||sc0.x>vwpx()+80||sc0.y>vhpx()+80) return;
@@ -1775,8 +1732,8 @@ function drawSquad(c,sq){
   }
   if(sq.k.veh){
     c.save(); c.rotate(sq.face);
-    if(sq.key==='tank'){ drawTank22an(c,sq,pal); } // V22an: der Kampfpanzer zeichnet sein eigenes Bild wie im Betrachter
-    else if(sq.key==='jeep'||sq.key==='car'||sq.key==='htank'){ drawVeh22al(c,sq,pal); } // V22al: die drei neuen Fahrzeuge zeichnen ihr eigenes Bild
+    // V22ap: das Panzer-Bild ist raus, der Kampfpanzer zeichnet wieder der allgemeine Fahrzeug-Rumpf wie vorher
+    if(sq.key==='jeep'||sq.key==='car'||sq.key==='htank'){ drawVeh22al(c,sq,pal); } // V22al: die drei neuen Fahrzeuge zeichnen ihr eigenes Bild
     else{
     c.fillStyle='rgba(15,18,10,0.32)'; c.beginPath(); c.ellipse(3,8,15,6,0,0,7); c.fill(); // V21h: Fahrzeug-Schatten nach Suedost versetzt
     c.fillStyle='#2e2b24'; c.fillRect(-13,-9,26,4); c.fillRect(-13,5,26,4);
