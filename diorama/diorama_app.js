@@ -11,7 +11,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
 (function(){
   var gI=function(id){ return document.getElementById(id); };
   var MARSCH=true, SEED=134; // Seed 134: die Panzer-Ruinen liegen weit abseits der Parade
-  var REIHEN=['inf','mg','at','art','medi','pionier','cmd','tank','lvt'];
+  var REIHEN=['inf','mg','at','art','medi','pionier','cmd','tank','lvt','jeep','car','htank']; // V22al: alle zwoelf Typen, auch Jeep, Spaehwagen und schwerer Panzer
   var STD={}; // die Original-Farben der Armeen, fuer den Standard-Knopf
   if(typeof FPAL==='object'){ Object.keys(FPAL).forEach(function(k){ STD[k]=Object.assign({},FPAL[k]); }); }
 
@@ -47,7 +47,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     }catch(e){}
   }
 
-  // 3) Die Truppen der Schau: alle neun Typen, eigene Armee oben, Wehrmacht unten.
+  // 3) Die Truppen der Schau: alle zwoelf Typen, eigene Armee oben, Wehrmacht unten.
   var naechsteId=1;
   function trupp(side,key,x,y){
     var k=KINDS[key];
@@ -102,16 +102,16 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     S={ fac:(fac||'british'), biome:'gruen', weather:'klar', seed:SEED, rot:'',
         time:0, squads:[], towns:[], houses:[], kasernes:[], bunkers:[], werks:[],
         towers:[], sparks:[], arrows:[], map:BODEN, fog:NEBEL };
-    var cx=WW/2, cy=WH/2, fi=0, ei=0;
+    var cx=WW/2, cy=WH/2, fi=0, ei=0, vi=0, vi2=0;
     REIHEN.forEach(function(kk){ // eigene Armee oben, alle schauen zum Betrachter
-      var veh=(kk==='tank'||kk==='lvt');
-      S.squads.push(trupp('p',kk,cx+(veh?(kk==='tank'?-60:60):(fi-3)*64),cy+(veh?-230:-130)));
-      if(!veh) fi++;
+      var veh=!!KINDS[kk].veh;
+      S.squads.push(trupp('p',kk,cx+(veh?(vi-2)*115:(fi-3)*64),cy+(veh?-215:-130)));
+      if(veh) vi++; else fi++;
     });
-    REIHEN.forEach(function(kk){ // Wehrmacht unten, dieselben neun Typen
-      var veh=(kk==='tank'||kk==='lvt');
-      S.squads.push(trupp('e',kk,cx+(veh?(kk==='tank'?-60:60):(ei-3)*64),cy+(veh?230:130)));
-      if(!veh) ei++;
+    REIHEN.forEach(function(kk){ // Wehrmacht unten, dieselben zwoelf Typen
+      var veh=!!KINDS[kk].veh;
+      S.squads.push(trupp('e',kk,cx+(veh?(vi2-2)*115:(ei-3)*64),cy+(veh?215:130)));
+      if(veh) vi2++; else ei++;
     });
     wegeSetzen();
     farbenLaden(); farbenZeigen(); leiste();
