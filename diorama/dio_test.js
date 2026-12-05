@@ -110,9 +110,9 @@ function SELv(){ return G('SEL'); }
 ok(typeof KG3D==='object','KG3D-Modul existiert');
 ok(KG3D._st.ok===true,'3D-Engine gemountet (Probe, Shader, Puffer): '+(KG3D._st.why||'ok'));
 ok(KG3D.active()===true,'Raum-Ansicht aktiv');
-ok(typeof S==='object'&&S.squads.length===24,'24 Truppen in der Schau (ist '+(S&&S.squads?S.squads.length:'?')+')');
+ok(typeof S==='object'&&S.squads.length===18,'18 Truppen in der Schau, ohne Panzer (ist '+(S&&S.squads?S.squads.length:'?')+')');
 (function(){ var p=0,e=0; S.squads.forEach(function(q){ if(q.side==='p')p++; else e++; });
-  ok(p===12&&e===12,'zwoelf Typen je Seite ('+p+'/'+e+')'); })();
+  ok(p===9&&e===9,'neun Typen je Seite ('+p+'/'+e+')'); })();
 ok(S.squads.every(function(q){ return q.hp===q.maxhp&&q.hp>0; }),'alle Truppen bei voller Staerke (hp gleich maxhp)');
 ok(S.fog.every(function(f){ return f===3; }),'alles frei sichtbar (Nebel offen)');
 ok(MW===24&&MH===20,'eigene kleine Welt 24x20 (ist '+MW+'x'+MH+')');
@@ -145,7 +145,7 @@ REG.diaMarch.onclick(); // wieder Marsch
 
 // ---- Typ-Knoepfe ----
 abschnitt('Typ-Knoepfe');
-ok(REG.diaUnits.children.length===12,'zwoelf Typ-Knoepfe in der Leiste');
+ok(REG.diaUnits.children.length===9,'neun Typ-Knoepfe in der Leiste');
 REG.diaUnits.children[0].onclick();
 ok(SELv().length===1&&SELv()[0].key==='inf','Typ-Knopf waehlt Schuetzentrupp');
 ok(KG3D._st.zf>=2.4,'Kamera zoomt heran (zf '+KG3D._st.zf.toFixed(2)+')');
@@ -223,7 +223,7 @@ abschnitt('Rand-Bedingungen');
   ok(schlecht===0,'kein Wrack in der Parade (Abstaende '+info.join('/')+' px)');
 })();
 ok(REG.diaSpiel.href==='https://majeson5070.github.io/','Link zum Spiel zeigt auf die Live-Seite');
-ok(html.indexOf('Diorama D3 · Spiel-Stand: V22ap')>0,'Fusszeile nennt den App-Stand');
+ok(html.indexOf('Diorama D3 · Spiel-Stand: V22aq')>0,'Fusszeile nennt den App-Stand');
 
 // ---- Spiel-Logik darf NICHT drin sein ----
 abschnitt('Wirklich separat');

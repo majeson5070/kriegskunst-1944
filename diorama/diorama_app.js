@@ -11,7 +11,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
 (function(){
   var gI=function(id){ return document.getElementById(id); };
   var MARSCH=true, SEED=134; // Seed 134: die Panzer-Ruinen liegen weit abseits der Parade
-  var REIHEN=['inf','mg','at','art','medi','pionier','cmd','tank','lvt','jeep','car','htank']; // V22al: alle zwoelf Typen, auch Jeep, Spaehwagen und schwerer Panzer
+  var REIHEN=['inf','mg','at','art','medi','pionier','cmd','jeep','car']; // V22aq: neun Typen, die Panzer sind raus, Jeep und Spaehwagen bleiben
   var STD={}; // die Original-Farben der Armeen, fuer den Standard-Knopf
   if(typeof FPAL==='object'){ Object.keys(FPAL).forEach(function(k){ STD[k]=Object.assign({},FPAL[k]); }); }
 
@@ -47,7 +47,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     }catch(e){}
   }
 
-  // 3) Die Truppen der Schau: alle zwoelf Typen, eigene Armee oben, Wehrmacht unten.
+  // 3) Die Truppen der Schau: alle neun Typen, eigene Armee oben, Wehrmacht unten.
   var naechsteId=1;
   function trupp(side,key,x,y){
     var k=KINDS[key];
@@ -108,7 +108,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
       S.squads.push(trupp('p',kk,cx+(veh?(vi-2)*115:(fi-3)*64),cy+(veh?-215:-130)));
       if(veh) vi++; else fi++;
     });
-    REIHEN.forEach(function(kk){ // Wehrmacht unten, dieselben zwoelf Typen
+    REIHEN.forEach(function(kk){ // Wehrmacht unten, dieselben neun Typen
       var veh=!!KINDS[kk].veh;
       S.squads.push(trupp('e',kk,cx+(veh?(vi2-2)*115:(ei-3)*64),cy+(veh?215:130)));
       if(veh) vi2++; else ei++;
