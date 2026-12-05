@@ -46,7 +46,7 @@ function block(m,ende){ // vom Marker bis zur ersten Zeile, die mit ende beginnt
 }
 
 const teile=[];
-teile.push('// ==== Diorama D3: Figuren-Schau, automatisch gebaut aus dem Spiel-Stand V22ae ====');
+teile.push('// ==== Diorama D3: Figuren-Schau, automatisch gebaut aus dem Spiel-Stand V22af ====');
 teile.push('// Nur der Figuren-Zeichner und die Einheiten-Daten. Diese App ist ein eigenes');
 teile.push('// Programm ohne Spiel-Logik: kein Gefecht, keine Wirtschaft, kein Gegner-Computer.');
 // --- Daten und Helfer aus dem Spiel (Reihenfolge: erst Daten, dann Funktionen) ---
@@ -145,7 +145,7 @@ const html='<'+''+'!DOCTYPE html>\n'+
 '  </div>\n'+
 '  <div class="drow">\n'+
 '    <a id="diaSpiel" class="dbtn" href="https://majeson5070.github.io/">⚔ ZUM SPIEL</a>\n'+
-'    <span id="diaSub">Diorama D3 · Spiel-Stand: V22ae</span>\n'+
+'    <span id="diaSub">Diorama D3 · Spiel-Stand: V22af</span>\n'+
 '  </div>\n'+
 '</div>\n'+
 '<div id="diaErr"></div>\n'+
