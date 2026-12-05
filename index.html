@@ -236,7 +236,7 @@
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22ag · 5. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22ah · 5. Dezember 2026</div>
     </div>
   </div>
 
@@ -257,6 +257,8 @@
         <li><b>Mehrere Truppen wählen:</b> Finger auf die Karte legen, kurz ruhig halten, bis der gestrichelte Ring erscheint, dann einen Rahmen um die Truppen ziehen. Kurzes Ziehen ohne Halten bewegt die Karte. Ein Verband marschiert in <b>Dreier-Reihen</b>: immer drei Truppen nebeneinander, Reihe hinter Reihe (drei, dann drei, dann drei und so weiter). Fuss-Truppen laufen vorne, Fahrzeuge folgen dahinter. Das Ziel direkt antippen: Die gewählte Gruppe marschiert sofort los, ohne den Auswahl-Modus vorher zu beenden. <b>Auswahl aufheben:</b> Eine bereits gewählte Truppe noch mal antippen: Die ganze Auswahl löst sich auf.<!-- V22ae: Auswahl-Aufloesung in der Anleitung erklaert --></li>
         <li><b>Nur der Buffalo schwimmt:</b> Das Landungsvehicle Buffalo-LVT durchquert auch Flüsse und Seen. Alle anderen Truppen brauchen Brücken. Truppen in eigenen Orten oder neben Bunkern graben sich ein und stecken 35 % weniger Schaden weg.</li>
         <li><b>Sanitäter:</b> Der <b>Sanitätertrupp</b> heilt laufend die verwundetste eigene Truppe in seiner Nähe und kratzt auch die Moral hoch. Panzer repariert er nicht. Er greift niemals von selbst an und bekommt auch keinen Angriffsbefehl. Briten: Feldsanitäter (RAMC), Kanada: Feldsanitäter, USA: Medic-Trupp.</li>
+        <li><b>Wache:</b> Stehende Truppen ohne Marschbefehl greifen von selbst an, sobald ein Feind in ihre Sichtweite kommt. Die Verfolgung endet, sobald der Feind unterm Nebel verschwindet. Eingegrabene Truppen und Bunker-Besatzungen halten ihre Stellung, Sanitäter, Haubitzen und der Kommandant greifen nie von selbst an.<!-- V22ah: Wache in der Anleitung erklaert --></li>
+        <li><b>Sammelpunkt:</b> Im Bau-Fenster der Kaserne oder Werkstatt den Knopf <b>Sammelpunkt</b> antippen und einen Ort auf der Karte wählen. Frisch gebaute Truppen laufen zuerst dorthin. Der gestrichelte Kreis zeigt den Punkt an.<!-- V22ah: Sammelpunkt in der Anleitung erklaert --></li>
         <li><b>Artillerie braucht Zielsicht:</b> Die <b>Feldhaubitze</b> feuert sehr weit (300 m), sieht selbst aber nur 2 Felder weit. Feuern kann sie nur auf Ziele, die eigene Truppen sehen. Schick die Infanterie als Vortrupp vor, dann feuert die Artillerie aus der Deckung. Sie folgt Feinden nicht, sondern hält ihre Stellung.</li>
         <li><b>Häufiger Fehler:</b> Die Haubitze schießt nicht? Wähle sie an: Der <b>goldene Ring</b> zeigt, was sie selbst sieht, der <b>blasse Ring</b> ihre Schussweite. Steht das Ziel außerhalb der Sicht, führe eigene Truppen nach, bis sie es sehen.</li>
         <li>Moral und Gelände entscheiden die Gefechte: Wald deckt, Wege und Straßen sorgen für Tempo, Panzer meiden Wald und Hügel.</li>
@@ -453,7 +455,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22ag · 5. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22ah · 5. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -611,7 +613,9 @@ function tickProd(S,dt){
   S.prod.shift();
   const c=PROD[it.key], b=ownBld(S,it.bld);
   if(b){
-    makeSquad(S,'p',it.key,b.x+36,b.y+16);
+    const nq=makeSquad(S,'p',it.key,b.x+36,b.y+16);
+    const rp=S.rally&&S.rally[it.bld]; // V22ah: Sammelpunkt: frisch gebaute Truppen laufen zuerst dorthin
+    if(rp){ commandMove(S,[nq.id],rp.x,rp.y,'p'); }
     const bn=(it.bld==='werk')?'Werkstatt':'Kaserne';
     pushMsg(S,kindLabel(S,{side:'p',key:it.key})+' verlässt die '+bn+' und ist einsatzbereit.');
   }else{
@@ -803,7 +807,7 @@ function stateFromSeed(seed,mtyp){
     squads:[], arrows:[], sparks:[], msgs:[], form:{p:'column',e:'line'},
     time:0, sid:1, speed:1, pause:false, over:null, aiT:0, aiWav:26, // V22af: erste Wehrmacht-Gruppe kommt nach 26 Sekunden
     routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0, weather:WEATHERS[Math.floor(mulberry32(((seed||11)*2654435761)>>>0)()*WEATHERS.length)],
-    mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null,
+    mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null, rally:{}, // V22ah: Sammelpunkte je Gebaeude (kas/werk)
     fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], hero:'' };
 }
 function walk(S,tx,ty,veh,swim){
@@ -998,7 +1002,7 @@ function commandAttack(S,ids,foeId){
   if(!foe||foe.dead||foe.gone) return {ok:false};
   for(const id of ids){
     const q=byId(S,id);
-    if(q&&q.side!==foe.side&&!q.dead&&!q.gone&&q.state!=='flee'&&!q.k.noAggro){ q.foeId=foeId; q.chaseT=0; n++; }
+    if(q&&q.side!==foe.side&&!q.dead&&!q.gone&&q.state!=='flee'&&!q.k.noAggro){ q.foeId=foeId; q.chaseT=0; q.watch=false; n++; } // V22ah: ein angeordneter Angriff ist keine Wache
   }
   return {ok:n>0};
 }
@@ -1230,7 +1234,7 @@ function tick(S,dt){
     }
     let foe=(sq.foeId?byId(S,sq.foeId):null);
     if(foe&&(foe.dead||foe.gone)) foe=null;
-    if(foe) sq.foeId=foe.id; else sq.foeId=0;
+    if(foe) sq.foeId=foe.id; else { sq.foeId=0; sq.watch=false; } // V22ah: Wache-Flagge endet mit dem Ziel
     let inCombat=false;
     if(foe){
       const d=Math.hypot(foe.x-sq.x,foe.y-sq.y);
@@ -1243,6 +1247,8 @@ function tick(S,dt){
         sq.state='ready'; // Besatzung bleibt im Bunker und verfolgt niemanden
       } else if(sq.k.hold){
         sq.state='ready'; sq.path=null; // V17: Haubitze haelt Stellung, sie verfolgt niemanden
+      } else if(sq.watch&&!sideSees(S,sq.side,foe.x,foe.y)){ // V22ah: die Wache verfolgt nur, solange sie den Feind sieht
+        sq.foeId=0; sq.watch=false; sq.state='ready';
       } else {
         sq.chaseT-=dt;
         if(sq.chaseT<=0||!sq.path){
@@ -1262,6 +1268,10 @@ function tick(S,dt){
         foe=near; inCombat=true; sq.state='fight'; sq.face=Math.atan2(near.y-sq.y,near.x-sq.x);
         sq.cd-=dt; if(sq.cd<=0){ sq.cd=sq.k.cd; dealDamage(S,sq,near); }
       } else {
+        if(!sq.k.noAggro&&!sq.k.hold&&!sq.inBun&&!sq.path&&!sq.dug&&sq.key!=='cmd'){ // V22ah: Wache: stehende Truppen ohne Marschbefehl greifen Feinde in Sichtweite von selbst an
+          const wn=nearestFoe(S,sq,sightOf(S,sq)*TILE); // V22ah: Sichtweite ist der Angriffs-Radius, der Nebel bleibt erhalten
+          if(wn&&sideSees(S,sq.side,wn.x,wn.y)){ sq.foeId=wn.id; sq.chaseT=0; sq.watch=true; }
+        }
         if(followPath(S,sq,dt,sqSpeed(S,sq))) sq.state='march'; else sq.state='ready';
       }
     }
@@ -2500,6 +2510,20 @@ function renderCore(){
     ctx.fillText('🔨',-8,-8-2*TILE*zoom);
     ctx.restore();
   }
+  if(S.rally){ // V22ah: Sammelpunkt-Markierung, gestrichelter Kreis mit Punkt
+    for(const rb of ['kas','werk']){
+      const rp=S.rally[rb]; if(!rp) continue;
+      const rs=worldToScreen(rp.x,rp.y);
+      if(rs.x<-40||rs.x>vw+40||rs.y<-40||rs.y>vh+40) continue;
+      ctx.save();
+      ctx.strokeStyle='rgba(233,180,106,0.9)'; ctx.lineWidth=2; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.arc(rs.x,rs.y,14,0,7); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle='#e9b46a';
+      ctx.beginPath(); ctx.arc(rs.x,rs.y,3,0,7); ctx.fill();
+      ctx.restore();
+    }
+  }
   if(!k3) drawFog(ctx,vw,vh); // V21k: in 3D steckt der Nebel in den Gelände-Ecken
   if(S.weather==='regen') drawRain(vw,vh); // V21: Regen-Striche ueber dem Feld
   if(S.weather==='nacht'){ ctx.fillStyle='rgba(12,18,42,0.16)'; ctx.fillRect(0,0,vw,vh); } // V21: Nacht-Schleier ueber den Truppen
@@ -2892,6 +2916,7 @@ cv.addEventListener('pointerup',function(e){
   if(downInfo.boxing){ downInfo=null; return; } // Langdruck ohne Zug: kein Befehl
   if(!downInfo.moved){
     const w=screenToWorld(px,py);
+    if(RALLY){ setRally(S,RALLYK,w.x,w.y); RALLY=false; downInfo=null; return; } // V22ah: Sammelpunkt auf der Karte angetippt
     if(PLACING){
       if(PLACINGK==='werk') placeWerk(w.x,w.y);
       else if(PLACINGK==='house') placeHouse(w.x,w.y);
@@ -2951,7 +2976,7 @@ window.addEventListener('keydown',function(e){
   if(e.key==='-'||e.key==='_'){ if(S&&started){ applyZoom(1/1.25); e.preventDefault(); } }
   // V18: Tasten 1/2/3 ohne Formation
   if((e.key==='a'||e.key==='A')&&S&&started){ SEL=mySquads(); }
-  if(e.key==='Escape'){ SEL=[]; if(BUIOPEN) closeBuildPop(); if(PLACING){ PLACING=false; pushMsg(S,'Bau abgebrochen.'); } if(PIOBUILD){ pioRefund(S); pushMsg(S,'Bauauftrag abgebrochen: Kosten zurückerstattet.'); } if(GROUP){ groupOff(); } }
+  if(e.key==='Escape'){ SEL=[]; if(BUIOPEN) closeBuildPop(); if(PLACING){ PLACING=false; pushMsg(S,'Bau abgebrochen.'); } if(RALLY){ RALLY=false; pushMsg(S,'Sammelpunkt-Wahl abgebrochen.'); } if(PIOBUILD){ pioRefund(S); pushMsg(S,'Bauauftrag abgebrochen: Kosten zurückerstattet.'); } if(GROUP){ groupOff(); } }
   if(e.key==='m'||e.key==='M'){ if(S&&started) goHomeMenu(); }
 });
 window.addEventListener('keyup',function(e){ keys[e.key]=false; });
@@ -3059,14 +3084,28 @@ function buildBuildBtns(){
       const c=PROD[key];
       add(((FMODS[curFac]&&FMODS[curFac][key])||BNAMES[key]),c.mun+' 🔩 · '+c.fuel+' ⛽ · '+c.t+' s','Wird in der Kaserne gebaut.',c.mun,c.fuel,function(){ tryBuild(key); });
     }
+    add('📍 Sammelpunkt','Punkt auf der Karte wählen','Frisch gebaute Truppen laufen zuerst dorthin.',0,0,function(){ startRallyPlace(); }).dataset.rally='1'; // V22ah: Sammelpunkt-Knopf der Kaserne
   } else if(BUILDMODE==='werk'){
     for(const key of ['tank','art','lvt']){
       const c=PROD[key];
       add(((FMODS[curFac]&&FMODS[curFac][key])||BNAMES[key]),c.mun+' 🔩 · '+c.fuel+' ⛽ · '+c.t+' s','Wird in der Werkstatt gebaut. Reparatur im Umkreis inklusive.',c.mun,c.fuel,function(){ tryBuild(key); });
     }
+    add('📍 Sammelpunkt','Punkt auf der Karte wählen','Frisch gebaute Truppen laufen zuerst dorthin.',0,0,function(){ startRallyPlace(); }).dataset.rally='1'; // V22ah: Sammelpunkt-Knopf der Werkstatt
   }
 }
 let PLACING=false, PLACINGK='';
+let RALLY=false, RALLYK=''; // V22ah: Sammelpunkt-Wahl laeuft
+function startRallyPlace(){ // V22ah: Sammelpunkt fuer Kaserne oder Werkstatt setzen
+  if(!S||!started) return;
+  RALLYK=BUILDMODE; RALLY=true;
+  closeBuildPop();
+  pushMsg(S,'Sammelpunkt auf der Karte antippen … ESC bricht ab.');
+}
+function setRally(st,bld,x,y){ // V22ah: Sammelpunkt merken, Markierung erscheint auf der Karte
+  if(!st.rally) st.rally={};
+  st.rally[bld]={x:clamp(x,10,WW-10),y:clamp(y,10,WH-10)};
+  pushMsg(st,(bld==='kas'?'Kaserne':'Werkstatt')+': Sammelpunkt gesetzt.');
+}
 let GROUP=false;
 function groupOff(){
   GROUP=false;
@@ -3265,7 +3304,7 @@ function refreshBuild(){
     const mun=Number(b.dataset&&b.dataset.mun)||0, fuel=Number(b.dataset&&b.dataset.fuel)||0;
     let dis=S.mun<mun||S.fuel<fuel;
     let why='Nicht genug Munition/Treibstoff';
-    if(BUILDMODE!=='hq'){
+    if(BUILDMODE!=='hq'&&!b.dataset.rally){ // V22ah: der Sammelpunkt-Knopf bleibt immer waehlbar
       const full=S.prod.length>=3;
       const has=(BUILDMODE==='kas')?hasK:hasW;
       if(!has){ dis=true; why='Gebäude fehlt: erst '+((BUILDMODE==='kas')?'Kaserne':'Werkstatt')+' bauen (Knopf BAU)'; }
@@ -3282,6 +3321,11 @@ function refreshBuild(){
     $('prodB').style.display='none';
     if(bu){ bu.textContent='PLATZ ⛨'; bu.classList.add('on'); }
     ph.style.display='block'; ph.textContent='Bauplatz auf der Karte antippen …'; return;
+  }
+  if(RALLY){ // V22ah: Hinweis waehrend der Sammelpunkt-Wahl
+    $('prodB').style.display='none';
+    if(bu){ bu.textContent='ZIEL ⌖'; bu.classList.add('on'); }
+    ph.style.display='block'; ph.textContent='Sammelpunkt auf der Karte antippen …'; return;
   }
   if(bu){ bu.textContent='BAU ▴'; bu.classList[BUIOPEN?'add':'remove']('on'); }
   if(it){
