@@ -2404,8 +2404,9 @@ cv.addEventListener('pointerup',function(e){
       if(downInfo.shift||GROUP){
         const ix=SEL.indexOf(hit.id);
         if(ix>=0) SEL.splice(ix,1); else SEL.push(hit.id); // Gruppen-Modus: antippen waehlt an und ab
-      } else if(SEL.length===1&&SEL[0]===hit.id){
-        SEL=[]; // gleiche Truppe noch mal antippen: abwaehlen
+      } else if(SEL.indexOf(hit.id)>=0){
+        SEL=[]; // V22ae: eine gewaehlte Truppe noch mal antippen: die ganze Auswahl loest sich auf
+        pushMsg(S,'Auswahl aufgelöst.');
       } else SEL=[hit.id];
     } else if(hit&&hit.side==='e'){
       if(SEL.length&&fighting(S,'p').some(function(q){ return SEL.indexOf(q.id)>=0; })){
