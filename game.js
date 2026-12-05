@@ -905,7 +905,7 @@ function aiAssault(S,own,foes){
   for(const t of pT){ // V22af: der Ort mit den wenigsten Verteidigern im Umkreis 300 gewinnt
     const tx=t.x*TILE+16, ty=t.y*TILE+16;
     let def=0;
-    for(const f of foes){ if(Math.hypot(f.x-tx,f.y-ty)<300) def++; }
+    for(const f of foes){ if(Math.hypot(f.x-tx,f.y-ty)<300&&sideSees(S,'e',f.x,f.y)) def++; } // V22ag: Verteidiger zaehlen nur, wenn die Wehrmacht sie wirklich sieht
     const dHome=hq&&hq.owner==='e'?Math.hypot(tx-(hq.x*TILE+16),ty-(hq.y*TILE+16)):0;
     const score=def*100+dHome*0.02;
     if(score<best){ best=score; tg={x:tx,y:ty,name:t.name}; }
@@ -958,7 +958,7 @@ function tickAI(S,dt){
     if(sq.key==='cmd'){
       const hq=S.towns[10], hx=hq.x*TILE+16, hy=hq.y*TILE+16;
       const nf=nearestFoe(S,sq,1e9);
-      if(nf&&Math.hypot(nf.x-sq.x,nf.y-sq.y)<300){
+      if(nf&&Math.hypot(nf.x-sq.x,nf.y-sq.y)<300&&sideSees(S,'e',nf.x,nf.y)){ // V22ag: unter dem Nebel sieht der Offizier keine Zuege
         const d=Math.hypot(sq.x-nf.x,sq.y-nf.y)||1;
         commandMove(S,[sq.id],clamp(sq.x+(sq.x-nf.x)/d*140,10,WW-10),clamp(sq.y+(sq.y-nf.y)/d*140,10,WH-10),'e');
       } else if(Math.hypot(sq.x-hx,sq.y-hy)>140&&hq.owner==='e'){
