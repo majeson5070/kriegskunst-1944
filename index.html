@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="de">
 <head>
@@ -237,7 +236,7 @@
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22aj · 5. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22ak · 5. Dezember 2026</div>
     </div>
   </div>
 
@@ -262,7 +261,8 @@
         <li><b>Sammelpunkt:</b> Im Bau-Fenster der Kaserne oder Werkstatt den Knopf <b>Sammelpunkt</b> antippen und einen Ort auf der Karte wählen. Frisch gebaute Truppen laufen zuerst dorthin. Der gestrichelte Kreis zeigt den Punkt an.<!-- V22ah: Sammelpunkt in der Anleitung erklaert --></li>
         <li><b>Neue Landschaften:</b> elf Kartentypen: Flussland, Seenplatte, Waldland, Bergland, Steppe, Küstenland, Polderland, Heide und Moor, <b>Heckenland</b> (Bocage: Heckenreihen als Deckung, Bäche zwischen den Feldern), <b>Ruinenstadt</b> (Straßengitter und Trümmerhaufen, Häuserkampf) und <b>Winterland</b> (Schnee und zugefrorene Seen). Jede Karte bleibt garantiert begehbar.<!-- V22ai: neue Landschaften in der Anleitung erklaert --></li>
 
-        <li><b>Wachturm mit Wache:</b> Eine Truppe im Wachturm steht oben als Wache auf der Plattform, der Bunker zeigt sein MG in der Scharte und die Pioniere tragen die Maschinenpistole.<!-- V22aj: Wache, Bunker-MG und Pioniere mit MP in der Anleitung erklaert --></li>        <li><b>Artillerie braucht Zielsicht:</b> Die <b>Feldhaubitze</b> feuert sehr weit (300 m), sieht selbst aber nur 2 Felder weit. Feuern kann sie nur auf Ziele, die eigene Truppen sehen. Schick die Infanterie als Vortrupp vor, dann feuert die Artillerie aus der Deckung. Sie folgt Feinden nicht, sondern hält ihre Stellung.</li>
+        <li><b>Wachturm mit Wache:</b> Eine Truppe im Wachturm steht oben als Wache auf der Plattform, der Bunker zeigt sein MG in der Scharte und die Pioniere tragen die Maschinenpistole.<!-- V22aj: Wache, Bunker-MG und Pioniere mit MP in der Anleitung erklaert --></li>
+        <li><b>Nebengebäude und Depot:</b> Das <b>Nebengebäude</b> ist ein kleiner Schuppen (BAU-Knopf): eigene Truppen in 70 m erhalten 20 % Deckung. Das <b>Nachschubhaus</b> sieht jetzt als Depot aus (Rolltor, Kisten, Fass), die <b>Werkstatt</b> trägt das Pultdach der Fabrik und am Hauptquartier steht eine Funk-Antenne.<!-- V22ak: Nebengebaeude, Depot, Fabrik-Dach und HQ-Antenne in der Anleitung erklaert --></li>        <li><b>Artillerie braucht Zielsicht:</b> Die <b>Feldhaubitze</b> feuert sehr weit (300 m), sieht selbst aber nur 2 Felder weit. Feuern kann sie nur auf Ziele, die eigene Truppen sehen. Schick die Infanterie als Vortrupp vor, dann feuert die Artillerie aus der Deckung. Sie folgt Feinden nicht, sondern hält ihre Stellung.</li>
         <li><b>Häufiger Fehler:</b> Die Haubitze schießt nicht? Wähle sie an: Der <b>goldene Ring</b> zeigt, was sie selbst sieht, der <b>blasse Ring</b> ihre Schussweite. Steht das Ziel außerhalb der Sicht, führe eigene Truppen nach, bis sie es sehen.</li>
         <li>Moral und Gelände entscheiden die Gefechte: Wald deckt, Wege und Straßen sorgen für Tempo, Panzer meiden Wald und Hügel.</li>
         <li><b>Erfahrung:</b> Jeder Abschuss macht eine Truppe stärker. Nach 3 Abschüssen wird sie <b>Veteran</b>, dann <b>Sturmtrupp</b>, dann <b>Elite</b>: je Stufe +8 % Schaden. Goldene Winkel zeigen die Stufe.</li>
@@ -458,7 +458,7 @@
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22aj · 5. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22ak · 5. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -839,7 +839,7 @@ function stateFromSeed(seed,mtyp){
     time:0, sid:1, speed:1, pause:false, over:null, aiT:0, aiWav:26, // V22af: erste Wehrmacht-Gruppe kommt nach 26 Sekunden
     routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0, weather:WEATHERS[Math.floor(mulberry32(((seed||11)*2654435761)>>>0)()*WEATHERS.length)],
     mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null, rally:{}, // V22ah: Sammelpunkte je Gebaeude (kas/werk)
-    fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], hero:'' };
+    fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], nebens:[], hero:'' };
 }
 function walk(S,tx,ty,veh,swim){
   if(tx<0||ty<0||tx>=MW||ty>=MH) return false;
@@ -1153,6 +1153,7 @@ function dealDamage(S,att,def){
   dmg*=(1-tdef);
   if(def.inBun) dmg*=(def.inBun.tower?0.6:0.5); // Deckung: Bunker 50 %, Wachturm 40 % Schutz
   else if(def.dug) dmg*=0.65; // eingegraben: Sandsaecke und Erddeckung
+  else if(nearNeben(S,def)) dmg*=0.8; // V22ak: 20 % Deckung neben dem eigenen Nebengebaeude, stapelt nicht mit Bunker oder Erddeckung
   const H=(att.side==='p'&&att.key!=='cmd')?heroOf(S):null;
   if(H&&Math.hypot(att.x-H.x,att.y-H.y)<=230) dmg*=1.2; // Offiziers-Bonus
   let mord=dmg/def.maxhp*46;
@@ -1576,6 +1577,7 @@ function updateFog(S){
   for(const w of S.werks){ if(w.side==='p') clearAt(Math.floor(w.x/TILE),Math.floor(w.y/TILE),3); }
   for(const h of S.houses){ if(h.side==='p') clearAt(Math.floor(h.x/TILE),Math.floor(h.y/TILE),3); }
   for(const k of S.kasernes){ if(k.side==='p') clearAt(Math.floor(k.x/TILE),Math.floor(k.y/TILE),3); }
+  for(const nb of (S.nebens||[])){ if(nb.side==='p') clearAt(Math.floor(nb.x/TILE),Math.floor(nb.y/TILE),2); } // V22ak: um das Nebengebaeude bleibt der Nebel draussen
   for(const t2 of S.towers){ if(t2.side==='p') clearAt(Math.floor(t2.x/TILE),Math.floor(t2.y/TILE),6); }
 }
 // Offizier (Held): Namensbereinigung + Bonus-Aura
@@ -1617,9 +1619,16 @@ function makeWerk(S,side,x,y){
 const HP_={mun:120, fuel:40}; // Nachschubhaus
 const KP={mun:150, fuel:50};  // Kaserne
 const TP={mun:90, fuel:25};   // Wachturm
+const NP={mun:60, fuel:15};   // V22ak: Nebengebaeude (Deckungs-Schuppen)
+const NP_R=70;                // V22ak: Deckungs-Radius des Nebengebaeudes in Welt-Einheiten
 function makeHouse(S,side,x,y){ const h={x:x,y:y,side:side}; S.houses.push(h); return h; }
 function makeKaserne(S,side,x,y){ const k={x:x,y:y,side:side}; S.kasernes.push(k); return k; }
 function makeTower(S,side,x,y){ const t={x:x,y:y,side:side,occ:null,tower:true}; S.towers.push(t); return t; }
+function makeNeben(S,side,x,y){ const nb={x:x,y:y,side:side}; S.nebens.push(nb); return nb; } // V22ak: der Schuppen entsteht und gibt nebenan 20 % Deckung
+function nearNeben(S,sq){ // V22ak: deckt nur die eigene Seite, nur im Deckungs-Radius
+  for(const nb of (S.nebens||[])){ if(nb.side===sq.side&&!sq.dead&&!sq.gone&&Math.hypot(nb.x-sq.x,nb.y-sq.y)<=NP_R) return nb; }
+  return null;
+}
 function BNAM(S,b){ return (b&&b.tower)?'Wachturm':'Bunker'; }
 // Bunker besetzen / verlassen (reine Logik, testbar)
 function enterBunkerIds(S,ids,b){
@@ -2090,7 +2099,11 @@ function drawTownStatic(c,t){
   c.fillStyle='rgba(86,78,66,0.6)'; c.beginPath(); c.ellipse(cx,cy,7,4,0,0,7); c.fill();
   c.fillStyle='#a89a80'; c.fillRect(cx-10,cy-2,20,2); c.fillRect(cx-10,cy+2,20,2);
   c.fillStyle='#5d5344'; c.fillRect(cx-1.5,cy-8,3,16);
-  if(t.hq){ c.fillStyle='#8d6b4f'; c.fillRect(cx-12,cy-8,24,16); c.fillStyle='#6e4f35'; c.fillRect(cx-15,cy-13,30,6); }
+  if(t.hq){ c.fillStyle='#8d6b4f'; c.fillRect(cx-12,cy-8,24,16); c.fillStyle='#6e4f35'; c.fillRect(cx-15,cy-13,30,6);
+    c.fillStyle='#4a3f2e'; c.fillRect(cx+21.5,cy-34,1.6,40); // V22ak: die Funk-Antenne des HQ wie im 3D-Betrachter
+    c.fillRect(cx+18,cy-30,8.6,1.2); c.fillRect(cx+18,cy-22,8.6,1.2); c.fillRect(cx+18,cy-14,8.6,1.2); // die drei Querstreben
+    c.fillStyle='#d8c89a'; c.fillRect(cx+21.5,cy-36.8,1.6,3); // die helle Spitze
+  }
   if(isW){ // V17: Feuerstelle eingebrannt: Holzscheite im Schneering
     const fx=cx+34, fy=cy+20;
     c.fillStyle='rgba(215,228,232,0.9)';
@@ -2462,6 +2475,10 @@ function renderCore(){
     if(k.side==='e'&&!(tileFog(S,Math.floor(k.x/TILE),Math.floor(k.y/TILE))&2)) continue;
     drawKaserne(ctx,k);
   }
+  for(const nb of (S.nebens||[])){ // V22ak: die Nebengebaeude in der flachen Karte
+    if(nb.side==='e'&&!(tileFog(S,Math.floor(nb.x/TILE),Math.floor(nb.y/TILE))&2)) continue;
+    drawNeben(ctx,nb);
+  }
   for(const t of S.towers){
     if(t.side==='e'&&!(tileFog(S,Math.floor(t.x/TILE),Math.floor(t.y/TILE))&2)) continue;
     drawTower(ctx,t);
@@ -2675,16 +2692,16 @@ function drawWerk(c,w){
   const fs=Math.max(zoom,0.72);
   c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
   c.fillStyle='rgba(15,18,12,0.4)'; c.beginPath(); c.ellipse(2,7,17,8,0,0,7); c.fill();
-  // Halle mit Satteldach
+  // V22ak: Halle mit Pultdach wie die Fabrik im 3D-Betrachter
   c.fillStyle=w.side==='p'?'#7d7466':'#6d6357';
-  c.beginPath(); c.moveTo(-15,4); c.lineTo(-15,-6); c.lineTo(0,-12); c.lineTo(15,-6); c.lineTo(15,4); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-15,4); c.lineTo(-15,-6); c.lineTo(15,-9.5); c.lineTo(15,4); c.closePath(); c.fill();
   c.fillStyle=w.side==='p'?'#948a79':'#857a6d';
-  c.beginPath(); c.moveTo(-12,-5.4); c.lineTo(0,-10.6); c.lineTo(12,-5.4); c.lineTo(0,-0.6); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-15,-6); c.lineTo(15,-9.5); c.lineTo(15,-13.5); c.lineTo(-15,-10); c.closePath(); c.fill();
   c.strokeStyle='rgba(30,26,20,0.5)'; c.lineWidth=1;
-  for(let i=2;i>=-2;i--){ c.beginPath(); c.moveTo(i*4.6-1.6,-5.6-Math.abs(i)*0.9); c.lineTo(i*4.6-1.6,-1.4-Math.abs(i)*0.9); c.stroke(); }
+  for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(-15,-1.8+i*1.9); c.lineTo(15,-5.3+i*1.9); c.stroke(); } // V22ak: waagerechte Wand-Lamellen statt der alten Dach-Planken
   // Werkstor und beleuchtetes Fenster
   c.fillStyle='#3a352c'; c.fillRect(-4,0.5,8,3.5);
-  c.fillStyle='rgba(255,214,140,0.9)'; c.fillRect(6.5,-8.5,3,4);
+  c.fillStyle='rgba(255,214,140,0.9)'; c.fillRect(6.5,-6.5,3,4); // V22ak: das Fenster sitzt an der flacheren Wand
   // Seitenfluegel und Kranarm
   c.fillStyle='#8a7452'; c.fillRect(-22,-4,7,8);
   c.strokeStyle='rgba(50,42,30,0.85)'; c.lineWidth=1.4;
@@ -2712,6 +2729,7 @@ function drawHouse(c,h){
   c.fillRect(-17,-6,34,11);
   c.fillStyle=h.side==='p'?'#948a79':'#857a6d';
   c.beginPath(); c.moveTo(-15,-6); c.lineTo(0,-13); c.lineTo(15,-6); c.closePath(); c.fill();
+  c.fillStyle='#755734'; c.fillRect(-2.2,-14.6,4.4,2.2); // V22ak: der Firstbalken des Depots
   c.strokeStyle='rgba(255,246,214,0.28)'; c.lineWidth=1.4; // V21h: Lichtkante am Dach nach Nordwest
   c.beginPath(); c.moveTo(0,-13); c.lineTo(-15,-6); c.stroke();
   c.strokeStyle='rgba(20,24,14,0.30)'; c.lineWidth=1.4; // V21h: Schattenkante am Dach nach Suedost
@@ -2721,7 +2739,10 @@ function drawHouse(c,h){
   // Kistenstapel vor dem Tor
   c.fillStyle='#8a6a3f'; c.fillRect(-6,5,6,4); c.fillRect(-2,5,6,4);
   c.fillStyle='#a5824f'; c.fillRect(-7,9,7,3); c.fillRect(3,8,5,3);
-  c.fillStyle='#3a352c'; c.fillRect(7,0,5,5);
+  c.fillStyle='#3a352c'; c.fillRect(-7,0.5,14,4.6); // V22ak: das breite Rolltor des Depots nach Sueden
+  c.fillStyle='rgba(90,76,60,0.85)';
+  c.fillRect(-7,1.8,14,0.5); c.fillRect(-7,3.0,14,0.5); // V22ak: die zwei Lamellen des Rolltors
+  c.fillStyle='#5c4a35'; c.beginPath(); c.ellipse(12,2.6,2.4,2.4,0,0,7); c.fill(); // V22ak: das Fass neben dem Rolltor
   // LKW andeutungsweise
   c.fillStyle=h.side==='p'?'#4c6a4c':'#5c4a3a'; c.fillRect(14,3,7,5);
   c.fillStyle='rgba(255,214,140,0.85)'; c.fillRect(15.5,0.5,4,2);
@@ -2759,6 +2780,22 @@ function drawKaserne(c,k){
   // Team-Ring
   c.strokeStyle=(k.side==='p')?'rgba(159,194,236,0.85)':'rgba(226,149,131,0.85)';
   c.lineWidth=1.2; c.beginPath(); c.ellipse(0,4,24,12,0,0,7); c.stroke();
+  c.restore();
+}
+function drawNeben(c,nb){ // V22ak: das Nebengebaeude in der flachen Karte: Bretterschuppen mit Pultdach, Kammertuer und Feuerholz
+  const p=worldToScreen(nb.x,nb.y);
+  if(p.x<-50||p.y<-50||p.x>vwpx()+50||p.y>vhpx()+50) return;
+  const fs=Math.max(zoom,0.72);
+  c.save(); c.translate(p.x,p.y); c.scale(fs,fs);
+  c.fillStyle='rgba(15,18,12,0.4)'; c.beginPath(); c.ellipse(1.5,5,11,5.5,0,0,7); c.fill();
+  c.fillStyle=nb.side==='p'?'#7a6f5c':'#6b6152';
+  c.fillRect(-9,-4,18,9);
+  c.fillStyle=nb.side==='p'?'#8a7a5e':'#7c6d55';
+  c.beginPath(); c.moveTo(-9,-4); c.lineTo(9,-6.5); c.lineTo(9,-9.5); c.lineTo(-9,-7); c.closePath(); c.fill(); // das Pultdach-Band
+  c.fillStyle='#4a4038'; c.fillRect(-2,0.5,4.5,4.5); // die Kammertuer
+  c.fillStyle='#5c4a35'; c.fillRect(-6.5,4,3.5,2); c.fillStyle='#8a6a3f'; c.fillRect(-6.2,3,2.9,1.2); // das Feuerholz
+  c.strokeStyle=(nb.side==='p')?'rgba(159,194,236,0.85)':'rgba(226,149,131,0.85)';
+  c.lineWidth=1.1; c.beginPath(); c.ellipse(0,2,12,7,0,0,7); c.stroke();
   c.restore();
 }
 function drawTower(c,t){
@@ -2844,6 +2881,11 @@ function drawMini(){
     if(t.side==='e'&&!(tileFog(S,Math.floor(t.x/TILE),Math.floor(t.y/TILE))&1)) continue;
     mctx.fillStyle=t.side==='p'?'#cfd8e3':'#d9b0a2';
     mctx.fillRect(t.x/WW*220-1.5,t.y/WH*125-1.5,3,3);
+  }
+  for(const nb of (S.nebens||[])){ // V22ak: die Nebengebaeude auf der Minimap
+    if(nb.side==='e'&&!(tileFog(S,Math.floor(nb.x/TILE),Math.floor(nb.y/TILE))&1)) continue;
+    mctx.fillStyle=nb.side==='p'?'#b39a72':'#c2a884';
+    mctx.fillRect(nb.x/WW*220-1.5,nb.y/WH*125-1.5,3,3);
   }
   for(const sq of S.squads){
     if(sq.dead||sq.gone) continue;
@@ -2957,6 +2999,7 @@ cv.addEventListener('pointerup',function(e){
       if(PLACINGK==='werk') placeWerk(w.x,w.y);
       else if(PLACINGK==='house') placeHouse(w.x,w.y);
       else if(PLACINGK==='kas') placeKaserne(w.x,w.y);
+      else if(PLACINGK==='neben') placeNeben(w.x,w.y); // V22ak: das Nebengebaeude am getippten Platz
       else pioOrderBuild(PLACINGK==='tower'?'tower':'bunker',w.x,w.y); // V18: Pionier läuft erst hin
       downInfo=null; return;
     }
@@ -3115,6 +3158,7 @@ function buildBuildBtns(){
     add('Nachschubhaus',HP_.mun+' 🔩 · '+HP_.fuel+' ⛽ · Platz wählen','Nachschubhaus: +2,0 🔩 und +0,7 ⛽ pro Sekunde.',HP_.mun,HP_.fuel,startHousePlace);
     add('Kaserne',KP.mun+' 🔩 · '+KP.fuel+' ⛽ · Platz wählen','Kaserne: baut Schützen, MG, Panzerabwehr, Sanitäter, Pioniere.',KP.mun,KP.fuel,startKasPlace);
     add('Werkstatt',WP.mun+' 🔩 · '+WP.fuel+' ⛽ · Platz wählen','Werkstatt: baut und repariert Panzer, Haubitzen, Buffalo (110 m).',WP.mun,WP.fuel,startWerkPlace);
+    add('Nebengebäude',NP.mun+' 🔩 · '+NP.fuel+' ⛽ · Platz wählen','Nebengebäude: kleiner Schuppen, eigene Truppen daneben erhalten 20 % Deckung (70 m).',NP.mun,NP.fuel,startNebenPlace); // V22ak
   } else if(BUILDMODE==='kas'){
     for(const key of ['inf','mg','at','medi','pionier']){
       const c=PROD[key];
@@ -3271,6 +3315,22 @@ function placeKaserne(wx,wy){
   S.mun-=KP.mun; S.fuel-=KP.fuel;
   makeKaserne(S,'p',wx,wy);
   pushMsg(S,'Kaserne errichtet: Karte ohne Auswahl antippen, um Einheiten zu bauen.');
+}
+function startNebenPlace(){ // V22ak: das Nebengebaeude aus dem 3D-Betrachter, bauen wie Haus und Kaserne
+  if(!S||!started) return;
+  if(S.over){ pushMsg(S,'Die Schlacht ist entschieden.'); return; }
+  if(S.mun<NP.mun||S.fuel<NP.fuel){ pushMsg(S,'Nicht genug Munition oder Treibstoff für das Nebengebäude.'); return; }
+  PLACING=true; PLACINGK='neben'; SEL=[];
+  closeBuildPop();
+  pushMsg(S,'Bauplatz für das Nebengebäude antippen: nahe eigener Truppen oder eines eigenen Ortes (220 m). ESC bricht ab.');
+}
+function placeNeben(wx,wy){
+  PLACING=false;
+  if(!canPlaceF(S,wx,wy)){ pushMsg(S,'Hier nicht möglich: zu weit weg oder unpassierbares Gelände.'); return; }
+  if(S.mun<NP.mun||S.fuel<NP.fuel){ pushMsg(S,'Nicht genug Munition oder Treibstoff.'); return; }
+  S.mun-=NP.mun; S.fuel-=NP.fuel;
+  makeNeben(S,'p',wx,wy);
+  pushMsg(S,'Nebengebäude errichtet: eigene Truppen in '+NP_R+' m erhalten 20 % Deckung.');
 }
 function tryBuild(key){
   if(!S||!started) return;
@@ -5338,7 +5398,7 @@ const KG3D=(function(){
     const top=mulC(wall,1.0);
     quadC(V,[x0,y1,z0].concat(top),[x1,y1,z0].concat(top),[x1,y1,z1].concat(top),[x0,y1,z1].concat(top));
   }
-  function houseB(V,o,sc){
+  function houseB(V,o,sc,dep){ // V22ak: dep=1 macht das Nachschubhaus zum Depot wie im 3D-Betrachter: Rolltor, Firstbalken, Kisten und Fass; dep=0 laesst die Kaserne mit Fenstern und Tuer
     const wpx=hx(o.side==='p'?'#7a7263':'#6a6154'), rpx=hx(o.side==='p'?'#948a79':'#857a6d');
     const w=(52*sc), d=(30*sc), hw=15*sc, hr=9*sc; // V22a: eigene Haeuser im selben Wuchs
     const x0=o.x-w/2, x1=o.x+w/2, z0=o.y-d/2, z1=o.y+d/2;
@@ -5353,9 +5413,18 @@ const KG3D=(function(){
     quadC(V,[x0,y1,z1].concat(rS),[x0,yr,zm].concat(rS),[x1,yr,zm].concat(rS),[x1,y1,z1].concat(rS));
     tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
     tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
-    detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: Firstband, Fenster, Tür, Schornstein
+    if(dep){ // V22ak: das Depot des Nachschubhauses: breites Rolltor nach Sueden, Firstbalken, Kistenstapel und Fass davor
+      boxC(V,x0+2,x1-2,yr-1.2,yr+0.4,zm-1.4,zm+1.4,hx('#6e5230')); // der Firstbalken ueber dem Dach wie im Betrachter
+      const tor=hx('#4a4038'), lam=hx('#6a563f');
+      boxC(V,x0+5,x1-5,y0+0.4,y0+6.2,z1+0.15,z1+0.5,tor); // das breite Rolltor in der Kamera-Wand
+      boxC(V,x0+5,x1-5,y0+2.6,y0+3.0,z1+0.2,z1+0.55,lam); boxC(V,x0+5,x1-5,y0+4.7,y0+5.1,z1+0.2,z1+0.55,lam); // die zwei Lamellen des Rolltors
+      boxC(V,x1-13,x1-7,y0,y0+4.4,z1+2,z1+7,hx('#8a6a3f')); boxC(V,x1-11,x1-8,y0+4.4,y0+7.2,z1+2.5,z1+5.5,hx('#a5824f')); // der Kistenstapel am Tor
+      boxC(V,x0+7,x0+10,y0,y0+3.4,z1+2.5,z1+5.5,hx('#5c4a35')); // das Fass vor dem Rolltor
+    } else {
+      detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: Firstband, Fenster, Tür, Schornstein
+    }
   }
-  function townHouseB(V,x,z,w,d,rn){ // V21o: Dorfhäuser, etwas breiter als der gemalte Grundriss, damit die Farbe nie durchschaut; V21v: jede Ortschaft mischt vier Paletten und Höhen
+    function townHouseB(V,x,z,w,d,rn){ // V21o: Dorfhäuser, etwas breiter als der gemalte Grundriss, damit die Farbe nie durchschaut; V21v: jede Ortschaft mischt vier Paletten und Höhen
     const PAL=[['#7d7466','#8a5f4a'],['#8a8272','#6d5647'],['#6f6a5e','#96604a'],['#958a76','#5c5852']]; // V21v: vier Haus-Paletten, keine Zwillinge mehr
     const pv=PAL[Math.floor((rn?rn():0)*PAL.length)%PAL.length];
     const wpx=hx(pv[0]), rpx=hx(pv[1]);
@@ -5429,20 +5498,18 @@ const KG3D=(function(){
     for(let i=0;i<8;i++){ const a2=i/8*Math.PI*2+0.39, sx=x+Math.cos(a2)*15, sz=z+Math.sin(a2)*10.5;
       boxC(V,sx-3,sx+3,gy,gy+2.6,sz-2.3,sz+2.3,sc); }
   }
-  function werkB(V,w){ // V22d: Werkstatt als echte Halle mit Satteldach, Werkstor, Fenster, Anbau und Kran
+  function werkB(V,w){ // V22d/V22ak: Werkstatt als echte Halle mit Pultdach wie die Fabrik im 3D-Betrachter, dazu Werkstor, Fenster, Anbau und Kran
     const px=(w.side==='p'), wall=hx(px?'#7d7466':'#6d6357'), roof=hx(px?'#948a79':'#857a6d');
     const x=w.x, z=w.y, gy=hAt(x,z)-1;
-    const x0=x-17,x1=x+17,z0=z-13,z1=z+13,y1=gy+10,yr=gy+17;
+    const x0=x-17,x1=x+17,z0=z-13,z1=z+13,yw=gy+10,yb=gy+16.5; // V22ak: das Pultdach faellt nach Westen ab, die Ostwand steht hoch wie die Fabrik im Betrachter
     shadowQ(V,x,z,44,34);
     const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58), rW=mulC(roof,0.85);
-    quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
-    quadC(V,[x0,gy,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,gy,z1].concat(wS));
-    quadC(V,[x0,gy,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,gy,z1].concat(wN));
-    quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
-    quadC(V,[x0,y1,z0].concat(rN),[x1,y1,z0].concat(rN),[x1,yr,z].concat(rN),[x0,yr,z].concat(rN));
-    quadC(V,[x0,y1,z1].concat(rS),[x0,yr,z].concat(rS),[x1,yr,z].concat(rS),[x1,y1,z1].concat(rS));
-    tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2], x0,yr,z,rW[0],rW[1],rW[2]);
-    tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,yr,z,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2]);
+    quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,yb,z0].concat(wN),[x0,yw,z0].concat(wN)); // die Nordwand schliesst bis zur schraegen Dachkante
+    quadC(V,[x0,gy,z1].concat(wS),[x0,yw,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,gy,z1].concat(wS)); // die Suedwand ebenfalls
+    quadC(V,[x0,gy,z0].concat(wN),[x0,yw,z0].concat(wN),[x0,yw,z1].concat(wN),[x0,gy,z1].concat(wN)); // die niedrige Westwand
+    quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,yb,z0].concat(wS)); // der hohe Ost-Giebel
+    quadC(V,[x0,yw,z0].concat(rN),[x0,yw,z].concat(rN),[x1,yb,z].concat(rN),[x1,yb,z0].concat(rN)); // das Pultdach: Nord-Haelfte hell
+    quadC(V,[x0,yw,z].concat(rS),[x0,yw,z1].concat(rS),[x1,yb,z1].concat(rS),[x1,yb,z].concat(rS)); // das Pultdach: Sued-Haelfte dunkel
     const zf=z1+0.35, dk=[0.10,0.11,0.13], gl=[1.0,0.85,0.4];
     quadC(V,[x-8,gy+0.5,zf].concat(dk),[x+8,gy+0.5,zf].concat(dk),[x+8,gy+7,zf].concat(dk),[x-8,gy+7,zf].concat(dk));
     quadC(V,[x+9,gy+3,zf].concat(gl),[x+15,gy+3,zf].concat(gl),[x+15,gy+9,zf].concat(gl),[x+9,gy+9,zf].concat(gl));
@@ -5451,7 +5518,7 @@ const KG3D=(function(){
     boxC(V,x+17,x+19,gy+6,gy+19,z-1,z+1,kran);
     boxC(V,x+17,x+31,gy+17.5,gy+19,z-1,z+1,kran);
   }
-  function towerB(V,t){ // V22d: Holzturm mit schraegen Beinen, Streben, Plattform und Bruestung wie in der flachen Karte; V22aj: auf die Hoehe des 3D-Betrachters gebracht: Doppeltreling, Leiter, Kiste und Dach ueber der Wache
+    function towerB(V,t){ // V22d: Holzturm mit schraegen Beinen, Streben, Plattform und Bruestung wie in der flachen Karte; V22aj: auf die Hoehe des 3D-Betrachters gebracht: Doppeltreling, Leiter, Kiste und Dach ueber der Wache
     const x=t.x, z=t.y, gy=hAt(x,z), leg=hx('#6b4f33'), plt=hx('#8a6b45'), bra=hx('#a5825a');
     shadowQ(V,x,z,34,26);
     quadC(V,[x-9,gy,z-7].concat(leg),[x-5.5,gy+57,z-4].concat(leg),[x-4.1,gy+57,z-4].concat(leg),[x-7.6,gy,z-7].concat(leg));
@@ -5503,20 +5570,43 @@ const KG3D=(function(){
       tri(V,x,fy2,fz2,g1[0],g1[1],g1[2], x,fy2+3.4,fz2,g2[0],g2[1],g2[2], x-2.6,fy2+1.3,fz2,g1[0],g1[1],g1[2]);
     }
   }
+  function nebenB(V,nb){ // V22ak: das Nebengebaeude wie im 3D-Betrachter: kleiner Bretterschuppen mit Pultdach, Kammertuer und Feuerholz vor der Kamera-Seite
+    const wall=hx(nb.side==='p'?'#7a6f5c':'#6b6152'), roof=hx(nb.side==='p'?'#8a7a5e':'#7c6d55');
+    const x=nb.x, z=nb.y, gy=hAt(x,z)-1;
+    const x0=x-12,x1=x+12,z0=z-9,z1=z+9,yw=gy+7,yb=gy+10.5; // 24 auf 18 Welt-Einheiten, das Dach faellt nach Westen ab
+    shadowQ(V,x,z,30,22);
+    const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58);
+    quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,yb,z0].concat(wN),[x0,yw,z0].concat(wN));
+    quadC(V,[x0,gy,z1].concat(wS),[x0,yw,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,gy,z1].concat(wS));
+    quadC(V,[x0,gy,z0].concat(wN),[x0,yw,z0].concat(wN),[x0,yw,z1].concat(wN),[x0,gy,z1].concat(wN));
+    quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,yb,z0].concat(wS));
+    quadC(V,[x0,yw,z0].concat(rN),[x0,yw,z].concat(rN),[x1,yb,z].concat(rN),[x1,yb,z0].concat(rN));
+    quadC(V,[x0,yw,z].concat(rS),[x0,yw,z1].concat(rS),[x1,yb,z1].concat(rS),[x1,yb,z].concat(rS));
+    boxC(V,x-2.5,x+2.5,gy,gy+5.4,z1+0.1,z1+0.45,hx('#4a4038')); // die Kammertuer nach Sueden
+    boxC(V,x-6,x-3,gy,gy+2.2,z1+1.5,z1+4.5,hx('#5c4a35')); boxC(V,x-5.6,x-3.4,gy+2.2,gy+4.2,z1+1.8,z1+4.2,hx('#8a6a3f')); // die zwei Feuerholz-Lagen
+  }
+  function antennaB(V,ax,az){ // V22ak: die Funk-Antenne des HQ wie im 3D-Betrachter: Mast mit drei Querstreben und heller Spitze
+    const gy=hAt(ax,az)-1, st=hx('#4a3f2e');
+    boxC(V,ax-0.5,ax+0.5,gy,gy+56,az-0.5,az+0.5,st); // der Mast bis in gute Hoehe
+    for(const yy of [18,34,50]) boxC(V,ax-2.6,ax+2.6,gy+yy,gy+yy+0.8,az-0.35,az+0.35,mulC(st,1.35)); // die drei Querstreben
+    boxC(V,ax-0.35,ax+0.35,gy+56,gy+61,az-0.35,az+0.35,hx('#d8c89a')); // die helle Spitze
+  }
   function buildBldg(){
     const V=[];
     const vis=function(o){ if(o.side!=='e') return 1; return (tileFog(S,Math.floor(o.x/TILE),Math.floor(o.y/TILE))&2)?1:0; };
     for(const h of S.houses){ if(!vis(h)) continue; houseB(V,h,1,1); }
-    for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,1.3,1); }
+    for(const k of S.kasernes){ if(!vis(k)) continue; houseB(V,k,1.3,0); } // V22ak: die Kaserne behaelt Fenster und Tuer, dep=0
     for(const b of S.bunkers){ if(!vis(b)) continue; boxB(V,b.x,b.y,26,20,8,hx('#6a675a'),1); slitB(V,b.x,b.y); sandbagB(V,b.x,b.y); mgB(V,b); } // V21q: Bunker mit Schießscharte; V22a: staerker bemessen; V22d: Sandsaecke davor; V22aj: das MG steckt in der Scharte und blitzt beim Feuern
     for(const w of S.werks){ if(!vis(w)) continue; werkB(V,w); } // V22d: Halle mit Dach, Tor, Fenster, Anbau und Kran statt kahlen Kasten
     for(const t of S.towers){ if(!vis(t)) continue; towerB(V,t); wacheB(V,t); } // V21q: Wachturm mit Spitzdach; V22d: Holzbeine und Bruestung; V22aj: Betrachter-Hoehe, die Wache steht oben auf der Plattform
+    for(const nb of (S.nebens||[])){ if(!vis(nb)) continue; nebenB(V,nb); } // V22ak: die Nebengebaeude als kleine Schuppen mit Pultdach
     for(const t of S.towns){ // V21o: jeder Ort bekommt seine fünf Häuser als echte 3D-Körper
       if(!(tileFog(S,t.x,t.y)&1)) continue;
       const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
       const toff=[[-58,-8],[0,-40],[58,-4],[-30,26],[24,28]]; // V22a: gleiche Stellen wie in der flachen Karte
       for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],34+trnd()*8,20+trnd()*6,trnd); } // V22a: groessere Grundrisse; V21v: Zufalls-Generator mitgeben für Paletten und Höhen
       flagB(V,tcx-50,tcy-26,t); // V22c: die Fahne des Besitzers weht als Koerper ueber dem Ort
+      if(t.hq) antennaB(V,tcx-34,tcy-24); // V22ak: die Funk-Antenne am Hauptquartier wie im 3D-Betrachter
     }
     let wn=0;
     { // V22d: die ausgebrannten Panzer stehen in der Raum-Ansicht als Koerper, nur auf erkundetem Boden
@@ -6516,6 +6606,7 @@ render();
 // ==== V21c: Fehler-Selbstfang. Safari zeigt bei window.onerror nur "Script error.", die eigenen Faenge zeigen die echte Meldung ====
 function render(){ try{ renderCore(); }catch(err){ if(typeof errShow==='function'){ errShow(err); requestAnimationFrame(render); } else { throw err; } } }
 function gameLoop(t){ try{ gameLoopCore(t); }catch(err){ if(typeof errShow==='function'){ errShow(err); } else { throw err; } } }
+
 </script>
 </body>
 </html>
