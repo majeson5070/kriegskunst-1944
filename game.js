@@ -164,7 +164,10 @@ const MAPTYPES=[
   {key:'steppe',name:'Offene Steppe', desc:'Kaum Deckung, schnelle Panzervorstoesse.'},
   {key:'kueste',name:'Küstenland', desc:'Meer, Strand und Landungsboote. Wer den Strand haelt, haelt den Nachschub.'}, // V19
   {key:'polder',name:'Polderland',  desc:'Grade Kanuele und viele Bruecken. Schnelle Wege, wenig Deckung.'}, // V19
-  {key:'heidemoor',name:'Heide und Moor', desc:'Weite Heide, Moorseen und Baeche. Keine Bruecken, dafuer Engstellen.'} // V20
+  {key:'heidemoor',name:'Heide und Moor', desc:'Weite Heide, Moorseen und Baeche. Keine Bruecken, dafuer Engstellen.'}, // V20
+  {key:'hecken',name:'Heckenland', desc:'Bocage: Heckenreihen und Feldflur, Deckung hinter jeder Knick. Bauche zwischen den Feldern.'}, // V22ai: wie die Normandie-Karten in Company of Heroes
+  {key:'stadt',name:'Ruinenstadt', desc:'Strassen-Gitter und Truemmerhaufen, kaum Gruen. Haeuserkampf in zerschossenen Vierteln.'}, // V22ai: Stadtkampf wie in Company of Heroes (Saint-Lo, Caen)
+  {key:'winter',name:'Winterland', desc:'Schnee, zugefrorene Seen und dunkele Tannen. Wer im Weiss steht, ist leicht zu sehen.'} // V22ai: Winterkarten wie in Company of Heroes 2
 ];
 function mapNameF(mtyp){ for(const t of MAPTYPES){ if(t.key===mtyp) return t.name; } return MAPTYPES[0].name; }
 // Pruefung: Jeder Ort muss vom Hauptquartier aus erreichbar sein (Fuss UND Fahrzeug)
@@ -211,7 +214,7 @@ function genMapTry(seed,mtyp){
   };
   // V20: Nicht jede Gegend hat Bruecken. Einige Karten kommen ganz ohne aus,
   // dafuer mit Baechen, die in einem See oder Moor versickern.
-  const nbrP={ fluss:0.38, seen:0.7, wald:0.5, berg:0.5, steppe:0.8, kueste:0.45, polder:0.0, heidemoor:1.0 };
+  const nbrP={ fluss:0.38, seen:0.7, wald:0.5, berg:0.5, steppe:0.8, kueste:0.45, polder:0.0, heidemoor:1.0, hecken:0.6, stadt:0.3, winter:0.55 }; // V22ai: Bruecken-Chancen der neuen Landschaften
   const noBridges=rnd()<(nbrP[mtyp]!==undefined?nbrP[mtyp]:0.4);
   // V19: Kueste: Meeresband oben oder unten mit welliger Kuestenlinie
   const sea=(mtyp==='kueste'), seaTop=sea?rnd()<0.5:false;
@@ -234,6 +237,12 @@ function genMapTry(seed,mtyp){
   { // eine zufaellige Querverbindung fuer Umleitungen
     const a=sorted[1+Math.floor(rnd()*(sorted.length-2))], b=sorted[1+Math.floor(rnd()*(sorted.length-2))];
     if(a&&b&&a!==b) roadTo(a,b);
+  }
+  if(mtyp==='stadt'){ // V22ai: Ruinenstadt: zusaetzliche Quer-Strassen, ein Gitter zwischen den Vierteln
+    for(let g2=0;g2<3;g2++){
+      const a=sorted[1+Math.floor(rnd()*(sorted.length-2))], b=sorted[1+Math.floor(rnd()*(sorted.length-2))];
+      if(a&&b&&a!==b) roadTo(a,b);
+    }
   }
   // V20: Fluesse und Baeche. side: 0 = beide Kanten zufaellig, 1 = von Kante 0, 2 = von der Gegenkante
   const RIVERS=[];
@@ -272,6 +281,10 @@ function genMapTry(seed,mtyp){
   else if(mtyp==='steppe'){ if(rnd()<0.4) addRiver(rnd()<0.5,4,noBridges,0); }
   else if(mtyp==='kueste'){ addRiver(true,5,noBridges,seaTop?1:2); } // vom Meer ins Land
   else if(mtyp==='heidemoor'){ addRiver(rnd()<0.5,4,true,0); if(rnd()<0.5) addRiver(rnd()<0.4,4,true,0); }
+  // V22ai: Fluesse der neuen Landschaften
+  else if(mtyp==='hecken'){ if(rnd()<0.7) addRiver(rnd()<0.5,4,true,0); } // Bauche zwischen den Hecken
+  else if(mtyp==='stadt'){ if(rnd()<0.5) addRiver(true,6,false,0); } // ein Fluss durch die Stadt, oft mit Bruecken
+  else if(mtyp==='winter'){ if(rnd()<0.6) addRiver(rnd()<0.5,5,true,0); } // ein zugefrorener Bach
   // Wasser legen: nur auf bruecken-reichen Karten werden Strassen-Kreuzungen zu Bruecken
   for(const rr of RIVERS){
     for(let i=rr.i0;i<=rr.i1;i++) for(let k=0;k<rr.w;k++){
@@ -303,6 +316,21 @@ function genMapTry(seed,mtyp){
   else if(mtyp==='kueste'){ scatter(7,TC.FOREST,1.8,3.4); scatter(4,TC.HILL,1.6,2.6); scatter(4,TC.WATER,1.4,2.6); }
   else if(mtyp==='polder'){ scatter(5,TC.FOREST,1.2,2.0); }
   else if(mtyp==='heidemoor'){ scatter(6,TC.WATER,1.6,3.4); scatter(6,TC.FOREST,1.2,2.2); scatter(2,TC.HILL,1.4,2.0); } // V20: Moor-Flecken und Heidegestruelp
+  else if(mtyp==='hecken'){ // V22ai: Bocage: Heckenreihen mit Luecken, dazwischen Feldflur
+    const hedges=9+Math.floor(rnd()*5);
+    for(let h=0;h<hedges;h++){
+      const horiz=rnd()<0.65, len=9+Math.floor(rnd()*15), gap=3+Math.floor(rnd()*3);
+      const x0=3+Math.floor(rnd()*(MW-6)), y0=3+Math.floor(rnd()*(MH-6));
+      for(let s2=0;s2<len;s2++){
+        if(s2%gap===gap-1) continue; // Luecke fuer Durchfahrten
+        const hx=x0+(horiz?s2:0), hy=y0+(horiz?0:s2);
+        if(at(hx,hy)===TC.GRASS) put(hx,hy,TC.FOREST);
+      }
+    }
+    scatter(3,TC.FOREST,1.6,2.6); scatter(2,TC.HILL,1.4,2.0); // Feldgehoelz und Knick-Kuppen
+  }
+  else if(mtyp==='stadt'){ scatter(10,TC.HILL,1.8,3.2); scatter(3,TC.FOREST,1.2,1.8); } // V22ai: Truemmerhaufen, wenig Park
+  else if(mtyp==='winter'){ scatter(9,TC.FOREST,2.0,3.8); scatter(4,TC.HILL,1.6,2.6); scatter(5,TC.WATER,1.8,3.6); } // V22ai: Schneewald, Huegel, zugefrorene Seen
   else { /* fluss */ scatter(9,TC.FOREST,1.8,3.6); scatter(6,TC.HILL,1.6,2.8); }
   // V19: Ort-Freiraeumung: 5x5 um jeden Ort, Aufmarsch-Zone um die Hauptquartiere
   const clear=function(x,y){ const t2=at(x,y); if(t2===TC.WATER||t2===TC.BRIDGE) return; put(x,y,TC.GRASS); };
@@ -4460,6 +4488,7 @@ function newBattle(facKey,diffKey,dirKey){
   if(PIOBUILD&&S){ pioRefund(S); } else PIOBUILD=null; // V18: alten Pionier-Auftrag sauber beenden
   MW=88; MH=50; WW=MW*TILE; WH=MH*TILE; // V18c: Standard-Masse (eine gedrehte Schlacht vorher kann sie vertauscht haben)
   S=stateFromSeed(curMap.seed,curMap.type);
+  S.biome=(curMap.type==='stadt')?'stadt':((curMap.type==='winter')?'winter':'gruen'); // V22ai: die Landschaft praegt den Look: Ruinenstadt grau, Winterland weiss
   S.fac=facKey||'british';
   S.diff=DIFFS[diffKey||'veteran'];
   S.hero=heroNameF(storeGet('kriegskunst1944-held'));
