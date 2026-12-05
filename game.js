@@ -688,6 +688,7 @@ function sightOf(S,sq){ // V21: bei Nacht und Regen sehen alle Truppen ein Feld 
   if(S&&(S.weather==='nacht'||S.weather==='regen')) return Math.max(2,base-1);
   return base;
 }
+const MUZ22au={ tank:{o:57,h:27,r:9,o2:26}, art:{o:30,h:15,r:7,o2:16}, at:{o:24,h:9,r:5,o2:13}, mg:{o:20,h:11,r:4.5,o2:11}, inf:{o:10,h:13,r:3,o2:6}, cmd:{o:8,h:14,r:2.5,o2:5} }; // V22au: Mündungsfeuer je Waffe: Welt-Abstand vom Zentrum, Hoehe in der Raum-Ansicht, Groesse und Abstand in der flachen Karte
 function dealDamage(S,att,def){
   if(def.dead||def.gone||att.dead||att.gone) return;
   let dmg=att.k.dmg*(1+0.08*Math.min(3,att.lvl||0))*FORMS[S.form[att.side]].atk;
@@ -709,6 +710,7 @@ function dealDamage(S,att,def){
   sndBattle(att); // V21: Feuer-Klang
   if(att.k.rng) S.arrows.push({x0:att.x,y0:att.y,x1:def.x,y1:def.y,t:0,dur:0.4});
   else S.sparks.push({x:(att.x+def.x)/2,y:(att.y+def.y)/2,t:0,dur:0.28,col:'hit',x0:att.x,y0:att.y,x1:def.x,y1:def.y}); // V22n: Schuetze und Ziel fuer den Feuerstrahl in der Raum-Ansicht
+  S.sparks.push({x:att.x,y:att.y,t:0,dur:(att.key==='tank')?0.26:0.16,col:'muzzle',x1:def.x,y1:def.y,ak:att.key}); // V22au: das Mündungsfeuer an der Waffe wie im Betrachter, bei jedem Schuss jeder Einheit
   if(att.inBun) att.inBun.mgF=S.time; // V22aj: Bunker und Wachturm blitzen an der Waffe, der Schuss ist von draussen sichtbar
   if(def.hp<=0){
     def.hp=0; def.dead=true; def.state='dead'; def.path=null; def.foeId=0;
@@ -854,6 +856,12 @@ function tick(S,dt){
         }
         if(followPath(S,sq,dt,sqSpeed(S,sq))) sq.state='march'; else sq.state='ready';
       }
+    }
+    if(sq.key==='tank'){ // V22au: der Panzer-Turm dreht sich auf sein Ziel und im Marsch wieder nach vorn
+      const tr22au=(foe&&!foe.dead&&!foe.gone&&sideSees(S,sq.side,foe.x,foe.y))?Math.atan2(foe.y-sq.y,foe.x-sq.x):sq.face;
+      if(sq.turr===undefined) sq.turr=sq.face;
+      let d22au=tr22au-sq.turr; while(d22au>Math.PI) d22au-=2*Math.PI; while(d22au<-Math.PI) d22au+=2*Math.PI;
+      const m22au=2.2*dt; sq.turr+=(Math.abs(d22au)<=m22au)?d22au:Math.sign(d22au)*m22au; // V22au: sanft wie der Turm im Betrachter
     }
     const lead=list.find(function(q){ return q.side===sq.side&&q.key==='cmd'&&!q.dead&&!q.gone&&q.state!=='flee'; });
     let reg=inCombat?0.5:2.2;
@@ -1704,9 +1712,11 @@ function drawPanzer22at(c,sq,pal){ // V22at: der Panzer in der flachen Karte nac
   const hg=c.createLinearGradient(0,-10,0,10);
   hg.addColorStop(0,pal.cloth2); hg.addColorStop(1,pal.cloth);
   c.fillStyle=hg; cRoundRect(c,-19,-12,38,24,5); c.fill(); // die breite Wanne zwischen den Ketten
+  c.save(); c.rotate((sq.turr===undefined)?0:(sq.turr-sq.face)); // V22au: der Turm dreht sich in der flachen Karte auf sein Ziel
   c.beginPath(); c.arc(-2,0,8,0,7); c.fill(); // der rundliche Drehturm
   c.strokeStyle=pal.weapon; c.lineWidth=2.6; c.beginPath(); c.moveTo(5,0); c.lineTo(26,0); c.stroke(); // das lange Rohr nach vorn
   c.fillStyle=pal.weapon; c.fillRect(25,-1.6,3.2,3.2); // die Rohr-Bremse an der Spitze
+  c.restore(); // V22au: der Turm endet hier, Wanne und Antenne bleiben gerade
   c.fillStyle='rgba(255,246,214,0.25)'; c.fillRect(-19,-12,38,1.6); // der helle Schein auf der Kante
   c.strokeStyle='rgba(200,195,180,0.6)'; c.lineWidth=0.9; c.beginPath(); c.moveTo(-8,-12); c.lineTo(-8,-18); c.stroke(); // die Antenne auf dem Turm
 }
@@ -2110,6 +2120,17 @@ function renderCore(){
       ctx.moveTo(pos.x-4.6,ry); ctx.lineTo(pos.x-1.6,ry);
       ctx.moveTo(pos.x+1.6,ry); ctx.lineTo(pos.x+4.6,ry);
       ctx.stroke(); ctx.globalAlpha=1;
+    } else if(sp.col==='muzzle'){ // V22au: das Mündungsfeuer in der flachen Karte, an der Waffe Richtung Ziel
+      const mzAu=(MUZ22au[sp.ak]||MUZ22au.inf);
+      const au2=Math.atan2(sp.y1-sp.y,sp.x1-sp.x);
+      const mp2=worldToScreen(sp.x+Math.cos(au2)*mzAu.o2, sp.y+Math.sin(au2)*mzAu.o2);
+      const fr2=1-p, rr2=mzAu.r*(0.55+fr2)*Math.max(zoom,0.72);
+      ctx.globalAlpha=Math.min(1,fr2*1.5);
+      ctx.fillStyle='rgba(255,240,180,0.95)';
+      ctx.beginPath(); ctx.arc(mp2.x,mp2.y,rr2,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(255,170,70,0.9)'; ctx.lineWidth=1.3;
+      for(let s2=-1;s2<=1;s2++){ const aa2=au2+s2*0.5; ctx.beginPath(); ctx.moveTo(mp2.x,mp2.y); ctx.lineTo(mp2.x+Math.cos(aa2)*rr2*2.2,mp2.y+Math.sin(aa2)*rr2*2.2); ctx.stroke(); }
+      ctx.globalAlpha=1;
     } else {
       ctx.globalAlpha=1-p; ctx.strokeStyle='rgba(255,220,150,0.9)'; ctx.lineWidth=1.4;
       const a=sp.t*22+sp.x;
@@ -5895,18 +5916,29 @@ const KG3D=(function(){
     const gy=meshH(sq.x,sq.y);
     const pal=squadPal(S,sq);
     const hull=hx(pal.cloth), hull2=hx(pal.cloth2), rad=hx('#2b2a24'), gun=hx('#3f4348'), stl=hx('#3a3d40');
-    boxR(V,Q,0,18,82,7,gy+1,gy+15,hull2); boxR(V,Q,0,-18,82,7,gy+1,gy+15,hull2); // die beiden Ketten-Kanaele, je 0,5 m breit wie beim Cromwell
+    const ket=hx('#26241d'), gli=hx('#3f3a2e'); // V22au: die Kette dunkel wie im Betrachter, die Glieder einen Ton heller
+    boxR(V,Q,0,18,84,6.4,gy+0.4,gy+2.4,ket); boxR(V,Q,0,-18,84,6.4,gy+0.4,gy+2.4,ket); // V22au: der untere Ketten-Lauf, vorher war die ganze Seite Wanne und keine Kette zu sehen
+    boxR(V,Q,41,18,3,6.6,gy+2.4,gy+11.4,ket); boxR(V,Q,41,-18,3,6.6,gy+2.4,gy+11.4,ket); // V22au: vorn steigt die Kette ueber das Kettenrad
+    boxR(V,Q,-41,18,3,6.6,gy+2.4,gy+11.4,ket); boxR(V,Q,-41,-18,3,6.6,gy+2.4,gy+11.4,ket); // V22au: hinten steigt sie ueber das Spannrad
+    boxR(V,Q,0,18,84,6.8,gy+11.4,gy+13.2,ket); boxR(V,Q,0,-18,84,6.8,gy+11.4,gy+13.2,ket); // V22au: der obere Ketten-Lauf liegt auf den Rollen
+    const sh22au=sq.path?(walkPh22q(sq)%8):0; // V22au: im Fahrt wandern die Glieder am Lauf entlang, wie die Kette im Betrachter
+    for(let li22au=0;li22au<11;li22au++){ const lx22au=-44+li22au*8+sh22au, cg22au=(li22au%2)?gli:ket; // V22au: elf Ketten-Glieder je Seite im Wechsel hell und dunkel
+      boxR(V,Q,lx22au,18,4.6,7.6,gy+13.1,gy+14.7,cg22au); boxR(V,Q,lx22au,-18,4.6,7.6,gy+13.1,gy+14.7,cg22au);
+    }
     for(const ly of [-29,-15,0,15,29]){ kugel22u(V,Q,ly,18,gy+6,5.9,rad); kugel22u(V,Q,ly,-18,gy+6,5.9,rad); } // fuenf Gummi-Rollen je Kette, 0,84 m hoch wie im Betrachter
     kugel22u(V,Q,38,18,gy+8,4.5,rad); kugel22u(V,Q,38,-18,gy+8,4.5,rad); // das vordere Kettenrad mit seinen acht Zaehnen
     kugel22u(V,Q,-38,18,gy+8,4.5,rad); kugel22u(V,Q,-38,-18,gy+8,4.5,rad); // das hintere Spannrad der Kette
     boxR(V,Q,0,0,82,31,gy+5.5,gy+18,hull); // die Wanne zwischen den Ketten, 2,25 m breit wie das Original
     boxR(V,Q,37,0,8,29,gy+13,gy+20,hull); // die Bug-Platte vorn ueber dem Kettenrad
     boxR(V,Q,0,18,86,9,gy+15,gy+16.5,hull2); boxR(V,Q,0,-18,86,9,gy+15,gy+16.5,hull2); // die Kotfluegel-Schuerzen ueber den Ketten
-    torsoK(V,Q,4,0,gy+18,4,0,gy+30,11,9,hull2); // der rundliche Drehturm, 1,7 m breit wie im Betrachter
-    boxR(V,Q,15,0,7,20,gy+22,gy+27,hull2); // die Blende an der Turm-Front
-    rodR(V,Q,18,0,gy+25.5,55,0,gy+27,1.5,gun); // das 7,5-cm-Rohr, 2,45 m vor den Turm wie im Betrachter
-    rodR(V,Q,52,0,gy+27,56,0,gy+27.2,2.2,gun); // die Rohr-Bremse an der Spitze
-    kugel22u(V,Q,10,-7,gy+32,4,hull); // der Kommandanten-Turm mit der runden Luke
+    const tr22au=(sq.turr===undefined)?sq.face:sq.turr; // V22au: der Turm-Winkel aus dem Spiel-Takt
+    const ct22=Math.cos(tr22au), st22=Math.sin(tr22au);
+    const QT=function(lx,lz,y){ return [sq.x+lx*ct22-lz*st22, y, sq.y+lx*st22+lz*ct22]; }; // V22au: die eigene Achse des Turms
+    torsoK(V,QT,4,0,gy+18,4,0,gy+30,11,9,hull2); // der rundliche Drehturm, 1,7 m breit wie im Betrachter, V22au: auf der eigenen Achse drehbar
+    boxR(V,QT,15,0,7,20,gy+22,gy+27,hull2); // die Blende an der Turm-Front, V22au: dreht mit dem Turm
+    rodR(V,QT,18,0,gy+25.5,55,0,gy+27,1.5,gun); // das 7,5-cm-Rohr, 2,45 m vor den Turm wie im Betrachter, V22au: zeigt auf das Ziel
+    rodR(V,QT,52,0,gy+27,56,0,gy+27.2,2.2,gun); // die Rohr-Bremse an der Spitze, V22au: dreht mit
+    kugel22u(V,QT,10,-7,gy+32,4,hull); // der Kommandanten-Turm mit der runden Luke, V22au: sitzt auf dem drehenden Turm
     rodR(V,Q,-22,10,gy+18,-28,10,gy+44,0.35,stl); // die Funk-Antenne hinten auf dem Deck
     rodR(V,Q,-24,12,gy+21,-36,12,gy+21,2.4,hx('#3a3630')); // der Auspuff am Heck
     boxR(V,Q,45,9,3,4,gy+10,gy+14,stl); boxR(V,Q,45,-9,3,4,gy+10,gy+14,stl); // die Abschlepp-Oesen vorn
@@ -5966,7 +5998,7 @@ const KG3D=(function(){
     let s='';
     for(const sq of S.squads){
       if(sq.gone||sq.dead) continue;
-      if(sq.side==='p'||squadVisibleF(S,sq)) s+=sq.id+'|'+Math.round(sq.x*0.5)+','+Math.round(sq.y*0.5)+'|'+sq.face.toFixed(2)+'|'+Math.round(sq.hp)+'|'+(sq.path?('m'+walkPh22q(sq)):'s')+';'; // V22o: der Schritt gehoert in den Stempel, Ankommen baut neu
+      if(sq.side==='p'||squadVisibleF(S,sq)) s+=sq.id+'|'+Math.round(sq.x*0.5)+','+Math.round(sq.y*0.5)+'|'+sq.face.toFixed(2)+'|'+Math.round(sq.hp)+'|'+(sq.path?('m'+walkPh22q(sq)):'s')+'|'+((sq.key==='tank'&&sq.turr!==undefined)?('t'+sq.turr.toFixed(2)):'')+';'; // V22au: der drehende Turm baut den Panzer-Koerper neu; // V22o: der Schritt gehoert in den Stempel, Ankommen baut neu
     }
     return s;
   }
@@ -6057,8 +6089,15 @@ const KG3D=(function(){
     for(const sp of S.sparks){
       const k=Math.max(0,Math.min(1,sp.t/sp.dur)), f=1-k;
       if(sp.col==='hit'){
-        if(sp.x0!==undefined){ streak(sp.x0,sp.y0,sp.x1,sp.y1,meshH(sp.x0,sp.y0)+11,1.25,[1,0.86,0.44],f*0.75); bb(sp.x0,meshH(sp.x0,sp.y0)+11.5,sp.y0,2.6+2*k,[1,0.92,0.6],f*0.85); }
+        if(sp.x0!==undefined){ streak(sp.x0,sp.y0,sp.x1,sp.y1,meshH(sp.x0,sp.y0)+11,1.25,[1,0.86,0.44],f*0.75); } // V22au: der Strahl bleibt, das Feuer an der Waffe zeichnet jetzt der eigene Mündungs-Fleck
         bb(sp.x1!==undefined?sp.x1:sp.x,meshH(sp.x1!==undefined?sp.x1:sp.x,sp.y1!==undefined?sp.y1:sp.y)+11,sp.y1!==undefined?sp.y1:sp.y,2.2+2.5*k,[1,0.88,0.5],f*0.9);
+      } else if(sp.col==='muzzle'){ // V22au: das Mündungsfeuer in der Raum-Ansicht, in der Hoehe der Waffe je Gattung
+        const mz22=(MUZ22au[sp.ak]||MUZ22au.inf);
+        const dx22=sp.x1-sp.x, dz22=sp.y1-sp.y, L22=Math.hypot(dx22,dz22)||1;
+        const mx22=sp.x+dx22/L22*mz22.o, mzE=sp.y+dz22/L22*mz22.o;
+        const my22=meshH(mx22,mzE)+mz22.h;
+        bb(mx22,my22,mzE,mz22.r*(0.8+1.8*k),[1,0.85,0.4],f*0.95); // V22au: der gelbe Feuerball an der Rohr-Spitze
+        bb(mx22,my22,mzE,mz22.r*0.5*(0.8+f),[1,0.98,0.88],f*0.9); // V22au: der weisse Kern darin
       } else if(sp.col==='death'){ // die Explosion: Feuerball waechst, Rauch steigt, der Boden blitzt auf
         const gy=meshH(sp.x,sp.y);
         bb(sp.x,gy+9+24*k,sp.y,5+30*k,[1,0.55+0.2*f,0.15],f*0.85);
