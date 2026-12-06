@@ -110,7 +110,7 @@ const TAGS={};
  'mapChips','mapName','btnMap','dirChips','btnGenStart','btnGenBack','ovEnd','endTitle','endSub','stats',
  'btnCarBack','btnAgain','btnMenu','scrCareer','carTitle','carSub','carCv','carZoomBtns','carZout','carZin',
  'carInfo','carMore','carEnd','carNew','carHard','carMenu','scrTheater','theaterRow','btnTheaterBack','ovHelp','btnHelpClose',
- 'homeDocs','btnTask','ovTask','btnTaskBack','btnNums','ovNums','btnNumsBack'
+ 'homeDocs','btnTask','ovTask','btnTaskBack','btnNums','ovNums','btnNumsBack','btnRel'
 ].forEach(function(id){
   const cvTag=(id==='cv'||id==='mini'||id==='carCv');
   TAGS[id]=mkEl(cvTag?'canvas':'div',id);
