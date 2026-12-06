@@ -868,9 +868,9 @@ KG3D._st.on=false;
 // ==== 29. V21r: Spiel-Stand sichtbar ====
 section('V21r: Spiel-Stand sichtbar');
 const css21r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css21r,'Spiel-Stand: V22ax')===2,'Versions-Anzeige auf der Startseite und in der Anleitung'); // V22av: Spiel-Stand auf V22av gezogen
+ok(count(css21r,'Spiel-Stand: V22ay')===2,'Versions-Anzeige auf der Startseite und in der Anleitung'); // V22ay: Spiel-Stand auf V22ay gezogen
 ok(count(css21r,'KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21')===1,'Versionssiegel bleibt unangetastet');
-ok(css21r.indexOf('V22ax · 6. Dezember 2026')>0,'Datum der Anzeige ist der 6. Dezember 2026'); // V22aw: Datum-Nadel auf den neuen Stand gezogen
+ok(css21r.indexOf('V22ay · 6. Dezember 2026')>0,'Datum der Anzeige ist der 6. Dezember 2026'); // V22ay: Datum-Nadel auf den neuen Stand gezogen
 
 // ==== 30. V21s: Eroberungs-Grund am Ort sichtbar ====
 section('V21s: Eroberungs-Grund am Ort sichtbar');
@@ -1104,7 +1104,7 @@ KG3D._st.on=false;
 // ==== 38. V22a: grosse Gebaeude, sichtbare Eroberungs-Zone ====
 section('V22a: grosse Gebaeude, sichtbare Eroberungs-Zone');
 const css22a=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22a,'V22a')===323,'323 V22a-Markierungen (die V22aa- bis V22ax-Stellen zaehlen mit)'); // V22ax: um die 40 neuen V22ax-Stellen hochgezaehlt (33 im Spiel-Code, 5 Anleitungs-Kommentare, die Spiel-Stand-Zeilen tragen jetzt V22ax)
+ok(count(css22a,'V22a')===354,'354 V22a-Markierungen (die V22aa- bis V22ay-Stellen zaehlen mit)'); // V22ay: um die 29 neuen V22ay-Stellen im Spiel-Code, 4 Anleitungs-Stellen und 2 Spiel-Stand hochgezaehlt, die 2 V22ak-Antennen-Stellen sind raus
 ok(count(css22a,'102+rnd()*24')===1&&count(css22a,'102+trnd()*24')===1,'Dorf-Haeuser: 2D-Malerei und 3D-Koerper gleich gross, jetzt im Wuchs der Baracken'); // V22at
 ok(count(css22a,'hw=42+(rn?rn():0)*15')===1&&count(css22a,'w=(52*sc)')===1,'Dorfhaus-Wand im dreifachen Wuchs, eigene Haeuser im selben Stil'); // V22at
 ok(count(css22a,'const w=10, hh=14')===0&&count(css22a,'tankBody')===0&&count(css22a,'lvtBody')===0,'V22w: der flache Pylon ist weg, die Panzer-Koerper sind in V22aq raus');
@@ -1135,7 +1135,7 @@ ok(count(css22b,'Deck quer zum Wasser')===2&&count(css22b,'Gelaender an den offe
 ok(count(css22b,'1+(rnd()<0.3?1:0)')===1,'hoechstens zwei Zufalls-Bruecken je Fluss');
 ok(count(css22b,"sq.key==='art'&&sightOf(S,sq)<6")===1&&count(css22b,'sightOf')===6,'Sicht- und Schussweite-Kreise nur noch bei der Artillerie');
 ok(count(css22b,'Muendungsbremsse')===1&&count(css22b,'Laufrollen')===0,'die Panzer-Zeichnung ist raus, die Muendungsbremse bleibt nur im allgemeinen Fahrzeug-Rumpf');
-ok(count(css22b,'Helmschild')===2&&count(css22b,'Stiefel')===5&&count(css22b,'Tornister')===4,'Soldaten mit Helmschild, Stiefeln und Tornister, der Tornister sitzt auf dem Ruecken');
+ok(count(css22b,'Helmschild')===2&&count(css22b,'Stiefel')===5&&count(css22b,'Tornister')===5,'Soldaten mit Helmschild, Stiefeln und Tornister, der Tornister sitzt auf dem Ruecken'); // V22ay: die Anleitung nennt die Tornister der Haubitzen-Bedienung
 ok(count(css22b,'ueber dem eigenen Hauptquartier')===2,'die Kamera startet in jeder Schlacht ueber dem eigenen Hauptquartier');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
@@ -1299,7 +1299,7 @@ section('V22h: MG-Trupp als echter Koerper in der Raum-Ansicht');
 const css22h=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css22h,'V22h')===3,'3 V22h-Markierungen in game.js (die Version-Zeilen tragen jetzt V22o)');
 ok(count(css22h,'echter Koerper in der Raum-Ansicht')===1&&count(css22h,'statt als Bild')===1,'der Trupp zeichnet sich als Koerper statt als Bild');
-ok(count(css22h,'Stuetzbein')===0&&count(css22h,'Zweibein')===1&&count(css22h,'Munitionskiste')===5,'kein Stuetzbein-Dreibein mehr, das Zweibein des MG ist zusammengeklappt, die Munitionskiste bleibt');
+ok(count(css22h,'Stuetzbein')===0&&count(css22h,'Zweibein')===1&&count(css22h,'Munitionskiste')===4,'kein Stuetzbein-Dreibein mehr, das Zweibein des MG ist zusammengeklappt, die Munitionskiste bleibt'); // V22ay: die Haubitzen-Kiste ist mit dem Baukasten-Koerper raus
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
 S.fog.fill(3);
@@ -1336,7 +1336,7 @@ KG3D._st.on=false;
 section('V22j: runde Koerper, die Stellung wirkt gewachsen statt gestempelt');
 const css22j=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css22j,'V22j')===5,'5 V22j-Markierungen im Spiel-Code (die Version-Zeilen tragen jetzt V22o)');
-ok(count(css22j,'rodR')===35,'runde Stangen: Lauf, Endstueck, Beine, Arme, Gewehre, Raeder der Haubitze, die Pistole des Offiziers, das im Stand aufgestellte MG (V22av: die vier am Panzer sind mit dem Baukasten raus)'); // V22at: +4 am Panzer, V22av: -4 wieder raus
+ok(count(css22j,'rodR')===28,'runde Stangen: Lauf, Endstueck, Beine, Arme, Gewehre, die Pistole des Offiziers, das im Stand aufgestellte MG (V22av: die vier am Panzer sind mit dem Baukasten raus)'); // V22at: +4 am Panzer, V22av: -4 wieder raus, V22ay: -7 die Haubitzen-Stangen sind mit dem Baukasten-Koerper raus
 ok(count(css22j,'helmK')===4,'die Helm-Rundung als eigene Form, dreimal im Einsatz');
 ok(count(css22j,'bagTop')===1&&count(css22j,'Erdscheibe')===1&&count(css22j,'Lehmscheibe')===0,'Sack-Deckel und Erdscheibe bleiben als Helfer definiert, die Lehmscheibe unter der Stellung ist weg');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1356,8 +1356,8 @@ KG3D._st.on=false;
 section('V22k: geformte Menschen-Gestalten statt Klotz-Koerper');
 const css22k=fs.readFileSync(CANVAS_PATH,'utf8');
 ok(count(css22k,'V22k')===2,'zwei V22k-Markierungen (die zwei Helfer-Kommentare, die Version-Zeilen tragen jetzt V22l)');
-ok(count(css22k,'torsoK')===29,'der geformte Koerper-Helfer ist neunundzwanzigmal im Einsatz: Ruecken, Schultern, Huefte, Guertel-Reif, Hals, Kopf, Beine aller Figuren (V22av: der Panzer-Turm kommt jetzt aus dem Betrachter-Modell)'); // V22at: +1 am Panzer, V22av: -1 wieder raus
-ok(count(css22k,'limbK')===34,'die schmalen Glieder (Ober- und Unterarme, Pistolen-Arm, Unterschenkel, Stiefel und der Helfer selbst) stehen dreissig Mal, die Beine winkeln am Knie');
+ok(count(css22k,'torsoK')===28,'der geformte Koerper-Helfer ist achtundzwanzigmal im Einsatz: Ruecken, Schultern, Huefte, Guertel-Reif, Hals, Kopf, Beine aller Figuren (V22av: der Panzer-Turm kommt jetzt aus dem Betrachter-Modell)'); // V22at: +1 am Panzer, V22av: -1 wieder raus, V22ay: -1 die Haubitzen-Schildkante ist mit dem Baukasten-Koerper raus
+ok(count(css22k,'limbK')===32,'die schmalen Glieder (Ober- und Unterarme, Pistolen-Arm, Unterschenkel, Stiefel und der Helfer selbst) stehen zweiunddreissig Mal, die Beine winkeln am Knie'); // V22ay: -2 die Haubitzen-Holme sind mit dem Baukasten-Koerper raus
 ok(count(css22k,'Bauchlage')===1&&count(css22k,'Kniestand')===0,'die Bauchlage bleibt als Haltung, das alte beidseitige Knien ist dem Holzpuppen-Knien mit einem Fuss vorne gewichen');
 ok(count(css22k,'Nacken')===1,'der Helfer-Kommentar nennt den Nacken fuer Hals und Wade');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1445,10 +1445,10 @@ KG3D._st.on=false;
 // ==== 51. V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht ====
 section('V22n: MG ohne Kasten, PIAT ohne Zweit-Gewehr, Effekte in der Raum-Ansicht');
 const css22n=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22n,'V22n')===5&&count(css22n,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'5 V22n-Stellen im Spiel-Code, die zwei Spiel-Stand-Zeilen tragen jetzt V22r');
+ok(count(css22n,'V22n')===5&&count(css22n,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'5 V22n-Stellen im Spiel-Code, die zwei Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22n,'boxR(V,Q,7,0,19')===0&&count(css22n,'boxR(V,Q,-3,-36')===0,'der MG-Kasten und die Munitionskiste am Lader sind raus, nichts schiebt mehr vor dem Trupp her');
 ok(count(css22n,'(sq.key===\'at\')?\'vorn\'')===1&&count(css22n,'PIAT')===5,'die Panzerabwehr stuetzt das Rohr mit beiden Haenden, kein Zweit-Gewehr mehr');
-ok(count(css22n,'#6e5230')===11&&count(css22n,'#33383d')===2,'das Gewehr mit Holzschaft, Metall-Verschluss und Lauf, das MG traegt den gleichen Holzton');
+ok(count(css22n,'#6e5230')===10&&count(css22n,'#33383d')===2,'das Gewehr mit Holzschaft, Metall-Verschluss und Lauf, das MG traegt den gleichen Holzton'); // V22ay: der Holzschaft der Baukasten-Haubitze ist raus, das Holz der echten Haubitze steckt im Betrachter-Modell
 ok(count(css22n,'buildFx')===2&&count(css22n,'fx:gl.createBuffer()')===1&&count(css22n,'Feuerstrahl')===4,'die Effekt-Ebene sammelt Explosionen und Feuerstrahlen im eigenen Puffer');
 ok(count(css22n,"col:'hit',x0:att.x")===1,'der Treffer-Funke merkt sich Schuetze und Ziel fuer den Strahl');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1473,10 +1473,10 @@ KG3D._st.on=false;
 // ==== 52. V22o: MG-Trupp als zwei laufende Soldaten, Waffen in echter Groesse ====
 section('V22o: MG-Trupp als zwei laufende Soldaten, Waffen in echter Groesse');
 const css22o=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22o,'V22o')===4&&count(css22o,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'4 V22o-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
+ok(count(css22o,'V22o')===4&&count(css22o,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'4 V22o-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
 ok(count(css22o,'marsch')===18&&count(css22o,"(sq.path?('m'+walkPh22q(sq)):'s')")===1,'die Schritt-Stellung marsch: unterwegs gehen die Truppen, der Stempel merkt sich den Schritt');
 ok(count(css22o,'echter Groesse')===2&&count(css22o,'Bauchlage')===1,'das MG in echter Groesse wie MG 42 und Vickers, der Liegende bleibt in der Bauchlage');
-ok(count(css22o,'Schulterlinie')===3&&count(css22o,'Tornister')===4,'Schulterlinie und Tornister geben den Figuren echte Koerper-Proportionen');
+ok(count(css22o,'Schulterlinie')===3&&count(css22o,'Tornister')===5,'Schulterlinie und Tornister geben den Figuren echte Koerper-Proportionen'); // V22ay: die Anleitung nennt die Tornister der Haubitzen-Bedienung
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 started=true;
 S.fog.fill(3);
@@ -1499,8 +1499,8 @@ KG3D._st.on=false;
 // ==== 53. V22p: Kopf und Huefte sichtbar, Offizier mit Pistole und Bonus-Raute ====
 section('V22p: Kopf und Huefte sichtbar, Offizier mit Pistole und Bonus-Raute');
 const css22p=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22p,'V22p')===9&&count(css22p,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'13 V22p-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
-ok(count(css22p,'Schirmmuetze')===1&&count(css22p,'Pistole')===4&&count(css22p,'caa969')===5,'der Offizier mit Schirmmuetze, goldenem Abzeichen, Schulterstuecken und Pistole in der Hand');
+ok(count(css22p,'V22p')===9&&count(css22p,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'13 V22p-Markierungen im Spiel-Code, die Spiel-Stand-Zeilen tragen jetzt V22r');
+ok(count(css22p,'Schirmmuetze')===1&&count(css22p,'Pistole')===5&&count(css22p,'caa969')===5,'der Offizier mit Schirmmuetze, goldenem Abzeichen, Schulterstuecken und Pistole in der Hand'); // V22ay: die Anleitung nennt die Pistole am Guertel des Monty-Modells
 ok(count(css22p,'Guertel')===6&&count(css22p,'Huefte')===4,'Huefte und Leder-Guertel geben den Figuren eine echte Taille zwischen Rumpf und Beinen, die Huefte wippt im Takt');
 ok(count(css22p,'cmdNear')===3&&count(css22p,'drawCmdAura22p')===2&&count(css22p,'auraMark22p')===2,'die Bonus-Pruefung und die goldene Raute in beiden Ansichten');
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
@@ -1536,7 +1536,7 @@ KG3D._st.on=false;
 // ==== 54. V22q: fliessende Huefte, Arme und Beine im Schritt-Takt ====
 section('V22q: fliessende Huefte, Arme und Beine im Schritt-Takt');
 const css22q=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22q,'V22q')===5&&count(css22q,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22q-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22t');
+ok(count(css22q,'V22q')===5&&count(css22q,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22q-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22t');
 ok(count(css22q,'kegelig')===1&&count(css22q,'kein Kasten mehr')===1,'die Huefte laeuft kegelig zu, die Beine fleissen aus dem Becken statt aus einem Kasten');
 ok(count(css22q,'walkPh22q')===7&&count(css22q,'fuenf Takt-Wechsel je Sekunde')===1&&count(css22q,'Math.floor(S.time*5)%8')===1,'der Schritt-Takt als eigene Pruefung mit acht fliessenden Takt-Bildern, fuenf Takt-Wechsel je Sekunde, stehende Truppen ohne Takt, die Panzer-Kette laeuft im selben Takt'); // V22au: +1 walkPh22q fuer die Kettenglieder
 ok(count(css22q,"(walkPh22q(sq)+i)%8")===1&&count(css22q,"(walkPh22q(sq)+4)%8")===1&&count(css22q,'im Gegentakt')===1,'jede Figur im Achtel-Versatz durch den Schritt, die MG-Truppe im echten Gegentakt');
@@ -1568,8 +1568,8 @@ KG3D._st.on=false;
 // ==== 55. V22r: Huegel-Stufen, gehende Panzerabwehr, Hauptseite mit Knöpfen ====
 section('V22r: Truppen laufen den Huegel hinauf, Panzerabwehr geht, Aufgabe und Zahlen hinter Knöpfen');
 const css22r=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22r,'V22r')===3&&count(css22r,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'3 V22r-Stellen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22s');
-ok(count(css22r,'meshH')===19&&count(css22r,"sq.path?'marsch':((sq.key==='at'||sq.key==='art')?'knie':'stand')")===1,'die geglaettete Flaechen-Hoehe fuer Truppen, Effekte und den Panzer, die Panzerabwehr geht unterwegs und kniet nur im Stand'); // V22at: +1 am Panzer
+ok(count(css22r,'V22r')===3&&count(css22r,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'3 V22r-Stellen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22s');
+ok(count(css22r,'meshH')===21&&count(css22r,"sq.path?'marsch':((sq.key==='at'||sq.key==='art')?'knie':'stand')")===1,'die geglaettete Flaechen-Hoehe fuer Truppen, Effekte und den Panzer, die Panzerabwehr geht unterwegs und kniet nur im Stand'); // V22at: +1 am Panzer, V22ay: +2 Haubitze und Kommandant stehen mit meshH am Boden
 ok(count(css22r,'hAt(sq.x')===0&&count(css22r,'translateZ(0)')===1,'keine Truppe steht mehr auf der rohen Feld-Hoehe, das Menue liegt auf eigener Ebene und flackert nicht');
 ok(count(css22r,'homeDocs')===4&&count(css22r,'ovTask')===4&&count(css22r,'btnNums')===4,'Aufgabe und DER KRIEG NACH ZAHLEN liegen je hinter einem Knopf auf der Hauptseite');
 ok(typeof KG3D.meshH==='function','meshH ist wie hAt ohne WebGL testbar');
@@ -1615,7 +1615,7 @@ if(S) S.pause=false;
 // ==== 56. V22s: Schelde-Kapitel, Holzpuppen-Gelenke, MG-Standbild ====
 section('V22s: Schelde-Muendung als siebtes Kapitel, Knie und Ellbogen wie bei der Holzpuppe, MG im Stand');
 const css22s=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22s,'V22s')===7&&count(css22s,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22s-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22v');
+ok(count(css22s,'V22s')===7&&count(css22s,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22s-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22v');
 ok(count(css22s,'Sieben Kriegsschauplätze')===1&&count(css22s,'Normandie, Schelde, Ardennen')===1,'die Anleitung nennt sieben Karten mit der Schelde zwischen Normandie und Ardennen');
 ok(count(css22s,'Holzpuppe')===6&&count(css22s,'Ellbogen')===12,'Schultern, Ellbogen, Huefte und Knie sind echte Kugel-Gelenke nach der Holzpuppe');
 ok(count(css22s,'fz+0.45*(swH||0)')===1&&count(css22s,'stief(fx+t[0],kz+0.2*s,gy+t[1])')===1,'die Huefte wippt im Takt, der Stiefel sitzt am Fuss der Takt-Tabelle');
@@ -1667,7 +1667,7 @@ if(S) S.pause=false;
 // ==== 57. V22t: der Schritt in vier Takt-Bildern, das Knie wandert sichtbar ====
 section('V22t: vier Takt-Bilder je Schritt, Knie und Fuss wandern sichtbar');
 const css22t=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22t,'V22t')===0&&count(css22t,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22t-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22v');
+ok(count(css22t,'V22t')===0&&count(css22t,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22t-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22v');
 ok(count(css22t,'schritt22t')===2&&count(css22t,'[1.8,5.0,3.2,8.4,-0.6]')===1,'die Takt-Tabelle mit acht Bildern, beim Schwung steigen Knie und Fuss hoch, die Wippe wippt die Huefte');
 ok(count(css22t,'Math.floor(S.time*5)%8')===1&&count(css22t,'acht fliessenden Takt-Bildern je Schritt')===1,'der Takt schaltet fuenfmal je Sekunde durch acht Takt-Bilder, gleiche Rebuild-Kosten wie vorher');
 ok(count(css22t,'[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]')===4&&count(css22t,'((ph|0)+(s>0?0:4))%8')===1,'Arme und Becken schwingen als Sinus-Kurve durch den acht-Bild-Takt, das zweite Bein laeuft um die halbe Phase versetzt');
@@ -1709,8 +1709,8 @@ KG3D._st.on=false;
 // ==== 58. V22u: Kugel-Gelenke wie bei der Holzpuppe, der liegende Schuetze stuetzt sich ab ====
 section('V22u: Kugel-Gelenke an Schultern, Ellbogen und Knien, der liegende Schuetze stuetzt auf den Ellbogen');
 const css22u=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22u,'V22u')===4&&count(css22u,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22u-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22v');
-ok(count(css22u,'kugel22u')===64&&count(css22u,'sch22u')===16,'die Kugel-Gelenke wie bei der Holzpuppe: Schultern, Ellbogen, Knie (V22av: die Rollen des Panzers kommen jetzt aus dem Betrachter-Modell)'); // V22at: +7 am Panzer, V22av: -7 wieder raus
+ok(count(css22u,'V22u')===4&&count(css22u,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22u-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22v');
+ok(count(css22u,'kugel22u')===62&&count(css22u,'sch22u')===16,'die Kugel-Gelenke wie bei der Holzpuppe: Schultern, Ellbogen, Knie (V22av: die Rollen des Panzers kommen jetzt aus dem Betrachter-Modell)'); // V22at: +7 am Panzer, V22av: -7 wieder raus, V22ay: -2 die Haubitzen-Radnaben sind mit dem Baukasten-Koerper raus
 ok(count(css22u,'fx+sch22u,fz+2.9')===5&&count(css22u,'fx-sch22u,fz-2.9')===5,'alle acht Arm-Anker haengen an den mitdrehenden Schultern, die Arme folgen der Drehung');
 ok(count(css22u,'kugel22u(V,Q,fx+t[2],kz,gy+t[3],0.68')===1&&count(css22u,'[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]')===4,'das Knie laeuft als sichtbare Kugel durch den Schritt, der Pendel schwingt weich durch den Takt');
 ok(count(css22u,'aufgestuetzt auf die Ellbogen')===1&&count(css22u,'fx+2.2,fz+2.6,gy+1.3')===3,'der liegende Schuetze stuetzt sich auf die Ellbogen am Boden ab, der Koerper steigt zum Geraet hoch');
@@ -1743,7 +1743,7 @@ if(mg58){
 // ==== 59. V22v: der Schritt in acht fliessenden Takt-Bildern, Sinus-Pendel und Wippe ====
 section('V22v: acht fliessende Takt-Bilder je Schritt, Sinus-Pendel an den Armen, Wippe der Huefte');
 const css22v=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22v,'V22v')===8&&count(css22v,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22v-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22v');
+ok(count(css22v,'V22v')===8&&count(css22v,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22v-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22v');
 ok(count(css22v,'Math.floor(S.time*5)%8')===1&&count(css22v,'acht fliessenden Takt-Bildern je Schritt')===1&&count(css22v,'fuenf Takt-Wechsel je Sekunde')===1,'der Takt schaltet fuenfmal je Sekunde durch acht fliessende Takt-Bilder, gleiche Rebuild-Kosten wie beim Vier-Takt');
 ok(count(css22v,'[1,0.71,0,-0.71,-1,-0.71,0,0.71][ph|0]')===4,'Arme, Offiziers-Arme und Becken schwingen als Sinus-Kurve durch den Acht-Takt, statt in vier harten Spruengen');
 ok(count(css22v,'((ph|0)+(s>0?0:4))%8')===1&&count(css22v,'[1.8,5.0,3.2,8.4,-0.6]')===1&&count(css22v,'schritt22t')===2,'die Acht-Bild-Tabelle mit Fuss, Knie und Wippe je Bild, das zweite Bein laeuft um die halbe Phase versetzt');
@@ -1773,12 +1773,12 @@ KG3D._st.on=false;
 // ==== 60. V22w: Hals, Haende, runde Gelenke, Fahrzeuge in echten Proportionen ====
 section('V22w: Hals und Haende an den Figuren, runde Gelenke, Panzer und LVT in echten Proportionen');
 const css22w=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22w,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22w: die zwei Spiel-Stand-Zeilen tragen V22w');
+ok(count(css22w,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22w: die zwei Spiel-Stand-Zeilen tragen V22w');
 ok(count(css22w,'der Hals traegt den Kopf')===1&&count(css22w,'Halsansatz')===2&&count(css22w,'der Hals auch beim Knien')===1&&count(css22w,'der Hals streckt sich zur Waffe')===1,'der Hals als sichtbares Stueck am Koerper: stehend, kniend und in der Bauchlage');
 ok(count(css22w,'die Hand umschliesst den Vordergriff')===1&&count(css22w,'die zweite Hand am Abzug')===2&&count(css22w,'die Hand um den Pistolen-Griff')===1&&count(css22w,'beide Haende greifen die Waffe')===1&&count(css22w,'die freien Haende als Kugeln')===1,'die Waffen liegen in den Haenden: Gewehr an Schulter und Abzug, Pistole, Tragegriff und freie Hand');
 ok(count(css22w,'die runden Hueft-Gelenke')===1&&count(css22w,'das runde Hueft-Gelenk wandert')===1&&count(css22w,'0.68,uni')===1,'die Hueft-Gelenke als Kugeln im Stand und wandernd im Schritt, das Knie laeuft als volle Kugel');
 ok(count(css22w,'tankBody')===0&&count(css22w,'lvtBody')===0&&count(css22w,'artBody')===2&&count(css22w,'const w=10, hh=14')===0,'die Panzer-Koerper sind in V22aq raus, die Haubitze zeichnet sich als echter Koerper');
-ok(count(css22w,'5,92 m lang')===0&&count(css22w,'7,95 m lang')===0&&count(css22w,'3,33 m Rohr')===1,'die Panzer-Masse sind raus, das Rohr der Haubitze bleibt mit 3,33 m im Quelltext');
+ok(count(css22w,'5,92 m lang')===0&&count(css22w,'7,95 m lang')===0&&count(css22w,'3,33 m Rohr')===0,'die Panzer-Masse sind raus, das Rohr der Haubitze kommt jetzt aus dem Betrachter-Modell'); // V22ay: die Baukasten-Masse sind mit dem Koerper raus
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 TAGS.scrHome.classList.add('hide');
 started=true;
@@ -1794,12 +1794,12 @@ KG3D._st.on=false;
 // ==== 61. V22x: alle Einheiten nach Beispiel-Bildern aus dem Internet ====
 section('V22x: jede Armee im echten Look: Panzer-Schuerzen, Wassertrommel, Panzerschreck, Rot-Kreuz');
 const css22x=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22x,'V22x:')===25&&count(css22x,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22x-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22x');
+ok(count(css22x,'V22x:')===17&&count(css22x,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22x-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22x'); // V22ay: 8 Haubitzen-Stellen sind mit dem Baukasten-Koerper raus
 ok(count(css22x,'das Webbing als dunkler Brustgurt')===1&&count(css22x,'die linke Patronen-Tasche')===1&&count(css22x,'das Fernglas vor der Brust')===1,'der Soldat mit Brustgurt und Patronen-Taschen, der Offizier mit Fernglas vor der Brust');
 ok(count(css22x,'Rot-Kreuz auf weissem Grund')===1&&count(css22x,'#a03028')===2&&count(css22x,'die MP in der Hand und abwechselnd Schaufel, Spitzhacke oder Axt')===1,'der Sanitaeter mit echtem Rot-Kreuz, der Pionier mit MP, Schaufel, Spitzhacke und Axt');
 ok(count(css22x,'Panzerschreck der Wehrmacht')===1&&count(css22x,'Bazooka der US-Truppen')===1&&count(css22x,'PIAT der Briten und Kanadier')===1,'die Panzerabwehr je Armee wie auf den Bildern: Panzerschreck, Bazooka, PIAT');
 ok(count(css22x,'Wassertrommel der Vickers')===2&&count(css22x,'mg22x')===5&&count(css22x,'at22x')===3,'das MG je Heer mit eigener Waffe: Vickers-Trommel im Marsch und Stand, MG 42 und Browning im eigenen Stil');
-ok(count(css22x,'Kastenholm')===2&&count(css22x,'Klappsporn')===2&&count(css22x,'Muedungs-Bremse')===1,'die Haubitze mit Kastenholmen und Klappspornen, die Muedungs-Bremse bleibt an der Haubitze');
+ok(count(css22x,'Kastenholm')===0&&count(css22x,'Klappsporn')===0&&count(css22x,'Muedungs-Bremse')===0,'die Baukasten-Haubitze mit Kastenholmen und Klappspornen ist raus, die echte Haubitze kommt jetzt aus dem Betrachter-Modell'); // V22ay: der Baukasten-Koerper ist mit dem Betrachter-Modell raus
 ok(count(css22x,'Blechschuerzen')===0&&count(css22x,'die rechte Schuerze')===0&&count(css22x,'Ersatzketten am Heck')===0,'die Panzer-IV-Teile sind mit den Panzern in V22aq raus');
 ok(count(css22x,'der Sherman der US-Truppen')===0&&count(css22x,'Turmkorb')===0&&count(css22x,'Auspuff-Rohre')===0,'die Sherman- und Cromwell-Teile sind mit den Panzern in V22aq raus');
 curMap={ type:'fluss', seed:11 }; newBattle('usa','veteran');
@@ -1818,14 +1818,14 @@ KG3D._st.on=false;
 // ==== 62. V22y: Mechanik und Bedienung der Einheiten ====
 section('V22y: Laufrollen und Antriebsrad am Panzer, Bug-MG, Waffen-Ring am LVT, kniender MG-Schuetze, Richtaufsatz');
 const css22y=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22y,'V22y:')===5&&count(css22y,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22y-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22y');
+ok(count(css22y,'V22y:')===3&&count(css22y,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22y-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen jetzt V22y'); // V22ay: 2 Haubitzen-Stellen sind mit dem Baukasten-Koerper raus
 ok(count(css22y,'die vorderen Laufrollen')===0&&count(css22y,'die hinteren Laufrollen')===0,'die Panzer-Laufrollen sind mit den Panzern in V22aq raus');
 ok(count(css22y,'das Antriebsrad vorn')===0&&count(css22y,'das Leitrad hinten')===0&&count(css22y,'der Antriebs-Kranz vorn')===0&&count(css22y,'die Spannrolle hinten')===0,'Antriebsrad, Leitrad und Spannrolle sind mit den Panzern raus');
 ok(count(css22y,'Bug-MG in der Kugelblende')===0&&count(css22y,'Bug-MG in der Wannen-Front')===0&&count(css22y,'der kurze MG-Lauf aus der Blende')===0,'das Bug-MG ist mit den Panzern in V22aq raus');
 ok(count(css22y,'der Waffen-Ring auf dem Fahrerstand')===0&&count(css22y,'das MG auf dem Ring')===0,'der Waffen-Ring des Schwimmpanzers ist mit ihm raus');
 ok(count(css22y,"figK(V,Q,5.8,0,'knie'")===1&&count(css22y,'das MG sitzt hoeher auf dem Feldgestell')===1&&count(css22y,'der Schuetze kniet hinter dem Lauf')===1,'der MG-Schuetze kniet hinter dem hoeheren MG, das Standbild ist gross genug neben der Haubitze');
-ok(count(css22y,'der kleine Richtaufsatz vor dem Rohr')===1&&count(css22y,'die Munitionskiste neben dem Holm')===1,'der Richtaufsatz am Rohr und die Munitionskiste am Holm der Haubitze');
-ok(count(css22y,'kugel22u')===64&&count(css22y,'rodR')===35&&count(css22y,'boxR')===37,'die Zaehlnadeln nach dem Panzer-Umbau: 64 Kugeln, 35 Stangen, 37 Kasten (V22av: der Panzer traegt sein eigenes Modell, die Baukasten-Zeilen sind raus)'); // V22au: +10 Kasten-Lauf- und Glieder-Zeilen, V22av: wieder raus fuer das echte Modell
+ok(count(css22y,'der kleine Richtaufsatz vor dem Rohr')===0&&count(css22y,'die Munitionskiste neben dem Holm')===0,'der Richtaufsatz und die Munitionskiste der Haubitze kommen jetzt aus dem Betrachter-Modell'); // V22ay: der Baukasten-Koerper ist raus
+ok(count(css22y,'kugel22u')===62&&count(css22y,'rodR')===28&&count(css22y,'boxR')===33,'die Zaehlnadeln nach dem Panzer-Umbau: 62 Kugeln, 28 Stangen, 33 Kasten (V22av: der Panzer traegt sein eigenes Modell, die Baukasten-Zeilen sind raus)'); // V22au: +10 Kasten-Lauf- und Glieder-Zeilen, V22av: wieder raus fuer das echte Modell, V22ay: die Haubitze traegt jetzt ihr Betrachter-Modell
 curMap={ type:'fluss', seed:11 }; newBattle('usa','veteran');
 TAGS.scrHome.classList.add('hide');
 started=true;
@@ -1842,7 +1842,7 @@ ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf mit den Laufrollen ('+(GL
 // ==== 63. V22z: ganze Fuesse, Haende an der Waffe, Hals und Gesicht, weichere Rundungen ====
 section('V22z: der ganze Fuss am Boden, Haende beruehren die Waffen, laengerer Hals, Gesicht mit Augen und Nase, weichere Rundungen');
 const css22z=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(css22z,'V22z:')===32&&count(css22z,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22z-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22z');
+ok(count(css22z,'V22z:')===32&&count(css22z,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22z-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22z');
 ok(count(css22z,'keine Zehenspitzen mehr')===1&&count(css22z,'die Sohle als liegende Rundung von der Ferse bis zur Spitze')===1&&count(css22z,'der Knoechel als weiche Bruecke vom Schienbein in den Fuss')===1,'der Fuss als runde Sohle von der Ferse bis zur Spitze: die Figur steht und geht auf dem ganzen Fuss');
 ok(count(css22z,'der hintere Fuss zeigt nach hinten und liegt mit runder Sohle am Boden')===1,'beim Knien zeigt der hintere Fuss nach hinten und liegt rund am Boden');
 ok(count(css22z,'die Finger liegen am Schaft')===1&&count(css22z,'sie greift am Verschluss')===1&&count(css22z,'beide sitzen auf ihr, kein Abstand mehr')===1,'die Gewehr-Haende greifen Schaft und Verschluss wirklich an');
@@ -1872,7 +1872,7 @@ ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf mit den neuen Koerperteil
 // ==== 64. V22aa: Panzerabwehr als Team, Figuren noch runder ====
 section('V22aa: EIN Rohr am Schuetzen, der Lader reicht die Geschosse, alle Figuren noch weicher abgerundet');
 const cssAA=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(cssAA,'V22aa:')===11&&count(cssAA,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22aa-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22ab');
+ok(count(cssAA,'V22aa:')===11&&count(cssAA,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22aa-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22ab');
 ok(count(cssAA,'EIN Rohr am Schuetzen, nicht zwei')===3&&count(cssAA,'der Schuetze traegt das Rohr, der Lader hilft und reicht die Geschosse')===1,'nur der Schuetze traegt die Waffe: ein Rohr je Team statt zwei');
 ok(count(cssAA,'der Lader hilft dem Schuetzen und reicht die Geschosse weiter')===1&&count(cssAA,'das Geschoss in beiden Haenden des Laders, bereit zum Weitergeben')===1&&count(cssAA,'die Sprengladung an der Geschoss-Spitze')===1&&count(cssAA,'die Kiste am Lader mit weiteren Geschossen')===1,'der Lader traegt das Geschoss in beiden Haenden, die Kiste mit weiterer Munition daneben');
 ok(count(cssAA,'i===0?0:-7')===1&&count(cssAA,'[7,0.55,15.7,9.5,-0.55,15.9]')===1&&count(cssAA,'[4,0.6,13.15,6.3,-0.6,13.45]')===1,'der Schuetze unterm Rohr, der Lader daneben, jede Hand greift ihr Ziel');
@@ -1899,7 +1899,7 @@ ok(!GLM._n.orphanDraws,'kein verwaister Zeichen-Aufruf mit dem Team und den rund
 // ==== 65. V22ab: Wellen weg, Zeichentrick-Kopf, Panzer nach Vorlage ====
 section('V22ab: sanfte Kurve statt Stufen am Koerper, Helm als grosses Markenzeichen, Panzer nach den Vorlage-Bildern');
 const cssAB=fs.readFileSync(CANVAS_PATH,'utf8');
-ok(count(cssAB,'V22ab:')===6&&count(cssAB,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'V22ab-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22ab');
+ok(count(cssAB,'V22ab:')===6&&count(cssAB,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'V22ab-Markierungen im Spiel-Code und die zwei Spiel-Stand-Zeilen tragen V22ab');
 ok(count(cssAB,'0.5-0.5*Math.cos(3.1416*bK/NB)')===1&&count(cssAB,'(0.9+0.16*t)')===0&&count(cssAB,'(0.82+0.24*t)')===0&&count(cssAB,'fuenf Radien fuer vier sanfte Rundungs-Stufen')===0,'der Koerper folgt einer sanften Kosinus-Kurve, alte Stufen-Formeln sind raus');
 ok(count(cssAB,'gleichmaessiges Licht ohne Quer-Streifen')===1&&count(cssAB,'die Kuppel in gleichmaessigem Licht ohne Ring-Streifen')===1,'kein Licht-Streifen mehr am Koerper, keine Ring-Streifen am Helm');
 ok(count(cssAB,'fx,fz,2.55,gy+25.4,2.3')===1&&count(cssAB,'fx,fz,2.4,gy+23.3,2.2')===1&&count(cssAB,'fx+4.3,fz,2.2,gy+5.8,2.0')===1,'der Helm in allen drei Haltungen gross als Markenzeichen wie im Zeichentrick');
@@ -1931,7 +1931,7 @@ KG3D._st.on=false;
 section('V22ac: Fahrzeuge als gemalte Tafeln');
 const cssAC=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAC=fs.readFileSync(GAME_PATH,'utf8');
-ok(count(cssAC,'V22ac:')===1&&count(cssAC,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'eine V22ac-Stelle bleibt (die Raute ueber der Tafel-Hoehe), die Spiel-Stand-Zeilen tragen V22aq');
+ok(count(cssAC,'V22ac:')===1&&count(cssAC,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'eine V22ac-Stelle bleibt (die Raute ueber der Tafel-Hoehe), die Spiel-Stand-Zeilen tragen V22aq');
 ok(count(gjAC,'vehQ23b')===0&&count(gjAC,'data:image/png;base64,')===0,'die drei gemalten Panzer-Motive sind mit den Panzern in V22aq raus');
 ok(count(gjAC,'tankBody')===0&&count(gjAC,'lvtBody')===0,'die Baukasten-Panzer sind mit den Panzern raus');
 ok(count(gjAC,'vehBill23b')===0&&count(gjAC,'vehPick23b')===0&&count(gjAC,'vehLoad23b')===0,'Laden, Auswahl und Tafel sind mit den Panzern raus');
@@ -1952,7 +1952,7 @@ KG3D._st.on=false;
 section('V22ae: gewaehlte Truppen einfach wieder abwaehlen, Scheldemuendung in den Zahlen');
 const cssAE=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAE=fs.readFileSync(GAME_PATH,'utf8');
-ok(count(cssAE,'V22ae:')===3&&count(cssAE,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'3 V22ae-Markierungen bleiben, die zwei Spiel-Stand-Zeilen tragen V22af');
+ok(count(cssAE,'V22ae:')===3&&count(cssAE,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'3 V22ae-Markierungen bleiben, die zwei Spiel-Stand-Zeilen tragen V22af');
 const pNormAE=cssAE.indexOf('<b>1944 Normandie:</b>'), pScheldeAE=cssAE.indexOf('<b>1944 Scheldemündung:</b>'), pArdAE=cssAE.indexOf('<b>1944/45 Ardennen:</b>');
 ok(pScheldeAE>pNormAE&&pScheldeAE<pArdAE,'Scheldemuendung steht in DER KRIEG NACH ZAHLEN zwischen Normandie und Ardennen');
 ok(cssAE.indexOf('1. Kanadische Armee')>0&&cssAE.indexOf('12.900 alliierte Verluste')>0&&cssAE.indexOf('6.367 Kanadier')>0,'die Schelde-Zahlen nennen die 1. Kanadische Armee, rund 12.900 Verluste und 6.367 Kanadier');
@@ -1964,7 +1964,7 @@ section('V22af: die Wehrmacht sammelt freie Trupps zum gemeinsamen Vorstoß');
 const cssAF=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAF=fs.readFileSync(GAME_PATH,'utf8');
 ok(count(gjAF,'V22af:')===7&&count(gjAF,'aiAssault')===2,'7 V22af-Markierungen, die Gruppenangriff-Funktion steht und wird aufgerufen');
-ok(count(cssAF,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22af');
+ok(count(cssAF,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22af');
 ok(gjAF.indexOf("S.aiWav=((typeof S.aiWav==='number')?S.aiWav:26)-dt")>0&&gjAF.indexOf('aiWav:26')>0,'der Wellen-Timer startet mit 26 Sekunden und toleriert alte Spielstaende');
 ok(gjAF.indexOf('S.aiWav=Math.max(18,Math.round(40-(S.diff||1)*10))')>0,'Rekrut greift alle 34 Sekunden an, Elite alle 26');
 ok(count(gjAF,'sq.assT&&S.time<sq.assT')===1&&count(gjAF,'assT=S.time+45')===1,'Trupps im Vorstoß schickt die Wach-Leine 45 Sekunden lang nicht nach Hause');
@@ -2005,7 +2005,7 @@ section('V22ag: die Wehrmacht sieht nur, was ihr Nebel zulaesst');
 const cssAG=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAG=fs.readFileSync(GAME_PATH,'utf8');
 ok(count(gjAG,'V22ag:')===2,'2 V22ag-Markierungen (Zielwahl und Offiziers-Flucht)');
-ok(count(cssAG,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ag');
+ok(count(cssAG,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ag');
 ok(count(gjAG,"f.y-ty)<300&&sideSees(S,'e',f.x,f.y)) def++")===1,'die Zielwahl zaehlt nur Verteidiger, die die Wehrmacht wirklich sieht');
 ok(count(gjAG,"sq.y)<300&&sideSees(S,'e',nf.x,nf.y)")===1,'der Offizier flieht nur vor Feinden, die er auch sieht');
 curMap={ type:'fluss', seed:11 }; newBattle('usa','veteran');
@@ -2168,7 +2168,7 @@ ok(count(gjAJ,'roofT')===0,'das Spitzdach ist im Wachturm angekommen, die eigene
 ok(count(gjAJ,'die Doppeltreling: Handlauf und Mittellatte rundum')===1&&count(gjAJ,'die Leiter rechts')===1&&count(gjAJ,'die fuenf Sprossen der Leiter')===1,'Doppeltreling, Leiter rechts und fuenf Sprossen wie am Wachturm des 3D-Betrachters');
 ok(gjAJ.indexOf('if(att.inBun) att.inBun.mgF=S.time')>0,'der Schuss aus Bunker oder Wachturm merkt sich die Zeit fuer den Blitz');
 ok(cssAJ.indexOf('Wachturm mit Wache:</b>')>0,'die Anleitung erklaert Wache auf dem Turm, Bunker-MG und Pioniere mit MP');
-ok(count(cssAJ,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22aj');
+ok(count(cssAJ,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22aj');
 // Verhalten: der Blitz beim Feuern aus Deckung
 curMap={ type:'steppe', seed:11 }; newBattle('usa','veteran');
 TAGS.scrHome.classList.add('hide'); started=true; S.fog.fill(3);
@@ -2207,18 +2207,18 @@ infAJ.inBun=null;
 section('V22ak: Depot, Fabrik-Dach, Nebengebaeude und HQ-Funkantenne');
 const cssAK=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAK=fs.readFileSync(GAME_PATH,'utf8');
-ok(count(gjAK,'V22ak:')===28,'28 V22ak-Markierungen im Spiel-Code');
+ok(count(gjAK,'V22ak:')===26,'26 V22ak-Markierungen im Spiel-Code'); // V22ay: die zwei Funk-Antennen-Stellen sind raus, das Hauptquartier zeichnet sein Betrachter-Modell
 ok(count(gjAK,'function houseB(V,o,sc,dep)')===1&&gjAK.indexOf('houseB(V,k,3.3,0)')>0&&count(gjAK,'detailB')===3,'das Nachschubhaus zeichnet das Depot (Rolltor, Firstbalken, Kisten, Fass), die Kaserne behaelt Fenster und Tuer');
 ok(count(gjAK,'echte Halle mit Pultdach wie die Fabrik im 3D-Betrachter')===1&&count(gjAK,'Satteldach')===1,'die Werkstatt traegt das Pultdach der Fabrik, nur der alte Haus-Kommentar nennt noch ein Satteldach');
 ok(count(gjAK,'function nebenB(V,nb)')===1&&count(gjAK,'nebenB(V,nb);')===1,'das Nebengebaeude: eigene 3D-Funktion, im Bau aufgerufen');
-ok(count(gjAK,'function antennaB(V,ax,az)')===1&&count(gjAK,'antennaB(V,tcx-34,tcy-24)')===1,'die Funk-Antenne: eigene Funktion, am Hauptquartier aufgerufen');
+ok(count(gjAK,'function hqB22ay(V,t)')===1&&count(gjAK,'hqB22ay(V,t);')===1,'das Hauptquartier: eigene Modell-Funktion, am Hauptquartier aufgerufen (V22ay ersetzt sie die alte Funk-Antenne)');
 ok(gjAK.indexOf('const NP={mun:60, fuel:15}')>0&&gjAK.indexOf('NP_R=70')>0,'Kosten (60/15) und Deckungs-Radius (70) des Nebengebaeudes stehen im Spiel-Code');
 ok(gjAK.indexOf('nebens:[]')>0,'jede neue Schlacht startet mit einer leeren Nebengebaeude-Liste');
 ok(gjAK.indexOf('else if(nearNeben(S,def)) dmg*=0.8')>0,'Truppen neben dem Nebengebaeude erhalten 20 % Deckung, stapelt nicht mit Bunker oder Erddeckung');
 ok(count(gjAK,"PLACINGK==='neben'")===1&&gjAK.indexOf("add('Nebengebäude'")>0,'der BAU-Knopf bietet das Nebengebaeude an, der Platz-Weg fuehrt ueber placeNeben');
 ok(count(gjAK,'function drawNeben(c,nb)')===1&&count(gjAK,'drawNeben(ctx,nb)')===1,'das Nebengebaeude hat seine eigene flache Zeichnung und steht im Bild');
 ok(cssAK.indexOf('Nebengebäude und Depot:</b>')>0,'die Anleitung erklaert Nebengebaeude, Depot, Fabrik-Dach und Funk-Antenne');
-ok(count(cssAK,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ak');
+ok(count(cssAK,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ak');
 // Verhalten: Deckung durch das Nebengebaeude
 curMap={ type:'steppe', seed:11 }; newBattle('usa','veteran');
 TAGS.scrHome.classList.add('hide'); started=true; S.fog.fill(3);
@@ -2279,7 +2279,7 @@ ok(count(gjAL,"['inf','mg','smg','at','inf','art','inf','medi']")===1,'die Gegne
 ok(count(gjAL,'function drawVeh22al')===1&&count(gjAL,'drawVeh22al(c,sq,pal);')===1&&count(gjAL,"sq.key==='jeep'||sq.key==='car'")===1,'Jeep und Spähwagen haben eigene flache Bilder, die Panzer sind raus');
 ok(gjAL.indexOf('Werkstatt: baut und repariert Jeep, Spähwagen, Haubitzen, Panzer und Buffalo (110 m).')>0,'der Werkstatt-Tipp nennt den Panzer mit (V22aw: und den Buffalo)'); // V22at: Tipp auf den Panzer gezogen
 ok(cssAL.indexOf('Jeep und Spähwagen:</b>')>0,'die Anleitung erklärt Jeep und Spähwagen ohne Panzer');
-ok(count(cssAL,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22al');
+ok(count(cssAL,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22al');
 // Verhalten: Bau in der Werkstatt
 curMap={ type:'steppe', seed:11 }; newBattle('usa','veteran');
 TAGS.scrHome.classList.add('hide'); started=true; S.fog.fill(3);
@@ -2342,7 +2342,7 @@ ok(gjAM.indexOf('hp:280, dmg:40, rg:130, sp:34, cd:1.8')<0,'der Kampfpanzer ist 
 ok(gjAM.indexOf('tank:{mun:220, fuel:140, t:14}')<0,'die Bau-Werte des Kampfpanzers sind raus');
 ok(gjAM.indexOf("tank:'M4 Sherman'")<0&&gjAM.indexOf("tank:'Cromwell'")<0&&gjAM.indexOf("tank:'Panzer IV'")<0,'die Panzer-Namen sind mit den Panzern raus');
 ok(count(cssAM,'V22am')===0,'keine V22am-Stellen mehr: der Kampfpanzer ist mit den Panzern raus');
-ok(count(cssAM,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22am');
+ok(count(cssAM,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22am');
 ok(cssAM.indexOf('Kampfpanzer nach Handbuch:</b>')<0,'der Kampfpanzer-Absatz ist aus der Anleitung entfernt');
 // Verhalten: der Kampfpanzer durch die Werkstatt
 curMap={ type:'steppe', seed:11 }; newBattle('usa','veteran');
@@ -2376,7 +2376,7 @@ ok(fUS.indexOf('#33507e')>0&&fUS.indexOf('<circle cx=')>0,'das Sternenbanner: St
 ok(typeof drawTank22an==='undefined','die Panzer-Bild-Funktion ist aus dem geladenen Spiel entfernt');
 // Canvas und Anleitung
 ok(count(cssAN,'V22an')===3,'drei V22an-Stellen im Canvas: nur noch die drei Fahnen-Kommentare im Spiel-Code, das Panzer-Bild und der Anleitungs-Kommentar sind in V22ap raus');
-ok(count(cssAN,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22an');
+ok(count(cssAN,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22an');
 ok(cssAN.indexOf('Echte Fahnen:</b>')>0,'die Anleitung erklaert die echten Fahnen');
 ok(cssAN.indexOf('<!-- V22ap:')>0&&cssAN.indexOf('<!-- V22an:')<0,'der Anleitungs-Kommentar markiert die V22ap-Runde');
 
@@ -2392,7 +2392,7 @@ ok(count(gjAO,'der runde Turm')===0&&count(gjAO,'die zwei Auspuffrohre')===0&&co
 ok(typeof drawTank22an==='undefined'&&typeof flagSvg22an==='function','keine Panzer-Bild-Funktion mehr im geladenen Spiel, die Fahnen-Funktion bleibt');
 // Canvas
 ok(count(cssAO,'V22ao')===0,'alle V22ao-Stellen im Canvas sind raus: die Panzer-Bild-Kommentare sind entfernt, die Spiel-Stand-Zeilen tragen V22ap');
-ok(count(cssAO,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ao');
+ok(count(cssAO,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ao');
 
 // ==== 78. V22ap: Das Panzer-Bild ist raus ====
 section('V22ap: Das Panzer-Bild ist raus');
@@ -2404,7 +2404,7 @@ ok(gjAP.indexOf("if(sq.key==='jeep'||sq.key==='car'){ drawVeh22al(c,sq,pal); }")
 ok(gjAP.indexOf('c.fillStyle=HKIND[sq.key]||pal.helm; c.beginPath(); c.arc(0,0,5.5,0,7); c.fill();')>0,'der allgemeine Rumpf bleibt als toter Zeichen-Zweig stehen, kein Fahrzeug nutzt ihn mehr');
 ok(typeof drawTank22an==='undefined','die Panzer-Bild-Funktion ist aus dem geladenen Spiel weg');
 ok(count(cssAP,'V22ap')===3,'drei V22ap-Stellen im Canvas: 2 im Spiel-Code, 1 Anleitungs-Kommentar, die Spiel-Stand-Zeilen tragen jetzt V22aq');
-ok(count(cssAP,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ap');
+ok(count(cssAP,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ap');
 ok(cssAP.indexOf('Der Kampfpanzer hat in der flachen Karte jetzt auch sein eigenes Bild')<0,'der alte Anleitungs-Satz zum Panzer-Bild ist raus');
 
 // ==== 79. V22aq: alle Panzer aus dem Spiel ====
@@ -2440,7 +2440,7 @@ ok(!S.squads.some(function(q){ return q.key==='tank'||q.key==='htank'||q.key==='
 // Anleitung ohne Panzer-Saetze
 ok(cssAQ.indexOf('Nur der Buffalo schwimmt')>0,'der Buffalo-Satz ist mit V22aw wieder in der Anleitung, denn der Buffalo schwimmt tatsaechlich wieder');
 ok(cssAQ.indexOf('Kampfpanzer nach Handbuch')<0&&cssAQ.indexOf('schwerer Panzer')<0,'die Anleitung erklaert keine Panzer mehr');
-ok(count(cssAQ,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22aq');
+ok(count(cssAQ,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22aq');
 
 // ==== 80. V22ar: Rechtsklick, Abstand der Start-Gebaeude, Bau-Hinweis ====
 section('V22ar: Rechtsklick legt die Auswahl ab, Start-Gebaeude mit Abstand, Bau-Hinweis');
@@ -2456,7 +2456,7 @@ ok(gjAR.indexOf('Antippen: Truppen bauen')>0&&gjAR.indexOf('Antippen: Fahrzeuge 
 ok(cssAR.indexOf('rechte Maustaste</b> drücken')>0,'die Anleitung erklaert den Rechtsklick als Auswahl loslassen');
 ok(cssAR.indexOf('rechtsklicken (Computer)')<0,'die Anleitung verspricht keine Rechtsklick-Befehle mehr');
 ok(cssAR.indexOf('weit vom Hauptquartier weg')>0,'die Anleitung erklaert die neue Aufstellung der Start-Gebaeude weit vom Hauptquartier weg');
-ok(count(cssAR,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ar');
+ok(count(cssAR,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22ar');
 // Verhalten: Abstand, freies Gelaende, keine Truppe im Gebaeude
 curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
 TAGS.scrHome.classList.add('hide'); started=true;
@@ -2524,7 +2524,7 @@ S.fog.fill(3); KG3D.battleSync(); KG3D.frame();
 ok(KG3D._st.bldgN>9000,'die Armee-Fahnen als Raster-Tuch vergroessern die Szene ('+KG3D._st.bldgN+' Vertices)');
 document.createElement=oCEAS;
 KG3D._st.on=false;
-ok(count(cssAS,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22as');
+ok(count(cssAS,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22as');
 
 // ==== 82. V22at: der Panzer aus dem 3D-Betrachter, Dorf-Haeuser im echten Wuchs ====
 section('V22at: der Panzer als Werkstatt-Fahrzeug, Dorf-Haeuser im Wuchs der Baracken');
@@ -2592,14 +2592,14 @@ for(const t3 of S.towns){
 }
 ok(ovAT===false,'keine zwei Dorf-Haeuser am selben Ort ueberlappen sich');
 ok(inAT===null,'keine Truppe steht in einem der grossen Dorf-Haeuser');
-ok(count(cssAT,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22at');
+ok(count(cssAT,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen V22at');
 
 // ==== 83. V22au: die Panzer-Kette sichtbar, der Turm dreht sich, Mündungsfeuer bei jedem Schuss ====
 section('V22au: Kette mit laufenden Gliedern, drehender Turm und Mündungsfeuer');
 const cssAU=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAU=fs.readFileSync(GAME_PATH,'utf8');
 ok(count(gjAU,'V22au:')===13,'13 V22au-Markierungen im Spiel-Code (V22av: die 13 markers des Baukasten-Panzers sind mit dem echten Modell raus)');
-ok(count(cssAU,'V22au')===15&&count(cssAU,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'15 V22au-Stellen im Canvas (13 im Spiel-Code, 1 Anleitungs-Kommentar, 1 Anleitungs-Satz, die Spiel-Stand-Zeilen tragen jetzt V22av)');
+ok(count(cssAU,'V22au')===15&&count(cssAU,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'15 V22au-Stellen im Canvas (13 im Spiel-Code, 1 Anleitungs-Kommentar, 1 Anleitungs-Satz, die Spiel-Stand-Zeilen tragen jetzt V22av)');
 ok(count(gjAU,"col:'muzzle'")===1&&count(gjAU,"sp.col==='muzzle'")===2,'das Mündungsfeuer: bei jedem Schuss gelegt, gezeichnet in der flachen Karte und in der Raum-Ansicht');
 ok(gjAU.indexOf('const MUZ22au=')>0&&gjAU.indexOf('tank:{o:57,h:26,r:14,o2:26}')>0,'die Mündungs-Tabelle je Waffe: der Panzer weit draussen, hoch und gross (V22av: die Baelle sind gewachsen)');
 ok(gjAU.indexOf('MODELL AUS DEM 3D-BETRACHTER')>0&&gjAU.indexOf('die 22 Kettenglieder je Seite wandern')>0,'die Kette kommt jetzt aus dem Betrachter-Modell: 22 Glieder je Seite wandern im Fahrt (V22av)');
@@ -2641,7 +2641,7 @@ section('V22av: Panzer-Modell aus dem Betrachter, freie Sicht aufs Hauptquartier
 const cssAV=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAV=fs.readFileSync(GAME_PATH,'utf8');
 ok(count(gjAV,'V22av:')===24,'24 V22av-Markierungen im Spiel-Code');
-ok(count(cssAV,'V22av')===27&&count(cssAV,'Spiel-Stand: V22ax · 6. Dezember 2026')===2,'27 V22av-Stellen im Canvas (24 im Spiel-Code, 3 Anleitungs-Stellen, die Spiel-Stand-Zeilen tragen jetzt V22aw)');
+ok(count(cssAV,'V22av')===27&&count(cssAV,'Spiel-Stand: V22ay · 6. Dezember 2026')===2,'27 V22av-Stellen im Canvas (24 im Spiel-Code, 3 Anleitungs-Stellen, die Spiel-Stand-Zeilen tragen jetzt V22aw)');
 ok(gjAV.indexOf('const PANZ22av=[')>0&&gjAV.indexOf('function panzMod22av')>0,'das Panzer-Modell aus dem 3D-Betrachter liegt als eigene Tabelle im Spiel-Code und wird beim ersten Panzer in Meter umgesetzt');
 ok(gjAV.indexOf('MODELL AUS DEM 3D-BETRACHTER')>0&&gjAV.indexOf('die 22 Kettenglieder je Seite wandern')>0,'der Panzer-Koerper ist das Original aus dem Betrachter, im Fahrt wandern die Kettenglieder');
 ok(gjAV.indexOf('TURM=[36,37,38,39,40,41,42,43,44,45,46,47,55,56]')>0&&gjAV.indexOf('der Turm mit Rohr, Blende, Luke und weisser Turret-Nummer dreht sich')>0,'alle 14 Turm-Bauteile drehen mit dem Turm mit');
@@ -2767,7 +2767,7 @@ section('V22ax: Flak-Stellung, Rhein-Übergang Plunder/Varsity, Veteran auf 85 %
 const cssAX=fs.readFileSync(CANVAS_PATH,'utf8');
 const gjAX=fs.readFileSync(GAME_PATH,'utf8');
 ok(count(gjAX,'V22ax:')===33,'33 V22ax-Markierungen im Spiel-Code');
-ok(count(cssAX,'V22ax')===40,'40 V22ax-Stellen im Canvas (33 im Spiel-Code, 5 Anleitungs-Kommentare, 2 Spiel-Stand)');
+ok(count(cssAX,'V22ax')===38,'38 V22ax-Stellen im Canvas (33 im Spiel-Code, 5 Anleitungs-Kommentare)'); // V22ay: die zwei Spiel-Stand-Zeilen tragen jetzt V22ay
 ok(gjAX.indexOf('const FLAK22ax=[')>0&&gjAX.indexOf('function flakMod22ax')>0,'das Flak-Modell aus dem 3D-Betrachter liegt als eigene Tabelle im Spiel-Code und wird beim ersten Bau in Meter umgesetzt');
 ok(gjAX.indexOf('die Flak-Stellung im Spiel ist das MODELL AUS DEM 3D-BETRACHTER')>0,'der Flak-Koerper ist das Original aus dem Betrachter, Stueck fuer Stueck');
 ok(gjAX.indexOf('function drawFlak22ax')>0&&gjAX.indexOf('drawFlak22ax(c,b,p,fs);')>0&&gjAX.indexOf('flakB(V,b);')>0,'die Flak-Stellung zeichnet in der flachen Karte und in der Raum-Ansicht ihr eigenes Bild');
@@ -2824,6 +2824,60 @@ const bldg0AX=KG3D._st.bldgN;
 makeFlak(S,'p',infAX.x+60,infAX.y+60);
 KG3D.battleSync(); KG3D.frame();
 ok(KG3D._st.bldgN-bldg0AX===324,'die Flak-Stellung zeichnet alle 108 Dreiecke gleich 324 Ecken des Betrachter-Modells ('+(KG3D._st.bldgN-bldg0AX)+')');
+KG3D._st.on=false;
+
+// ==== 87. V22ay: Haubitze mit Bedienung, Kommandant Monty und das Hauptquartier als echte Betrachter-Modelle ====
+section('V22ay: Haubitze und Monty als Modelle, das Hauptquartier mit Funkmast und Fahne');
+const cssAY=fs.readFileSync(CANVAS_PATH,'utf8');
+const gjAY=fs.readFileSync(GAME_PATH,'utf8');
+ok(count(gjAY,'V22ay:')===29,'29 V22ay-Markierungen im Spiel-Code');
+ok(count(cssAY,'V22ay')===35,'35 V22ay-Stellen im Canvas (29 im Spiel-Code, 2 Spiel-Stand-Zeilen, 3 Anleitungs-Zeilen, 1 HTML-Kommentar)');
+ok(gjAY.indexOf('const ART22ay=[')>0&&gjAY.indexOf('function artMod22ay')>0&&gjAY.indexOf('function artBody22ay')>0,'die Haubitze aus dem 3D-Betrachter liegt als eigene Tabelle im Spiel-Code und wird beim ersten Schuss in Meter umgesetzt');
+ok(gjAY.indexOf('const OFFZ22ay=[')>0&&gjAY.indexOf('function cmdMod22ay')>0&&gjAY.indexOf('function cmdBody22ay')>0,'Monty aus dem Betrachter: eigene Tabelle und eigene Umsetzung fuer den Kommandanten');
+ok(gjAY.indexOf('const HQ22ay=[')>0&&gjAY.indexOf('function hqB22ay(V,t)')>0&&gjAY.indexOf('hqB22ay(V,t);')>0,'das Hauptquartier aus dem Betrachter: Tabelle, Zeichen-Funktion und Aufruf am HQ-Ort');
+ok(gjAY.indexOf('artBody22ay(BV,sq);')>0&&gjAY.indexOf('cmdBody22ay(BV,sq);')>0,'in der Raum-Ansicht zeichnen Haubitze und Kommandant ihr eigenes Bild');
+ok(gjAY.indexOf('MODELL AUS DEM 3D-BETRACHTER: Putzhaus')>0,'das Hauptquartier ist das Original aus dem Betrachter, Stueck fuer Stueck');
+ok(cssAY.indexOf('<li><b>Die Haubitze als Modell:</b>')>0&&cssAY.indexOf('<li><b>Der Kommandant als Modell:</b>')>0&&cssAY.indexOf('<li><b>Das Hauptquartier als Modell:</b>')>0,'die Anleitung erklaert die drei neuen Betrachter-Modelle');
+// Verhalten: die Haubitze rollt aus der Werkstatt
+curMap={ type:'fluss', seed:11 }; newBattle('british','veteran');
+TAGS.scrHome.classList.add('hide'); started=true; S.fog.fill(3);
+S.mun=999; S.fuel=999;
+const stArtAY=startProd(S,'art');
+ok(stArtAY.ok===true,'die Haubitze ist in der Werkstatt bestellbar');
+S.prod[0].t=S.prod[0].dur; tickProd(S,0.1);
+const sqArtAY=S.squads.find(function(q){ return q.side==='p'&&q.key==='art'&&!q.dead&&!q.gone; });
+ok(!!sqArtAY,'die Haubitze rollt mit ihrer Bedienung aus der Werkstatt');
+// Verhalten: die Haubitze zeichnet das ganze Betrachter-Modell (3266 Dreiecke gleich 9798 Ecken)
+for(const q of S.squads){ if(q!==sqArtAY) q.gone=true; }
+KG3D._st.tried=false; KG3D._st.ok=false; KG3D._st.gl=null; KG3D._st.cvG=null; KG3D._st.buf={}; KG3D._st.on=true; KG3D._st.terKey='xAY1';
+const oCEAY=document.createElement;
+document.createElement=function(tag){ const el=oCEAY(tag); el.getContext=function(t2){ return /webgl/i.test(String(t2))?GLM:mkCtx(el); }; return el; };
+KG3D.init(); KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN===9798,'die Haubitze zeichnet das ganze Betrachter-Modell mit Bedienung: 3266 Dreiecke gleich 9798 Ecken ('+KG3D._st.unitBN+') '+KG3D._st.why);
+document.createElement=oCEAY;
+// Verhalten: der Kommandant zeichnet Monty ohne Rauten-Aura (1440 Dreiecke gleich 4320 Ecken)
+sqArtAY.gone=true;
+const sqCmdAY=S.squads.find(function(q){ return q.side==='p'&&q.key==='cmd'&&!q.dead; });
+ok(!!sqCmdAY,'der Kommandant steht auf dem Feld');
+sqCmdAY.gone=false;
+for(const q of S.squads){ if(q!==sqCmdAY) q.gone=true; }
+KG3D._st.tried=false; KG3D._st.ok=false; KG3D._st.gl=null; KG3D._st.cvG=null; KG3D._st.buf={}; KG3D._st.on=true; KG3D._st.terKey='xAY2';
+document.createElement=function(tag){ const el=oCEAY(tag); el.getContext=function(t2){ return /webgl/i.test(String(t2))?GLM:mkCtx(el); }; return el; };
+KG3D.init(); KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.unitBN===4320,'Monty zeichnet sein ganzes Betrachter-Modell: 1440 Dreiecke gleich 4320 Ecken, allein auf dem Feld traegt er keine Rauten-Aura ('+KG3D._st.unitBN+') '+KG3D._st.why);
+document.createElement=oCEAY;
+// Verhalten: das Hauptquartier-Modell am Ort (940 Dreiecke gleich 2820 Ecken)
+const tHQAY=S.towns[1];
+ok(!!tHQAY&&tHQAY.hq===false,'ein Ort ohne Hauptquartier ist da ('+(tHQAY?tHQAY.name:'kein Ort')+')');
+S.fog.fill(0); S.fog[tHQAY.y*MW+tHQAY.x]=1;
+KG3D.battleSync(); KG3D.frame();
+const bldg0AY=KG3D._st.bldgN;
+tHQAY.hq=true;
+KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.bldgN-bldg0AY===2820,'das Hauptquartier-Modell zeichnet alle 940 Dreiecke gleich 2820 Ecken: Putzhaus mit Fenstern, Schornstein, Funkmast und Fahne ('+(KG3D._st.bldgN-bldg0AY)+') '+KG3D._st.why);
+tHQAY.hq=false;
+KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.bldgN===bldg0AY,'ohne Hauptquartier-Fahne verschwindet das Modell wieder');
 KG3D._st.on=false;
 
 done();
