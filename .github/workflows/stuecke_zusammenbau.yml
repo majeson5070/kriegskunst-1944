@@ -1,3 +1,4 @@
+# Abruf-Runde V22ba: Gebaeude als Betrachter-Modelle
 name: Stuecke-Zusammenbau
 on:
   push:
@@ -19,10 +20,6 @@ jobs:
           cat upload/career_* > career_tail.js
           cat upload/index_* > index.html
           cat upload/docs_* > docs/gedaechtnis-games-entwicklung.md
-          cp upload/bd_diorama_build.js dio/build_diorama.js
-          cp upload/dt_diorama_test.js dio/dio_test.js
-          cp upload/bd2_diorama_dir_build.js diorama/build_diorama.js
-          cp upload/dt2_diorama_dir_test.js diorama/dio_test.js
           rm -rf upload
           sha256sum CANVAS.md game.js career_tail.js index.html docs/gedaechtnis-games-entwicklung.md
       - name: Testsuite vor dem Commit pruefen
@@ -35,5 +32,5 @@ jobs:
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
           git add -A
-          git commit -m "V22ac: Fahrzeuge als echte KI-Bilder (Stil C), Suite-Sektion 66, Spiel-Stand V22ac"
+          git commit -m "V22ba: Nachschubhaus, Kaserne, Werkstatt, Bunker und Wachturm als echte Betrachter-Modelle (Suite 1144 PASS, 89 Sektionen)"
           git push
