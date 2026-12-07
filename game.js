@@ -3800,7 +3800,7 @@ $('zin').onclick=function(){ applyZoom(1.3); };
 $('zout').onclick=function(){ applyZoom(1/1.3); };
 // ==== Nachschub: Truppen im Hauptquartier bauen ====
 const BNAMES={inf:'Schützen', smg:'MP', mg:'MG', at:'Panzerabw.', art:'Haubitze', medi:'Sanitäter', pionier:'Pioniere', jeep:'Jeep', car:'Spähwagen', tank:'Panzer', lvt:'Buffalo'}; // V22at: der Kurz-Name des Panzers kommt dazu, V22aw: MP-Trupp und Buffalo dazu
-let BUILDMODE='hq'; // 'hq' = Geb��ude, 'kas' = Kaserne, 'werk' = Werkstatt
+let BUILDMODE='hq'; // 'hq' = Gebäude, 'kas' = Kaserne, 'werk' = Werkstatt
 function openBuildPop(mode){
   if(!S||!started) return;
   BUILDMODE=mode||'hq';

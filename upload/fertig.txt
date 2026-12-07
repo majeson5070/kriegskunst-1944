@@ -1,1 +1,0 @@
-V22bf fertig: Canvas, game.js, career_tail.js, index.html, docs
