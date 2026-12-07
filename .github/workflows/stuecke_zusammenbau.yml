@@ -1,4 +1,4 @@
-# Abruf-Runde V22ba: Gebaeude als Betrachter-Modelle
+# Abruf-Runde V22bb: Gebaeude im Company-of-Heroes-Stil
 name: Stuecke-Zusammenbau
 on:
   push:
@@ -32,5 +32,5 @@ jobs:
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
           git add -A
-          git commit -m "V22ba: Nachschubhaus, Kaserne, Werkstatt, Bunker und Wachturm als echte Betrachter-Modelle (Suite 1144 PASS, 89 Sektionen)"
+          git commit -m "V22bb: alle Spieler- und Ki-Gebaeude im Company-of-Heroes-Stil (Suite 1158 PASS, 90 Sektionen)"
           git push
