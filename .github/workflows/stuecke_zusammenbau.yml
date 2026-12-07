@@ -15,11 +15,12 @@ jobs:
         run: if [ ! -d upload ]; then echo "keine Stuecke, Ende"; exit 0; fi
       - name: Dateien aus Stuecken zusammensetzen
         run: |
-          cat upload/canvas_* > CANVAS.md
-          cat upload/game_* > game.js
-          cat upload/career_* > career_tail.js
-          cat upload/index_* > index.html
-          cat upload/docs_* > docs/gedaechtnis-games-entwicklung.md
+          # V22bf: nur Gruppen ersetzen, deren Stuecke wirklich da sind (Teil-Korrekturen moeglich)
+          [ -n "$(ls upload/canvas_* 2>/dev/null)" ] && cat upload/canvas_* > CANVAS.md || echo "keine canvas-Stuecke, CANVAS.md bleibt"
+          [ -n "$(ls upload/game_* 2>/dev/null)" ] && cat upload/game_* > game.js || echo "keine game-Stuecke, game.js bleibt"
+          [ -n "$(ls upload/career_* 2>/dev/null)" ] && cat upload/career_* > career_tail.js || echo "keine career-Stuecke, career_tail.js bleibt"
+          [ -n "$(ls upload/index_* 2>/dev/null)" ] && cat upload/index_* > index.html || echo "keine index-Stuecke, index.html bleibt"
+          [ -n "$(ls upload/docs_* 2>/dev/null)" ] && cat upload/docs_* > docs/gedaechtnis-games-entwicklung.md || echo "keine docs-Stuecke, Gedaechtnis-Kopie bleibt"
           rm -rf upload
           sha256sum CANVAS.md game.js career_tail.js index.html docs/gedaechtnis-games-entwicklung.md
       - name: Testsuite vor dem Commit pruefen
