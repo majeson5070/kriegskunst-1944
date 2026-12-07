@@ -1,4 +1,4 @@
-# Runde V22bf: echte Klang-Dateien im Spiel
+# Runde V22bg: Klang-Varianten im Spiel
 name: Stuecke-Zusammenbau
 on:
   push:
@@ -26,12 +26,12 @@ jobs:
       - name: Testsuite vor dem Commit pruefen
         run: |
           cat strict_head.js game.js career_tail.js > run_career.js
-          node run_career.js
+          node --max-old-space-size=2048 run_career.js
       - name: Ein Commit fuer alles
         run: |
           rm -f run_career.js
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
           git add -A
-          git commit -m "V22bf: echte Klang-Dateien im Spiel (Suite 1225 PASS, 93 Sektionen)"
+          git commit -m "V22bg: Klang-Varianten im Spiel (Suite 1242 PASS, 94 Sektionen)"
           git push

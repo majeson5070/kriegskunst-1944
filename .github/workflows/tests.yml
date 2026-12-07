@@ -20,4 +20,4 @@ jobs:
       - name: Testsuite bauen und starten
         run: |
           cat strict_head.js game.js career_tail.js > run_career.js
-          node run_career.js
+          node --max-old-space-size=2048 run_career.js
