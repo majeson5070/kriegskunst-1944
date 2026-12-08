@@ -1,0 +1,650 @@
+rd=0,good=false;
+    while(guard<80&&!good){
+      bx=Math.floor(11+band*(i+0.5)+(rnd()-0.5)*band*0.8);
+      by=midY(); good=true;
+      for(const t of towns.concat([east])){ if(Math.abs(t.x-bx)<5&&Math.abs(t.y-by)<5){ good=false; break; } }
+      if(Math.abs(west.x-bx)<8||Math.abs(east.x-bx)<8){ good=false; } // V22bc: rund acht Felder freie Ebene zwischen Hauptquartier und dem naechsten Dorf
+      if(!good) guard++;
+    }
+    if(!good){ bx=Math.floor(11+band*(i+0.5)); by=(yMin+yMax)>>1; } // Notfall: Band-Mitte
+    bx=Math.max(west.x+8,Math.min(east.x-8,bx)); // V22bc: auch im Notfall bleibt das Hauptquartier frei von Dorf-Haeusern
+    const ni=Math.floor(rnd()*names.length);
+    towns.push({x:bx, y:by, name:names.splice(ni,1)[0]||('Dorf '+(i+1)), owner:'e'});
+  }
+  towns.push(east);
+  return towns;
+}
+const KINDS={
+  inf:{key:'inf', name:'Schützentrupp', pl:4, hp:130, dmg:16, rg:38,  sp:46, cd:1.1, rng:false, sight:6},
+  smg:{key:'smg', name:'MP-Trupp',       pl:4, hp:125, dmg:12, rg:34,  sp:52, cd:0.8, rng:false, sight:6}, // V22aw: der MP-Trupp aus dem 3D-Betrachter: vier Soldaten mit Maschinenpistolen, schnell und im Nahkampf stark
+  mg:{key:'mg',  name:'MG-Team',       pl:3, hp:72,  dmg:9,  rg:160, sp:42, cd:2.2, rng:true, sight:6},
+  at:{key:'at',  name:'Panzerabwehr',  pl:2, hp:90,  dmg:34, rg:60,  sp:38, cd:2.4, rng:true, vsVeh:2.2, sight:5},
+  // V22aq: die drei alten Panzer-Arten sind geloescht; V22at: der eine Panzer kehrt als Werkstatt-Fahrzeug zurueck
+  jeep:{key:'jeep',name:'Jeep',        pl:1, hp:110, dmg:0,  rg:0,   sp:62, cd:2.0, rng:false, veh:true, noAggro:true, sight:8}, // V22al: der geländegängige Aufklärer aus dem 3D-Betrachter, unbewaffnet, am schnellsten und mit dem weitesten Blick
+  car:{key:'car',  name:'Spähwagen',   pl:1, hp:150, dmg:12, rg:110, sp:48, cd:1.8, rng:true, veh:true, vsVeh:0.5, sight:8}, // V22al: der gepanzerte Späher mit kleinem Drehturm, nach dem Vorbild M8 Greyhound, Daimler und Fox
+  art:{key:'art', name:'Feldhaubitze',  pl:4, hp:100, dmg:48, rg:300, sp:18, cd:5.0, rng:true, vsVeh:1.4, sight:2, hold:true},
+  medi:{key:'medi', name:'Sanitätertrupp', pl:3, hp:95, dmg:4, rg:34, sp:50, cd:1.6, rng:false, heal:9, healR:100, noAggro:true, sight:6},
+  pionier:{key:'pionier', name:'Pioniertrupp', pl:4, hp:150, dmg:10, rg:42, sp:46, cd:1.3, rng:false, pio:true, sight:6},
+  cmd:{key:'cmd', name:'Kommandant',    pl:1, hp:150, dmg:12, rg:38,  sp:50, cd:1.2, rng:false, aura:170, rally:260, vsVeh:0.35, sight:7},
+  tank:{key:'tank', name:'Panzer',      pl:1, hp:260, dmg:36, rg:150, sp:30, cd:2.0, rng:true, veh:true, vsVeh:1.6, sight:5}, // V22av: der Cromwell aus dem 3D-Betrachter, jetzt als echtes Modell mit 77 Bauteilen im Spiel, als Fahrzeug der Werkstatt
+  lvt:{key:'lvt', name:'Buffalo-LVT', pl:1, hp:240, dmg:15, rg:58, sp:40, cd:2.2, rng:true, veh:true, swim:true, sight:5} // V22aw: der Schwimmpanzer aus dem 3D-Betrachter kehrt zurueck, als Fahrzeug der Werkstatt, als einziger faehrt er uebers Wasser
+};
+const FORMS={
+  line:  {key:'line',  name:'Linie',   atk:1.12, defMul:0.85, spd:0.92},
+  column:{key:'column',name:'Kolonne', atk:0.80, defMul:1.12, spd:1.25},
+  wedge: {key:'wedge', name:'Keil',    atk:1.35, defMul:1.18, spd:1.00}
+};
+const FACTIONS={
+  british:{key:'british', name:'8. Armee', land:'Briten', flag:'🇬🇧', tint:'#4a6b8a', desc:'Wüstenerfahrene Veteranen, ruhige Hand'},
+  canada:{key:'canada', name:'1. Kanadische Armee', land:'Kanada', flag:'🇨🇦', tint:'#6a8a4a', desc:'Zäh und hart im Nahkampf'},
+  usa:{key:'usa', name:'1. US-Armee', land:'USA', flag:'🇺🇸', tint:'#556b2f', desc:'Gut ausgestattet, starke Unterstützung'}
+};
+const STIL22AN=' width="30" height="20" style="display:inline-block;vertical-align:-4px;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,0.35)"';
+function flagSvg22an(key){ // V22an: echt gezeichnete Fahnen statt Flaggen-Emojis, denn manche Geraete (iPhone) zeigen Emojis von Laender-Fahnen nur als GB/CA/US-Buchstaben
+  if(key==='british'){ // der Union Jack: blaues Tuch, weisse und rote Diagonalen, Kreuz darueber
+    return '<svg viewBox="0 0 30 20"'+STIL22AN+' aria-label="Union Jack"><rect width="30" height="20" fill="#31456e"/><path d="M0 0 L30 20 M30 0 L0 20" stroke="#f2f2ec" stroke-width="4"/><path d="M0 0 L30 20 M30 0 L0 20" stroke="#c23a2e" stroke-width="1.6"/><path d="M15 0 V20 M0 10 H30" stroke="#f2f2ec" stroke-width="6.4"/><path d="M15 0 V20 M0 10 H30" stroke="#c23a2e" stroke-width="3.2"/></svg>';
+  }
+  if(key==='canada'){ // die kanadische Fahne: rot-weiss-rot mit dem roten Ahorn-Blatt
+    return '<svg viewBox="0 0 30 20"'+STIL22AN+' aria-label="Kanada"><rect width="30" height="20" fill="#f2f2ec"/><rect width="7.5" height="20" fill="#c23a2e"/><rect x="22.5" y="0" width="7.5" height="20" fill="#c23a2e"/><path d="M15 2.4 L15.8 4.6 L17.8 3.9 L17.1 6.1 L19.4 6.4 L17.6 7.9 L19.1 9.7 L16.7 9.5 L16.8 12 L15 10.7 L13.2 12 L13.3 9.5 L10.9 9.7 L12.4 7.9 L10.6 6.4 L12.9 6.1 L12.2 3.9 L14.2 4.6 Z" fill="#c23a2e"/></svg>';
+  }
+  if(key==='usa'){ // das US-Sternenbanner: Streifen, blauer Kanton, weisse Sterne als Punkte
+    let h22an='<svg viewBox="0 0 30 20"'+STIL22AN+' aria-label="USA"><rect width="30" height="20" fill="#f2f2ec"/>';
+    for(let i22an=0;i22an<7;i22an+=2){ h22an+='<rect y="'+(i22an*20/7).toFixed(2)+'" width="30" height="'+(20/7).toFixed(2)+'" fill="#c23a2e"/>'; }
+    h22an+='<rect width="14" height="10.8" fill="#33507e"/>';
+    for(let r22an=0;r22an<3;r22an++){ for(let k22an=0;k22an<4;k22an++){ h22an+='<circle cx="'+(3.2+k22an*2.6).toFixed(1)+'" cy="'+(2.4+r22an*3).toFixed(1)+'" r="0.9" fill="#f2f2ec"/>'; } }
+    return h22an+'</svg>';
+  }
+  return (FACTIONS[key]&&FACTIONS[key].flag)||'';
+}
+
+const DIFFS={rekrut:0.6, veteran:0.85, elite:1.4}; // V22ax: Veteran bekommt 85 % Gegner-Staerke, der Sprung von Rekrut ist sanfter
+const STATE_NAMES={ready:'Bereit', march:'Unterwegs', fight:'Kaempft', flee:'Flieht', dead:'Aufgerieben'};
+const RANK_NAMES=['Frisch', 'Veteran', 'Sturmtrupp', 'Elite']; // Stufe 0 bis 3
+const CAPTURE_R=80, CONTEST_R=220, CAP_RATE=100/6; // V22a: Hinweis-Reichweite vergroessert, der Chip erscheint frueher
+const FOG_R=6; // Sichtweite in Kacheln
+// Nachschub: Kosten (Munition/Treibstoff) und Bauzeit neuer Truppen
+const PROD={
+  inf: {mun:100, fuel:10,  t:6},
+  smg: {mun:120, fuel:10,  t:7}, // V22aw: der MP-Trupp kostet kaum Treibstoff
+  mg:  {mun:150, fuel:15,  t:8},
+  at:  {mun:130, fuel:25,  t:9},
+  art: {mun:210, fuel:30,  t:14},
+  jeep: {mun:160, fuel:20,  t:5}, // V22al: Handbuch: 160 Munition, 20 Treibstoff, 5 Sekunden
+  car:  {mun:140, fuel:40,  t:8}, // V22al: Handbuch: 140 Munition, 40 Treibstoff, 8 Sekunden
+  tank: {mun:260, fuel:120, t:16}, // V22at: der Panzer kostet viel Treibstoff und dauert am laengsten von allen Fahrzeugen
+  lvt:  {mun:190, fuel:70,  t:12}, // V22aw: der Buffalo aus dem 3D-Betrachter zurueck im Spiel
+  medi:{mun:120, fuel:15, t:8},
+  pionier:{mun:110, fuel:15, t:7}
+};
+const RES_CAP=999;
+// Einkommen: Grund Rate + Zuschlag je eigenem Ort; Wehrmacht wächst mit dem Schwierigkeitsgrad
+function incomeF(S,side){
+  let m=2, f=0.5;
+  for(const t of S.towns){ if(t.owner===side){ m+=3.5; f+=1.0; } }
+  if(side==='p'){ for(const h of (S.houses||[])){ m+=2.0; f+=0.7; } }
+  if(side==='e'){ m*=Math.max(0.4,S.diff||1); f*=Math.max(0.4,S.diff||1); }
+  return {m:m, f:f};
+}
+function tickEconomy(S,dt){
+  const ip=incomeF(S,'p'), ie=incomeF(S,'e');
+  S.mun=Math.min(RES_CAP,S.mun+ip.m*dt);
+  S.fuel=Math.min(RES_CAP,S.fuel+ip.f*dt);
+  S.emun=Math.min(RES_CAP,S.emun+ie.m*dt);
+  S.efuel=Math.min(RES_CAP,S.efuel+ie.f*dt);
+}
+// Truppenbau: Fuss-Truppen in der Kaserne, Fahrzeuge in der Werkstatt
+const PROD_W=['jeep','car','art','tank','lvt']; // V22at: die Werkstatt baut Jeep, Spähwagen, Haubitze und den Panzer, V22aw: der Buffalo kommt dazu
+function prodBld(key){ return PROD_W.indexOf(key)>=0?'werk':'kas'; }
+function ownBld(S,typ){
+  const arr=(typ==='werk')?S.werks:S.kasernes;
+  if(!arr) return null;
+  for(const b of arr){ if(b.side==='p') return b; }
+  return null;
+}
+function startProd(S,key){
+  const c=PROD[key];
+  if(!c) return {ok:false, reason:'unbekannt'};
+  if(S.over) return {ok:false, reason:'schlacht'};
+  const bld=prodBld(key), b=ownBld(S,bld);
+  if(!b) return {ok:false, reason:bld};
+  if(S.prod.length>=3) return {ok:false, reason:'voll'};
+  if(S.mun<c.mun||S.fuel<c.fuel) return {ok:false, reason:'vorrat'};
+  S.mun-=c.mun; S.fuel-=c.fuel;
+  S.prod.push({key:key, t:0, dur:c.t, bld:bld});
+  return {ok:true};
+}
+function cancelProd(S,idx){
+  if(!S.prod[idx]) return false;
+  const it=S.prod.splice(idx,1)[0], c=PROD[it.key];
+  S.mun+=c.mun; S.fuel+=c.fuel;
+  return true;
+}
+function tickProd(S,dt){
+  if(!S.prod.length) return;
+  const it=S.prod[0];
+  it.t+=dt;
+  if(it.t<it.dur) return;
+  S.prod.shift();
+  const c=PROD[it.key], b=ownBld(S,it.bld);
+  if(b){
+    const nq=makeSquad(S,'p',it.key,b.x+76,b.y+56); // V22as: der Ausgang liegt vor der grossen Front der Kaserne und Werkstatt
+    const rp=S.rally&&S.rally[it.bld]; // V22ah: Sammelpunkt: frisch gebaute Truppen laufen zuerst dorthin
+    if(rp){ commandMove(S,[nq.id],rp.x,rp.y,'p'); }
+    const bn=(it.bld==='werk')?'Werkstatt':'Kaserne';
+    pushMsg(S,kindLabel(S,{side:'p',key:it.key})+' verlässt die '+bn+' und ist einsatzbereit.');
+  }else{
+    S.mun+=c.mun; S.fuel+=c.fuel;
+    pushMsg(S,'Produktion abgebrochen: Das Herstellungs-Gebäude ist verloren.');
+  }
+}
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+
+const MAPTYPES=[
+  {key:'fluss', name:'Flussland',   desc:'Zwei grosse Fluesse, Waelder und Huegel. Der Klassiker.'},
+  {key:'seen',  name:'Seenplatte',  desc:'Zusaetzliche Seen und Engstellen. Vorsichtig am Ufer.'},
+  {key:'wald',  name:'Dichtes Waldland', desc:'Viel Deckung, kein freies Schussfeld.'},
+  {key:'berg',  name:'Bergland',    desc:'Hoehenzuege und Passe. Wer oben steht, gewinnt.'},
+  {key:'steppe',name:'Offene Steppe', desc:'Kaum Deckung, schnelle Panzervorstoesse.'},
+  {key:'kueste',name:'Küstenland', desc:'Meer, Strand und Landungsboote. Wer den Strand haelt, haelt den Nachschub.'}, // V19
+  {key:'polder',name:'Polderland',  desc:'Grade Kanuele und viele Bruecken. Schnelle Wege, wenig Deckung.'}, // V19
+  {key:'heidemoor',name:'Heide und Moor', desc:'Weite Heide, Moorseen und Baeche. Keine Bruecken, dafuer Engstellen.'}, // V20
+  {key:'hecken',name:'Heckenland', desc:'Bocage: Heckenreihen und Feldflur, Deckung hinter jeder Knick. Bauche zwischen den Feldern.'}, // V22ai: wie die Normandie-Karten in Company of Heroes
+  {key:'stadt',name:'Ruinenstadt', desc:'Strassen-Gitter und Truemmerhaufen, kaum Gruen. Haeuserkampf in zerschossenen Vierteln.'}, // V22ai: Stadtkampf wie in Company of Heroes (Saint-Lo, Caen)
+  {key:'winter',name:'Winterland', desc:'Schnee, zugefrorene Seen und dunkele Tannen. Wer im Weiss steht, ist leicht zu sehen.'}, // V22ai: Winterkarten wie in Company of Heroes 2
+  {key:'hafen',name:'Hafen mit Kai', desc:'Meer, Schiffe und ein begehbarer Kai. Wer den Hafen haelt, haelt den Nachschub.'}, // V22bh: die tiefste Kuesten-Stelle bekommt eine Pier, am Ufer stehen Kran und Kai-Platz
+  {key:'bahnhof',name:'Bahnhof mit Rangierhof', desc:'Durchgehendes Gleis, Waggons und Wasserturm. Der Rangierhof staerkt die Verteidigung.'}, // V22bh: Gleis quer uebers Feld, daneben der Rangierhof mit Nebengleisen
+  {key:'delta',name:'Flussdelta', desc:'Mehrere Flussarme, Inseln und Bruecken. Wer die Inseln haelt, teilt das Feld.'}, // V22bh: die Arme faechern sich vom Meer ins Land, dazwischen liegen Inseln
+  {key:'moor',name:'Hochmoor mit Torfstich', desc:'Dunkle Torfboeden, Wassergraeben und gestapelte Torfsoden. Keine Bruecken, dafuer Engstellen.'} // V22bh: das Moor bringt seine eigene dunkle Palette mit
+];
+function mapNameF(mtyp){ for(const t of MAPTYPES){ if(t.key===mtyp) return t.name; } return MAPTYPES[0].name; }
+// Pruefung: Jeder Ort muss vom Hauptquartier aus erreichbar sein (Fuss UND Fahrzeug)
+function mapConnects(m){
+  for(const veh of [true,false]){
+    for(const tt of TOWNS){
+      const want=tt.y*MW+tt.x, start=TOWNS[0].y*MW+TOWNS[0].x;
+      if(want===start) continue;
+      const seen=new Uint8Array(MW*MH), q=[start]; seen[start]=1;
+      let ok=false;
+      while(q.length){
+        const c=q.shift(), cx=c%MW, cy=(c/MW)|0;
+        if(c===want){ ok=true; break; }
+        const nb=[[1,0],[-1,0],[0,1],[0,-1]];
+        for(const dd of nb){
+          const nx2=cx+dd[0], ny2=cy+dd[1];
+          if(nx2<0||ny2<0||nx2>=MW||ny2>=MH) continue;
+          const t=m[ny2*MW+nx2], ter=TER[t];
+          if(ter.block||(veh&&ter.noVeh)) continue;
+          const id=ny2*MW+nx2;
+          if(!seen[id]){ seen[id]=1; q.push(id); }
+        }
+      }
+      if(!ok) return false;
+    }
+  }
+  return true;
+}
+function genMapTry(seed,mtyp){
+  const rnd=mulberry32(seed||11);
+  const m=new Array(MW*MH).fill(TC.GRASS);
+  const put=function(x,y,t){ if(x>=0&&y>=0&&x<MW&&y<MH) m[y*MW+x]=t; };
+  const at=function(x,y){ return (x>=0&&y>=0&&x<MW&&y<MH)?m[y*MW+x]:-1; };
+  const blob=function(cx,cy,r,t){ /* nur Wiese ueberschreiben */
+    for(let y=Math.floor(cy-r);y<=Math.ceil(cy+r);y++)
+      for(let x=Math.floor(cx-r);x<=Math.ceil(cx+r);x++){
+        const d=Math.hypot(x-cx,y-cy);
+        if(d<=r*(0.72+0.5*rnd()) && at(x,y)===TC.GRASS) put(x,y,t);
+      }
+  };
+  const rpos=function(){ return [3+Math.floor(rnd()*(MW-6)), 3+Math.floor(rnd()*(MH-6))]; };
+  const scatter=function(count,t,rmin,rmax){
+    for(let i=0;i<count;i++){ const p=rpos(); blob(p[0],p[1],rmin+rnd()*(rmax-rmin),t); }
+  };
+  // V20: Nicht jede Gegend hat Bruecken. Einige Karten kommen ganz ohne aus,
+  // dafuer mit Baechen, die in einem See oder Moor versickern.
+  const nbrP={ fluss:0.38, seen:0.7, wald:0.5, berg:0.5, steppe:0.8, kueste:0.45, polder:0.0, heidemoor:1.0, hecken:0.6, stadt:0.3, winter:0.55, hafen:0.35, bahnhof:0.45, delta:0.06, moor:1.0 }; // V22ai: Bruecken-Chancen der neuen Landschaften // V22bh: der Hafen und der Bahnhof haben selten Bruecken, das Delta fast immer, das Moor niemals
+  const noBridges=rnd()<(nbrP[mtyp]!==undefined?nbrP[mtyp]:0.4);
+  // V19: Kueste: Meeresband oben oder unten mit welliger Kuestenlinie
+  const sea=(mtyp==='kueste'||mtyp==='hafen'||mtyp==='delta'), seaTop=sea?rnd()<0.5:false; // V22bh: auch der Hafen und das Delta haben ein Meeresband am Rand
+  if(sea){
+    const sw=2+Math.floor(rnd()*2), ph=rnd()*6.283;
+    for(let x=0;x<MW;x++){
+      const d=Math.max(0,Math.round(sw+1.6*Math.sin(x*0.17+ph)+rnd()*1.2));
+      for(let y=0;y<d;y++) put(x,(seaTop?y:(MH-1-y)),TC.WATER);
+    }
+  }
+  // V19: Strassen: L-foermige Verbindungen von West nach Ost durch alle Orte, plus Querverbindung
+  const sorted=TOWNS.slice().sort(function(a,b){ return a.x-b.x; });
+  const roadTo=function(from,t){
+    const my=rnd()<0.5?from.y:t.y;
+    for(let x=Math.min(from.x,t.x);x<=Math.max(from.x,t.x);x++) put(x,my,TC.ROAD);
+    for(let y=Math.min(my,t.y);y<=Math.max(my,t.y);y++) put(t.x,y,TC.ROAD);
+  };
+  let pv=sorted[0];
+  for(let i=1;i<sorted.length;i++){ roadTo(pv,sorted[i]); pv=sorted[i]; }
+  { // eine zufaellige Querverbindung fuer Umleitungen
+    const a=sorted[1+Math.floor(rnd()*(sorted.length-2))], b=sorted[1+Math.floor(rnd()*(sorted.length-2))];
+    if(a&&b&&a!==b) roadTo(a,b);
+  }
+  if(mtyp==='stadt'){ // V22ai: Ruinenstadt: zusaetzliche Quer-Strassen, ein Gitter zwischen den Vierteln
+    for(let g2=0;g2<3;g2++){
+      const a=sorted[1+Math.floor(rnd()*(sorted.length-2))], b=sorted[1+Math.floor(rnd()*(sorted.length-2))];
+      if(a&&b&&a!==b) roadTo(a,b);
+    }
+  }
+  // V20: Fluesse und Baeche. side: 0 = beide Kanten zufaellig, 1 = von Kante 0, 2 = von der Gegenkante
+  const RIVERS=[];
+  const addRiver=function(vert,ampMax,partial,side){
+    const w=1+Math.floor(rnd()*2);
+    const amp=Math.floor(rnd()*(ampMax+1));
+    const freq=0.5+rnd()*1.3, ph=rnd()*6.283;
+    const base=vert?(10+Math.floor(rnd()*(MW-20))):(6+Math.floor(rnd()*(MH-12)));
+    const L=vert?MH:MW;
+    let i0=0, i1=L-1;
+    if(partial){
+      const len=Math.floor(L*(0.45+0.35*rnd()));
+      const swap=(side===2)||((side!==1)&&(rnd()<0.5));
+      if(swap){ i0=Math.max(0,L-1-len); i1=L-1; } else { i0=0; i1=Math.min(L-1,len); }
+    }
+    const c=[];
+    for(let i=0;i<L;i++) c.push((i>=i0&&i<=i1)?Math.round(base+amp*Math.sin((i/L)*freq*6.283+ph)):-9999);
+    RIVERS.push({vert:!!vert,w:w,c:c,i0:i0,i1:i1,partial:!!partial,kanal:false});
+  };
+  if(mtyp==='polder'){ // grade Kanuele, aber nie direkt durch Ort-Reihen
+    const tY=TOWNS.map(function(t){ return t.y; }), tX=TOWNS.map(function(t){ return t.x; });
+    const free=function(v,arr){ for(const q of arr){ if(Math.abs(q-v)<3) return false; } return true; };
+    const canal=function(vert,pos){ const c=[], L=vert?MH:MW; for(let i=0;i<L;i++) c.push(pos); RIVERS.push({vert:!!vert,w:1,c:c,i0:0,i1:L-1,partial:false,kanal:true}); };
+    let nH=2+Math.floor(rnd()*2), nV=2+Math.floor(rnd()*2), guard=0;
+    while(nH>0&&guard<200){ const yy=4+Math.floor(rnd()*(MH-8)); guard++; if(free(yy,tY)){ canal(false,yy); nH--; } }
+    guard=0;
+    while(nV>0&&guard<200){ const xx=6+Math.floor(rnd()*(MW-12)); guard++; if(free(xx,tX)){ canal(true,xx); nV--; } }
+  }
+  else if(mtyp==='fluss'){
+    if(noBridges){ addRiver(true,7,true,0); if(rnd()<0.5) addRiver(rnd()<0.4,5,true,0); } // Bachlandschaft ohne Bruecken
+    else { addRiver(true,7); if(rnd()<0.7) addRiver(true,7); else addRiver(false,5); }
+  }
+  else if(mtyp==='seen'){ if(rnd()<0.75) addRiver(rnd()<0.4,5,noBridges,0); }
+  else if(mtyp==='wald'){ if(rnd()<0.6) addRiver(rnd()<0.5,5,noBridges,0); }
+  else if(mtyp==='berg'){ if(rnd()<0.6) addRiver(rnd()<0.5,5,noBridges,0); }
+  else if(mtyp==='steppe'){ if(rnd()<0.4) addRiver(rnd()<0.5,4,noBridges,0); }
+  else if(mtyp==='kueste'){ addRiver(true,5,noBridges,seaTop?1:2); } // vom Meer ins Land
+  else if(mtyp==='heidemoor'){ addRiver(rnd()<0.5,4,true,0); if(rnd()<0.5) addRiver(rnd()<0.4,4,true,0); }
+  // V22ai: Fluesse der neuen Landschaften
+  else if(mtyp==='hecken'){ if(rnd()<0.7) addRiver(rnd()<0.5,4,true,0); } // Bauche zwischen den Hecken
+  else if(mtyp==='stadt'){ if(rnd()<0.5) addRiver(true,6,false,0); } // ein Fluss durch die Stadt, oft mit Bruecken
+  else if(mtyp==='winter'){ if(rnd()<0.6) addRiver(rnd()<0.5,5,true,0); } // ein zugefrorener Bach
+  else if(mtyp==='hafen'){ if(rnd()<0.5) addRiver(true,5,noBridges,seaTop?1:2); } // V22bh: ein Bach vom Meer ins Land
+  else if(mtyp==='bahnhof'){ if(rnd()<0.5) addRiver(rnd()<0.5,4,noBridges,0); } // V22bh: ein Fluss oder Bach im Bahnland
+  else if(mtyp==='delta'){ const nArm=3+Math.floor(rnd()*2); for(let ai=0;ai<nArm;ai++) addRiver(true,6,true,seaTop?1:2); addRiver(false,5,false,0); } // V22bh: drei bis vier Arme faechern vom Meer ins Land, der Sammel-Arm laeuft quer durchs Feld
+  // Wasser legen: nur auf bruecken-reichen Karten werden Strassen-Kreuzungen zu Bruecken
+  for(const rr of RIVERS){
+    for(let i=rr.i0;i<=rr.i1;i++) for(let k=0;k<rr.w;k++){
+      const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k;
+      put(x,y, (!noBridges&&at(x,y)===TC.ROAD)?TC.BRIDGE:TC.WATER);
+    }
+    if(rr.partial){ // V20: der Bach versickert in einem kleinen See oder Moor
+      const ex=rr.vert?rr.c[rr.i1]:rr.i1, ey=rr.vert?rr.i1:rr.c[rr.i1];
+      blob(ex,ey,1.8+rnd()*1.4,TC.WATER);
+    }
+  }
+  // zusaetzliche Bruecken an Zufallsstellen (Polder: dichte Bruecken-Gitter)
+  if(!noBridges){
+    for(const rr of RIVERS){
+      const L=rr.vert?MH:MW;
+      const n=rr.kanal?(2+Math.floor(L/7)):(1+(rnd()<0.3?1:0)); // V22b: hoechstens zwei Zufalls-Bruecken je Fluss
+      for(let b=0;b<n;b++){
+        const i=rr.kanal?(3+b*Math.max(4,Math.floor((L-6)/n))+Math.floor(rnd()*3)):(2+Math.floor(rnd()*(L-4)));
+        if(i<1||i>=L-1) continue;
+        for(let k=0;k<rr.w;k++){ const x=rr.vert?rr.c[i]+k:i, y=rr.vert?i:rr.c[i]+k; put(x,y,TC.BRIDGE); }
+      }
+    }
+  }
+  // Gelaende-Streuung je Kartentyp (blob ueberschreibt nur Wiese, Wasser und Strassen bleiben)
+  if(mtyp==='seen'){ scatter(9,TC.WATER,1.8,4.6); scatter(6,TC.FOREST,1.6,2.8); }
+  else if(mtyp==='wald'){ scatter(14,TC.FOREST,2.2,4.6); scatter(3,TC.HILL,1.6,2.4); }
+  else if(mtyp==='berg'){ scatter(13,TC.HILL,2.2,4.6); scatter(4,TC.FOREST,1.6,2.6); }
+  else if(mtyp==='steppe'){ scatter(3,TC.FOREST,1.2,2.0); scatter(2,TC.HILL,1.2,2.0); }
+  else if(mtyp==='kueste'){ scatter(7,TC.FOREST,1.8,3.4); scatter(4,TC.HILL,1.6,2.6); scatter(4,TC.WATER,1.4,2.6); }
+  else if(mtyp==='polder'){ scatter(5,TC.FOREST,1.2,2.0); }
+  else if(mtyp==='heidemoor'){ scatter(6,TC.WATER,1.6,3.4); scatter(6,TC.FOREST,1.2,2.2); scatter(2,TC.HILL,1.4,2.0); } // V20: Moor-Flecken und Heidegestruelp
+  else if(mtyp==='hecken'){ // V22ai: Bocage: Heckenreihen mit Luecken, dazwischen Feldflur
+    const hedges=9+Math.floor(rnd()*5);
+    for(let h=0;h<hedges;h++){
+      const horiz=rnd()<0.65, len=9+Math.floor(rnd()*15), gap=3+Math.floor(rnd()*3);
+      const x0=3+Math.floor(rnd()*(MW-6)), y0=3+Math.floor(rnd()*(MH-6));
+      for(let s2=0;s2<len;s2++){
+        if(s2%gap===gap-1) continue; // Luecke fuer Durchfahrten
+        const hx=x0+(horiz?s2:0), hy=y0+(horiz?0:s2);
+        if(at(hx,hy)===TC.GRASS) put(hx,hy,TC.FOREST);
+      }
+    }
+    scatter(3,TC.FOREST,1.6,2.6); scatter(2,TC.HILL,1.4,2.0); // Feldgehoelz und Knick-Kuppen
+  }
+  else if(mtyp==='stadt'){ scatter(10,TC.HILL,1.8,3.2); scatter(3,TC.FOREST,1.2,1.8); } // V22ai: Truemmerhaufen, wenig Park
+  else if(mtyp==='winter'){ scatter(9,TC.FOREST,2.0,3.8); scatter(4,TC.HILL,1.6,2.6); scatter(5,TC.WATER,1.8,3.6); } // V22ai: Schneewald, Huegel, zugefrorene Seen
+  else if(mtyp==='hafen'){ scatter(6,TC.FOREST,1.8,3.2); scatter(3,TC.HILL,1.4,2.2); } // V22bh: Kuesten-Wald und Duenen-Huegel
+  else if(mtyp==='bahnhof'){ scatter(5,TC.FOREST,1.6,2.6); scatter(2,TC.HILL,1.2,1.8); } // V22bh: Feldgehoelz und Bahndamm-Kuppen
+  else if(mtyp==='delta'){ scatter(5,TC.FOREST,1.6,3.0); scatter(3,TC.HILL,1.4,2.2); scatter(3,TC.WATER,1.4,2.2); } // V22bh: Ufergehoelz und Altwasser zwischen den Armen
+  else if(mtyp==='moor'){ scatter(7,TC.WATER,1.4,2.8); scatter(4,TC.FOREST,1.0,1.6); } // V22bh: Moor-Augen und krummes Zwerg-Gehoelz
+  else { /* fluss */ scatter(9,TC.FOREST,1.8,3.6); scatter(6,TC.HILL,1.6,2.8); }
+  if(mtyp==='moor'){ // V22bh: Entwasserungs-Graeben in geraden Reihen, schmal wie gestochen, sie meiden Orte und Hauptquartiere
+    const nGrab=5+Math.floor(rnd()*3);
+    for(let g3=0;g3<nGrab;g3++){
+      const horiz=rnd()<0.5, gLen=6+Math.floor(rnd()*9);
+      const gx0=3+Math.floor(rnd()*(MW-6)), gy0=3+Math.floor(rnd()*(MH-6));
+      for(let s3=0;s3<gLen;s3++){
+        const dx3=horiz?gx0+s3:gx0, dy3=horiz?gy0:gy0+s3;
+        if(dx3>=MW-1||dy3>=MH-1) break;
+        let nah=false;
+        for(const t3 of TOWNS){ if(Math.abs(t3.x-dx3)<4&&Math.abs(t3.y-dy3)<4){ nah=true; break; } }
+        if(nah) continue;
+        if(at(dx3,dy3)===TC.GRASS) put(dx3,dy3,TC.WATER);
+      }
+    }
+  }
+  if(mtyp==='hafen'){ // V22bh: der Kai an der tiefsten Stelle der Kueste: eine zweifeldige Pier weit ins Meer, am Ufer die Kai-Platz-Strasse
+    const hk22=hafenKai22bh(m);
+    const pLen=Math.min(7,Math.max(3,hk22.tief-2));
+    for(let k4=0;k4<pLen;k4++){ const py4=hk22.oben?k4:(MH-1-k4); put(hk22.px,py4,TC.BRIDGE); put(hk22.px+1,py4,TC.BRIDGE); }
+    const qy4=hk22.oben?hk22.tief:(MH-1-hk22.tief);
+    for(let q4=-3;q4<=4;q4++){ const qx4=hk22.px+q4; if(qx4>=0&&qx4<MW&&at(qx4,qy4)!==TC.WATER) put(qx4,qy4,TC.ROAD); }
+  }
+  // V19: Ort-Freiraeumung: 5x5 um jeden Ort, Aufmarsch-Zone um die Hauptquartiere
+  const clear=function(x,y){ const t2=at(x,y); if(t2===TC.WATER||t2===TC.BRIDGE) return; put(x,y,TC.GRASS); };
+  for(const t of TOWNS){
+    for(let y=t.y-2;y<=t.y+2;y++) for(let x=t.x-2;x<=t.x+2;x++) clear(x,y);
+    put(t.x,t.y,TC.GRASS); // der Ort selbst ist immer begehbar
+    if(t.hq){ for(let y=t.y-7;y<=t.y+7;y++) for(let x=t.x-8;x<=t.x+8;x++) clear(x,y); } // V22as: rund ums Hauptquartier mehr freie Ebene fuer die grossen Gebaeude
+  }
+  return m;
+}
+function genMap(seed,mtyp){
+  const sd=seed||11;
+  let candidate=null;
+  for(let tries=0;tries<80;tries++){
+    TOWNS=makeTowns(sd+tries*131,mtyp); // V19: Orte gehoeren zur Karte, gleicher Wurf wie das Gelaende
+    const m=genMapTry(sd+tries*131,mtyp);
+    if(mapConnects(m)){ candidate=m; break; }
+  }
+  if(!candidate){ // Garantie-Fallback: klassisches Flussland ohne Zufalls-Extras
+    TOWNS=makeTowns(11,'fluss');
+    const save=genMapTry(11,'fluss');
+    if(mapConnects(save)) candidate=save;
+    else { TOWNS=makeTowns(11,'steppe'); candidate=genMapTry(11,'steppe'); }
+  }
+  return candidate;
+}
+const WEATHERS=['klar','daemmerung','bedeckt','herbst','regen','nacht']; // V21: Wetter je Gefecht
+function stateFromSeed(seed,mtyp){
+  return { seed:(seed||11), mapType:(mtyp||'fluss'), map:genMap(seed||11,mtyp||'fluss'),
+    towns:TOWNS.map(function(t){ return {x:t.x,y:t.y,name:t.name,hq:!!t.hq,owner:t.owner,cap:100}; }),
+    squads:[], arrows:[], sparks:[], msgs:[], form:{p:'column',e:'line'},
+    time:0, sid:1, speed:1, pause:false, over:null, aiT:0, aiWav:26, // V22af: erste Wehrmacht-Gruppe kommt nach 26 Sekunden
+    routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0, weather:WEATHERS[Math.floor(mulberry32(((seed||11)*2654435761)>>>0)()*WEATHERS.length)],
+    mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null, rally:{}, // V22ah: Sammelpunkte je Gebaeude (kas/werk)
+    fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], nebens:[], ruins:[], craters:[], hero:'' }; // V22be: die Ruinen zerstoerter Bauwerke bleiben bis zum Gefechts-Ende stehen, V22bi: die Krater der Explosionen bleiben ebenfalls im Feld stehen
+}
+function walk(S,tx,ty,veh,swim){
+  if(tx<0||ty<0||tx>=MW||ty>=MH) return false;
+  const t=S.map[ty*MW+tx], ter=TER[t];
+  if(ter.block){ if(swim&&t===TC.WATER) return true; return false; }
+  if(veh&&ter.noVeh) return false;
+  return true;
+}
+// Tempo auf einem Feld; Wasser bleibt fuer alle unpassierbar, die Panzer sind raus
+function terSpd(t,swim){ if(swim&&t===TC.WATER) return 0.55; return TER[t].spd; }
+function tileIdxW(S,x,y){
+  const tx=clamp(Math.floor(x/TILE),0,MW-1), ty=clamp(Math.floor(y/TILE),0,MH-1);
+  return ty*MW+tx;
+}
+function losWalk(S,x0,y0,x1,y1,veh,swim){
+  const d=Math.hypot(x1-x0,y1-y0), steps=Math.max(1,Math.ceil(d/10));
+  for(let i=0;i<=steps;i++){
+    const t=i/steps, x=x0+(x1-x0)*t, y=y0+(y1-y0)*t;
+    if(!walk(S,Math.floor(x/TILE),Math.floor(y/TILE),veh,swim)) return false;
+  }
+  return true;
+}
+function nearestWalk(S,tx,ty,r,veh,swim){
+  for(let rad=0;rad<=r;rad++){
+    for(let dy=-rad;dy<=rad;dy++) for(let dx=-rad;dx<=rad;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==rad) continue;
+      if(walk(S,tx+dx,ty+dy,veh,swim)) return {x:tx+dx,y:ty+dy};
+    }
+  }
+  return null;
+}
+function findPath(S,x0,y0,x1,y1,veh,swim){
+  let stx=Math.floor(x0/TILE), sty=Math.floor(y0/TILE);
+  let gtx=Math.floor(x1/TILE), gty=Math.floor(y1/TILE);
+  let adjusted=false;
+  if(!walk(S,stx,sty,veh,swim)){ const n=nearestWalk(S,stx,sty,4,veh,swim); if(!n) return null; stx=n.x; sty=n.y; }
+  if(!walk(S,gtx,gty,veh,swim)){ const n=nearestWalk(S,gtx,gty,10,veh,swim); if(!n) return null; gtx=n.x; gty=n.y; adjusted=true; }
+  if(stx===gtx&&sty===gty) return [{x:(adjusted?gtx*TILE+TILE/2:x1),y:(adjusted?gty*TILE+TILE/2:y1)}];
+  const N=MW*MH, gScore=new Float64Array(N).fill(Infinity), came=new Int32Array(N).fill(-1), closed=new Uint8Array(N);
+  const open=[{i:sty*MW+stx,f:0}]; gScore[sty*MW+stx]=0;
+  const h=function(x,y){ return Math.hypot(gtx-x,gty-y); };
+  const si=sty*MW+stx, gi=gty*MW+gtx;
+  let iter=0, found=false;
+  while(open.length&&iter++<40000){
+    let bi=0; for(let j=1;j<open.length;j++) if(open[j].f<open[bi].f) bi=j;
+    const ci=open.splice(bi,1)[0].i;
+    if(closed[ci]) continue; closed[ci]=1;
+    if(ci===gi){ found=true; break; }
+    const cx=ci%MW, cy=(ci/MW)|0;
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy) continue;
+      const nx=cx+dx, ny=cy+dy;
+      if(!walk(S,nx,ny,veh,swim)) continue;
+      if(dx&&dy&&(!walk(S,cx+dx,cy,veh,swim)||!walk(S,cx,cy+dy,veh,swim))) continue;
+      const ni=ny*MW+nx;
+      if(closed[ni]) continue;
+      const spd=Math.max(terSpd(S.map[ni],swim),0.3);
+      const cost=(dx&&dy?1.414:1)/spd;
+      const g=gScore[ci]+cost;
+      if(g<gScore[ni]){ gScore[ni]=g; came[ni]=ci; open.push({i:ni,f:g+h(nx,ny)}); }
+    }
+  }
+  if(!found) return null;
+  let i=gi; const tiles=[];
+  while(i!==-1&&i!==si){ tiles.push(i); i=came[i]; }
+  tiles.reverse();
+  const pts=[];
+  for(const idx of tiles){
+    const wx=(idx%MW)*TILE+TILE/2, wy=((idx/MW)|0)*TILE+TILE/2;
+    if(idx===gi) pts.push({x:(adjusted?gtx*TILE+TILE/2:x1),y:(adjusted?gty*TILE+TILE/2:y1)}); else pts.push({x:wx,y:wy});
+  }
+  const sm=[]; let cur={x:x0,y:y0}, k=0;
+  while(k<pts.length){
+    let j=pts.length-1;
+    for(;j>k;j--){ if(losWalk(S,cur.x,cur.y,pts[j].x,pts[j].y,veh,swim)) break; }
+    cur=pts[j]; sm.push({x:cur.x,y:cur.y}); k=j+1;
+  }
+  return sm.length?sm:[pts[pts.length-1]];
+}
+function freeSpot(S,x,y,veh,swim){
+  const tx=Math.floor(x/TILE), ty=Math.floor(y/TILE);
+  const n=nearestWalk(S,tx,ty,4,veh,swim);
+  return n?{x:n.x*TILE+TILE/2,y:n.y*TILE+TILE/2}:{x:x,y:y};
+}
+function makeSquad(S,side,key,x,y){
+  const k=KINDS[key], fs=freeSpot(S,x,y,!!k.veh,!!k.swim);
+  const sq={ id:S.sid++, side:side, key:key, k:k, x:fs.x, y:fs.y, hp:k.hp, maxhp:k.hp, morale:100,
+    state:'ready', cd:0, chaseT:0, foeId:0, path:null, pi:0, tx:fs.x, ty:fs.y, xp:0, lvl:0,
+    face:(side==='p'?0:Math.PI), dead:false, gone:false, fdT:0, home:-1, dug:false, dugT:0, inBun:null, gBun:null };
+  S.squads.push(sq); return sq;
+}
+function setupArmies(S){
+  const px=TOWNS[0].x*TILE+16, py=TOWNS[0].y*TILE+16;
+  makeSquad(S,'p','cmd',px,py-24).home=0;
+  makeSquad(S,'p','inf',px-66,py-8);
+  makeSquad(S,'p','inf',px-66,py-76);
+  makeSquad(S,'p','mg',px-30,py-46);
+  makeSquad(S,'p','at',px+60,py-64); // V22as: die Start-Truppen ruecken nach Nord-West, die Gebaeude wachsen
+  // V22c: kleiner Brueckenkopf wie in den klassischen Strategie-Spielen: Panzer, Geschuetze und Sanitaeter
+  // kommen aus Kaserne und Werkstatt, beide Seiten bauen im Gefecht weiter auf
+  const GARR=[[1,'inf'],[2,'inf'],[3,'mg'],[4,'art'],[5,'inf'],[6,'at'],[8,'inf'],[9,'mg']];
+  let flip=false;
+  for(const g of GARR){
+    const t=TOWNS[g[0]];
+    const sq=makeSquad(S,'e',g[1],t.x*TILE+16+(flip?30:-30), t.y*TILE+16+(flip?20:-16));
+    sq.home=g[0]; flip=!flip;
+  }
+  const hq=TOWNS[10];
+  makeSquad(S,'e','cmd',hq.x*TILE+16,hq.y*TILE+16).home=10;
+  makeSquad(S,'e','mg',hq.x*TILE-40,hq.y*TILE-44).home=10;
+  // Wehrmachts-Bunker an zwei Vororten
+  for(const bi of [4,7]){ const bt=TOWNS[bi]; makeBunker(S,'e',bt.x*TILE+16,bt.y*TILE+16); }
+  makeWerk(S,'e',TOWNS[7].x*TILE-100,TOWNS[7].y*TILE+110); // V22as: Wehrmacht-Werkstatt weiter draussen, die Halle waechst
+  // V22ar: die drei Start-Gebaeude stehen jetzt weit auseinander: Werkstatt im Westen, Kaserne im Osten, Nachschubhaus im Sueden
+  // V22av: nochmal deutlich weiter draussen: alle drei ruecken auf rund 300 bis 380 m vom Hauptquartier weg, die Basis gibt den Blick um das HQ frei
+  const rand22av=function(x,y){ return [Math.max(70,Math.min(x,WW-70)), Math.max(70,Math.min(y,WH-70))]; }; // V22av: kein Start-Gebaeude verlaeuft je aus der Karte, auch nicht am aeussersten Rand
+  const pk22av=rand22av(px+330,py-80); makeKaserne(S,'p',pk22av[0],pk22av[1]); // V22av: eigene Kaserne weit im Nord-Osten, echte Baracken-Groesse
+  const pw22av=rand22av(px-100,py+280); makeWerk(S,'p',pw22av[0],pw22av[1]); // V22av: eigene Werkstatt weit im Sued-Westen, echte Hallen-Groesse
+  const ph22av=rand22av(px+200,py+320); makeHouse(S,'p',ph22av[0],ph22av[1]); // V22av: Nachschubhaus weit im Sued-Osten, das Hauptquartier behaelt freie Sicht
+}
+function byId(S,id){ for(const q of S.squads) if(q.id===id) return q; return null; }
+function alive(S,side){ return S.squads.filter(function(q){ return q.side===side&&!q.dead&&!q.gone; }); }
+function fighting(S,side){ return S.squads.filter(function(q){ return q.side===side&&!q.dead&&!q.gone&&q.state!=='flee'; }); }
+function counts(S){ return {p:fighting(S,'p').length, e:fighting(S,'e').length}; }
+function townCounts(S){ let p=0,e=0; for(const t of S.towns){ if(t.owner==='p')p++; else if(t.owner==='e')e++; } return {p:p,e:e}; }
+function centroid(list){
+  if(!list.length) return {x:WW/2,y:WH/2};
+  let x=0,y=0; for(const q of list){x+=q.x;y+=q.y;}
+  return {x:x/list.length,y:y/list.length};
+}
+function pushMsg(S,txt){ S.msgs.push({txt:txt,t:S.time}); if(S.msgs.length>6) S.msgs.shift(); }
+
+function formOffsets(n,form,dx,dy){
+  const px=-dy, py=dx, out=[];
+  if(form==='column'){ for(let i=0;i<n;i++) out.push({x:-dx*56*i, y:-dy*56*i}); }
+  else if(form==='wedge'){
+    for(let i=0;i<n;i++){
+      const step=Math.ceil(i/2), s=(i===0)?0:((i%2===1)?-1:1);
+      out.push({x:px*46*s*step - dx*46*step, y:py*46*s*step - dy*46*step});
+    }
+  } else { for(let i=0;i<n;i++) out.push({x:px*58*(i-(n-1)/2), y:py*58*(i-(n-1)/2)}); }
+  return out;
+}
+// V21p: Gruppenmarsch in Dreier-Reihen (Nutzer-Wunsch: immer drei nebeneinander):
+// Fuss-Truppen (Infanterie) fuellen die vorderen Reihen (drei nebeneinander, Reihe hinter Reihe),
+// Fahrzeuge (Jeep, Spähwagen, Haubitzen) folgen in eigenen Dreier-Reihen dahinter.
+// Ohne Infanterie ruecken die Fahrzeuge selbst als vorderste Reihen vor.
+function threeRowOffsets(sqs,dx,dy){ // V21p: Gruppe marschiert in Dreier-Reihen, Reihe hinter Reihe (Fuss vorne, Fahrzeuge dahinter)
+  const px=-dy, py=dx, res=[], rowGap=64, spread=58;
+  let nF=0; for(const q of sqs){ if(!q.k.veh) nF++; }
+  const rowsF=Math.ceil(nF/3); // Fahrzeuge starten immer in einer eigenen Reihe hinter der Fuss-Front
+  let fi=0, vi=0;
+  for(const q of sqs){
+    const foot=!q.k.veh;
+    const i=foot?fi++:vi++;
+    const row=foot?Math.floor(i/3):(rowsF+Math.floor(i/3));
+    const lat=(i%3-1)*spread; // drei nebeneinander: links, Mitte, rechts
+    const back=row*rowGap;
+    res.push({x:px*lat-dx*back, y:py*lat-dy*back});
+  }
+  return res;
+}
+function commandMove(S,ids,x,y,side){
+  const sqs=[];
+  for(const id of ids){ const q=byId(S,id); if(q&&!q.dead&&!q.gone&&q.state!=='flee') sqs.push(q); }
+  if(!sqs.length) return {ok:false, reason:'flieht'};
+  for(const sq of sqs){ if(sq.inBun) exitBunker(S,sq); sq.gBun=null; } // Marsch verlaesst den Bunker
+  x=clamp(x,10,WW-10); y=clamp(y,10,WH-10);
+  const c=centroid(sqs);
+  let dx=x-c.x, dy=y-c.y, L=Math.hypot(dx,dy);
+  if(L<1){ dx=1; dy=0; L=1; } dx/=L; dy/=L;
+  const pxl=-dy, pyl=dx;
+  sqs.sort(function(a,b){ return ((a.x-c.x)*pxl+(a.y-c.y)*pyl)-((b.x-c.x)*pxl+(b.y-c.y)*pyl); });
+  const offs=threeRowOffsets(sqs,dx,dy); // V21p: drei nebeneinander je Reihe
+  for(let i=0;i<sqs.length;i++){
+    const sq=sqs[i];
+    const gx=clamp(x+offs[i].x,12,WW-12), gy=clamp(y+offs[i].y,12,WH-12);
+    const g=safeGoal(S,gx,gy,!!sq.k.veh,!!sq.k.swim);
+    if(!g) continue; // diese Formationsecke hat kein begehbares Ziel
+    sq.path=findPath(S,sq.x,sq.y,g.x,g.y,!!sq.k.veh,!!sq.k.swim);
+    if(!sq.path){
+      const n=nearestWalk(S,Math.floor(g.x/TILE),Math.floor(g.y/TILE),6,!!sq.k.veh,!!sq.k.swim);
+      const g2=n?{x:n.x*TILE+16,y:n.y*TILE+16}:null;
+      sq.path=g2?findPath(S,sq.x,sq.y,g2.x,g2.y,!!sq.k.veh,!!sq.k.swim):null;
+    }
+    sq.pi=0; sq.foeId=0;
+    if(sq.path){ sq.tx=g.x; sq.ty=g.y; }
+  }
+  return {ok:true};
+}
+function commandAttack(S,ids,foeId){
+  const foe=byId(S,foeId); let n=0;
+  if(!foe||foe.dead||foe.gone) return {ok:false};
+  for(const id of ids){
+    const q=byId(S,id);
+    if(q&&q.side!==foe.side&&!q.dead&&!q.gone&&q.state!=='flee'&&!q.k.noAggro){ q.foeId=foeId; q.chaseT=0; q.watch=false; n++; } // V22ah: ein angeordneter Angriff ist keine Wache
+  }
+  return {ok:n>0};
+}
+function nearestFoe(S,sq,maxD){
+  let best=null, bd=maxD;
+  for(const q of S.squads){
+    if(q.side===sq.side||q.dead||q.gone) continue;
+    const d=Math.hypot(q.x-sq.x,q.y-sq.y);
+    if(d<bd){ bd=d; best=q; }
+  }
+  return best;
+}
+function effRg(sq){ // auf dem Wachturm: +35 % Reichweite
+  return (sq.inBun&&sq.inBun.tower)?sq.k.rg*1.35:((sq.inBun&&sq.inBun.flak)?sq.k.rg*1.1:sq.k.rg); // V22ax: die Flak-Stellung gibt 10 % mehr Reichweite
+}
+// ==== V21g: Sound-Kulisse II (Rausch-Klaenge statt leiser Piepser, Sammel-Lautstaerke) ====
+let AC=null, SNDON=(storeGet('k1944-sound')!=='0'); // Klang ist an, bis der Knopf ihn abstellt
+const SNDC={shot:0,mg:0,cannon:0,boom:0,move:0,win:0,lose:0,click:0,pfeif:0}; // V22bf: pfeif zaehlt die hereinsausenden Granaten
+const SNDLAST={};
+let SNG=null, SNDBUF=null, SNDBR=null, SNCMP=null; // V21g: Sammel-Lautstaerke und Rausch-Rohstoff; V21i: braunes Rauschen und Sanfter
+// V22bf: die fuenf echten Klang-Dateien: Gewehr-Schuss, MG-Salve, Geschuetz-Donner, Explosion, Granat-Pfeif
+const SNDS22bf={
+shot: [
+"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",
+"wgdtChMK8gp7CmMLzAszC3AMkQwFDZQOEBDkED4QXRFlEi8RPxJpEo8SshJwE8QSThFAEEARChCJERMSCRLKECISsRGYE1kUpRKXEv8TPBQHE+IUChWbFGsVnRSAFaAUjBS2FNIUARXUE/YTURZkFt4VLBeTGLEX4xaGFz4YmRmfGMIZYxqHGNcZyhr8GoAZIhhJGboYARrAGcwZlxiiF4IXEhcXF/MYEBiPGb8YBRg1GTEb3hmfGZQa4hn0GFca6BkZG/cZsBv+Gy4b9hlyGXkbLhofGlcaOxv4GtAcCx3vHE4dvB1JHVob0RvlG+Ubzxn9GCsYlxhXGCsaUhnqGqwb2BubG6UcXhz5Gw4aVhs+Ghoa3Rk9G3AasBqDGYIaIxskGicaPhq/GFEX0xafFcoVWRfBFq0XgRdLF5kX4xblFt0XMhhUF3MVSxSuFd0UOBQTFH4TmBKZEp0RhxFvEu4SjhJJEzUTkRN3E2kT6xG3EfYPdQ+jDwMQ/Q+UD08Q",
+"SBANEGAQ7Q5YDVMMQAzWCuYJxwk0CuIKzwlOCs0KzgoHClgJMQfEBvMF1QbMBX8FMgYRBk0GLAVGBQ8F/wVjBuEFwARLBMEEeQSCA18EtAMbBO8CwwErAiwC1QEVAVAAiP/o/hr9n/xq/SD8afuH/AX9B/03/S79Yvx7/J37jPwg+0z6WPrR+gX7YPop+t35Xvkt+Eb4pffB9lv2T/dD9yz3Ufct9yX3h/ba9eH99fxT/cr9Kv3u/Wv94fyS/QT+Kv1u/aP9Rf03/X/8zvuO+2f7XPyX/Af+v/1O/Zv8+vzt/Zf+bv+z/3H/dv56/tv9A/6a/ub+6P16/fv9Gf86/y7/JP90///+Af/u/fL9rf5D/3z+Cf5s/ij/vv8y/5oA+wAUAV8BzAFEAG//LwB//wX/2f5s/xQAzP/u/0YB9AH0AOQA7f86ALcACAHoANQAZv/L/1b/Ef9c/sX9lv4n/i3+sv5V/2AB9AJ9A1sEGATaA7sEpARJBK4EZATbBKQF",
+"TgVoBRAFlgTsBEIEXwSXBCkFbgSWBCIEcwNzA5gDewNiBMMDygPtA70DLAQJBJYEZgRzBGIFXQaIBSIFfQVbBX4FPwW0BakGLQffB2EITQe9B6wH6AdQB50HfQckByQH3Qb7BvoGfAexCOQIuAj9CPEIiwnXCaoJGgp8CroJYwqGCmQKlAmPCUoJyghICSQKFQonCrEJwQgkCYAJlglSCVMJrQlCCewIXwjcCBIJywiWCIwIvglRCbcJ9wpgCvoKGAuGCwgLjAszC6EKgwoNC9cJ7AnkCcsJEgriCd8J5gm+Cd0IUgkKCacJ5wgdCZIICQjAB68ImgkmCpwKewmzCWwJeAj2CMUIcAhiCPIIVQjdB/4HygeoB1kHxwelCPcIGAhjB6oHDgj5B7wHPQhwCIMHkwd5B80HQgi6By0I7QdHB+EHGAezBssGuQU5BpoGmwbtBToFNwWRBWcGDwe+BnwGIgeMBmcGfAaVBiAGtQaHB2kHBQi7BxYH4AbwBsMG",
+"JgYCBtgGgAZZBggHTweLB3oGfQZTBmUFmQXdBDEFpQS1BDsFZgTgA7wEKgVpBI8ErQRnBEQEKgTEA4gDWgM3Ax8D5gKVAmQCLAIgAgsCCgL3AfAB8AG7AYgBdwFUAVEBQAE4AQwB3wDeALgAeQBKAAEAz/+p/4P/cv9Q/xz/9f6t/iT/Wv+Q/5r/l/+q/8f/1P/l/yMALwA1ABsA3/+x/4n/U/9F/yH/7/68/tj+vP69/qL+oP59/k3+f/7H/tv+EP9T/2v/df+K/3H/If/+/rv+wv6Y/pr+g/58/mb+Zv5m/nL+gf5p/kb+P/7v/b/9tv28/d/94f35/Rn+Lv4r/ij+Jf4O/s39of2m/YL9PP0E/e78Av0M/Tf9Kf0Y/Uv9cf1x/Wr9UP04/SL9F/0b/Qz9Av3r/NL8yfzG/NT8+Pwh/TT9MP00/WD9eP2J/bL9pf2D/cv9Dv5f/pv+xf75/h7/A//s/g7/Bv8w/1L/WP9t/3b/Zf9T/1P/X/9m/4v/",
+"l/+k/8X/4//n/w4ASABrAHoAlgCeAJAAngCjAKQAnACVALIA4wAQAQsBHgFCAU8BagF3AYABoQG3AcAB2QHwAQYCJwJIAm4ClwLDAuoCEQMxAy4DFgMEA+MC0gKtApgCgwKKAqcCvwLbAggD7wL6AhUDLAMvA1ADcgOcA7sD0gPbA9QDuwOqA/8DQASVBOoEIgU9BW4FhQWdBdcFFgZHBnAGiQadBqYGhgZyBlIGNgY9BkMGTgZlBn0GpgazBsoGxAagBpQGawZaBjgGQwZwBo8GfQZpBnAGeQZ5BnkGhQZ0BkwGNwYcBhMGCwYMBgYGAwYQBiIGMgY/BlEGZwZqBlcGUwZPBikGCgbjBcYFtgWmBagFgwVbBVYFYAViBWsFYAVqBXAFdAVqBUIFCgXTBKUEfQRWBD8EOQQ4BC0EDQTXA7gDrgOyA7kDwAPCA8gDwQO/A8MDtgOdA5wDiQN3A3UDbQNmA1MDRgM9AzADFQPlAr0CjQJ8AmsCOgIWAuYB",
+"yAGZAWcBOwEOAeIA0ADMAN4A6ADNAK8AmwBzAFQAOAAZAAAA0//D/6b/e/9m/03/Lf8G/+f+2f65/qX+l/6M/nj+b/6B/o7+f/5n/l7+Tf4p/gf+9v31/dT9uv2Y/Wj9Nv35/Af9AP0C/SD9K/0+/Uz9SP1V/WX9av1n/Vz9YP1c/VX9Pf0z/SD9C/3f/Mf8s/yW/Hr8dfxn/GX8c/x7/Hj8cPxx/Gv8YPxl/Gr8Zfxe/GL8b/xx/HD8bvxp/FD8Qvw2/D38PvxC/ET8MPwT/Af8C/wN/CX8Ivwg/CL8HvwS/O/72fvG+8T7t/ur+6P7lPuX+6L7uPvT++z7//sH/Bv8OPxO/GP8c/yH/IX8jfyH/Hv8gPx4/Hz8hPyC/I/8kvyS/Kj8svzJ/Ob8Bv36/Pz8+Pzx/PT8//wH/Qz9Ev0F/QX9Ev0W/R/9Jf08/T/9Rv1c/Wv9fP2Q/Z39rf28/c/92P3l/fX9CP4e/jr+V/5l/m7+i/6T/qj+wf7h/gH/",
+"Ff8r/0P/Zf9+/4n/kP+Z/7D/vP+8/8v/0v/m/+T/5P/1/w8AFgAkADkATABbAHkAlwC0ANEA7gAEAREBBAH7APYA7wDwAAQBJwFEAWgBgwGkAb4B1gHiAeoB+gEJAiACKgI8Ak0CXQJeAmAClALGAvECIwNIA3UDlwOuA74D2gPwAwoEGwQ3BE0EbAR3BIUEkgSdBK0EuwTJBNIE3wTrBAAFGAUlBTUFOgU6BTwFRgVRBWIFbQV3BX4FgAWQBZgFlgWVBZoFlQWWBZkFnAWkBa0FuQXBBc8F2QXhBesF+AUIBg4GFAYfBhoGFgYMBgIG+wX0BQMGBwYGBv8F9QXtBesF4QXfBesF7gXqBesF9QX0BfkFAQYDBv0F8QXfBc0FwQW1BaIFmAWPBYEFgwWGBYQFiwWNBX8FbgVXBVIFSwVGBTwFMgUqBSUFJAUlBR4FIwUXBRMFAQXwBN0EyASsBJ4EkASCBHgEbARfBFAETAQ+BCoEHAQXBA4E/gPvA+ID",
+"2QPJA74DuAOuA6gDoAOWA5IDkgOOA3wDZwNYA2cDbgN0A3cDcwN5A30DdwN3A3UDbgNqA2cDYQNZA1MDPwMrAxYDBAPtAtkCwQKnApYCiAJ4Am0CZAJSAjwCLQIeAgkC+AHtAeUB1gHGAboBtQGpAZYBgAFxAV0BSgE4ASUBFwENAQEB8QDsAOAA1ADIALsAqwChAJ4AkQB/AHAAZgBcAEwANgAnABYACwD8//H/6v/Y/8P/rP+d/5H/jP9+/3b/bf9j/1v/Uv9H/zf/L/8c/wb/8/7h/tn+1P7P/tP+z/7B/rT+p/6c/pP+jf6D/nz+af5f/lX+Tf5D/kj+S/5M/k7+UP5S/lT+Vv5O/k/+Tv5S/k/+Rf5D/j/+Qf5B/kL+P/49/jv+Pf48/jf+L/4s/iz+Jf4d/hb+Ef4U/hT+Dv4J/gD+Af78/fz9AP4J/g/+Dv4J/gX+Av77/fT97/3s/eb95v3l/eX96f3q/eb96f3s/fH98P3p/eX94v3e/dr9",
+"2P3Z/d393v3f/eH96v3t/ez96f3k/d791/3Y/d393/3b/dP90/3U/dL91P3R/dD90f3S/dX92v3g/eT94/3j/eD92v3Y/dj93P3i/eT95P3k/eD94f3e/eH94v3k/ej96f3v/fn9/v0G/hD+EP4R/hb+Fv4W/hz+Hf4d/iL+Jv4k/ij+K/4x/jj+Pv5I/lP+Vv5X/l3+Y/5q/nH+ev6D/of+if6L/pD+lP6U/pj+mv6V/pT+qf67/s3+2v7n/vf+BP8Q/xj/KP8z/z7/Tv9a/2T/cP91/3f/ef96/3n/fv+F/47/lf+Z/6L/qP+x/7X/uf++/8P/xv/K/9P/3f/j/+P/6f/x//L/9//8/wIABQALABEAFgAZAB4AJQAtAC8AMAA0ADUAOQA9AEIASQBQAFQAWABdAGAAYABgAGEAZABlAGkAcAB9AIoAkgCaAKEApgCtALEAswC0ALcAtgC1ALcAtwC6ALwAwADCAMgAywDOANMA1gDYANYA2wDeAN0A",
+"3wDgAN8A4wDoAO0A7QDqAOoA6wDrAO4A8QD2AP8ACAEOARABEgEVARsBIQEiASUBJgEmASYBKAEmASUBJgEsAS8BNAE4ATkBPAE7ATsBNwE0ATcBPAFAAUcBTQFSAVcBWQFbAVgBVgFSAU4BTAFMAU4BUAFPAVIBVQFYAVsBWwFdAWABYgFlAWkBbAFrAWkBaQFoAWoBbgFxAXABbwFrAWsBawFpAWcBZQFlAWUBZgFmAWYBZwFnAWcBYwFiAV8BXAFaAVkBVwFZAVkBWgFcAV8BXwFcAV4BXgFfAV4BXQFeAV4BYQFkAWcBaAFqAWoBbQFwAXIBcQFuAWoBZgFjAWMBZQFlAWkBawFqAWsBawFpAWYBZQFjAV8BXQFcAV0BWwFcAV8BYgFfAVsBzxpyJ8UjSRJr+63qJ+bI7BD59QNGCZMJZwj1CGQLrQz8CPv+4PFS6D/ovfM1B3YZryFVHBULoPV75pfjyewW/UcM/RPxEhIMIwTj/vH8XPzV+un3",
+"rfVH93L+iwmiE0EXeRF9AzHzY+jr5wbyRQLwEK0XshR0ClD+yPVl8zH2IPtH/5QB+wINBUcIPQtiC9EGBP5Z9I7uC/AW+TUGaBGZFRwRBAZ6+SHx8u9X9f39sgWuCacJQweNBJoCDgHg/pL7G/iS9t/4Rv+sB1IOzw/hCjQB+/bT8E3x8feMAb8JSw2FCyAGBgC3+yL6oPrl+xL9Pv4fACQDrwYZCZYIZQSf/QT3sfN09eb7TwT5Cg8N8wlPAz/8tvcV99H5Ef7cARcExwSiBEIEogNAArT/V/xu+Zf41/rV/7QF3wlSCqkGXgAu+r72UfdU+8YARQU9B3kG8AMLAdP+kP31/Kn8ufyE/XH/XQJeBRMHWgYKAz/+9/kh+KT55v0QA+8G/gcWBlACb/7s+2X7gvxi/jEAkAGLAkwDwwOWA14CEQBJ/SX7w/qg/DUAGQSfBqcGKQQ+AJb8pPoD+0H9NwCrAtwDvAPAAnoBRQAy/zX+ZP0S/ab9S/+lAd8D",
+"9QQ+BNEBlv7k+9767/uW/qcB3wN3BHEDcAFd//D9bv2w/WP+Qf8zADgBNQLgAtUC0wH+/+v9dPxS/LX9IgCdAh4EDAR8AiYABv7m/A39N/7I/yMB8wEsAvUBeAHEAOL/4v4F/qr9Hf5l/yMBrwJZA8YCHgEK/2H9zPx7/RD/2QAkAooCDwIMAfH/Ev+U/m/+lP7+/qr/igBwAQgCAAI3Adz/aP50/W/9Z/74/4IBaAJYAmsBEQDX/ib+Iv6o/m7/LwDCABoBNQENAZsA5f8M/1T+C/5l/lf/jwCXAf4BlQGCADb/NP7a/T3+JP8oAOwAOAEPAZYAAABx///+uP6n/tv+WP8JAL8AMwEsAZkApv+t/hD+Ef6v/qj/lwAjAR4BnADd/yf/tP6Z/sv+K/+d/woAZQCcAJkATwDH/yH/l/5j/qX+Tf8eAMgABgHAABYATf+z/nv+r/4s/77/NABxAHMARAD1/5b/Of/v/s7+6P5C/8f/TQChAJ0AOQCa//n+",
+"l/6Z/vr+kf8hAHoAgAA/ANj/bv8j/wH/Cv81/3j/yf8WAEsAVAAiAMH/Sv/p/sb+8/5i/+n/VAB+AFYA8v96/xv/8/4H/0f/mf/k/xYAKQAcAPX/tv9u/y//D/8d/1z/vP8bAFYAVAAVALD/S/8P/w7/Rv+f//b/LgA5AB0A6P+q/3T/Uv9K/1z/hv/C/wAALgA6ABoA2P+G/0T/Lf9K/5H/6P8sAEgANAD8/7b/fP9f/2P/gv+w/+H/CQAiACQADgDl/7D/gf9n/3D/nP/d/x0ARABEABsA2/+c/3X/c/+S/8b/+/8gAC4AJQAKAOb/wf+l/5j/n/+7/+f/FgA5AEMALwABAMz/of+S/6X/0v8GADIARwA+ACAA+f/U/7//u//J/+P/AgAiADgAQAA1ABgA8//Q/73/w//g/wsANgBQAFEAOQASAOz/0//P/9///P8bADUAQwBDADcAIQAHAPH/5P/l//f/FAA1AE4AVgBJACwACADu/+T/7v8IACgA",
+"RABSAFAAQQAqABMAAwD+/wMAEgAoAD8AUgBaAFMAQQAmAA4AAAACABUAMQAyADIAMwA0ADUANQA2ADYANwA3ADcANwA4ADgAOQA5ADkAOgA6ADsAOwA8ADwAPQA9AD4APwA/AEAAQQBCAEMARABEAEUARgBGAEcARwBIAEgASABJAEkASQBJAEkASQBJAEkASQBKAEkASQBJAEoASgBKAEoASgBKAEoASgBKAEoASgBJAEkASQBIAEgASABIAEgASABIAEgASABIAEgASABJAEkASQBJAEkASgBKAEoASgBKAEoASwBLAEoASgBKAEkASABIAEgARwBHAEYARgBGAEYARQBFAEUARQBFAEQARQBEAEUARQBFAEQARABDAEMAQwBCAEIAQQBBAEEAQQBBAEEAQQBAAEAAQABAAEAAPwA+AD4APQA8ADwAOwA7ADsAOgA6ADoAOQA4ADgANwA3ADYANgA1ADUANAA0ADMAMwAyADIAMgAxADAALwAuAC4A",
+"LQAtACwAKwArACsAKgAqACoAKQApACgAJwAnACYAJQAkACMAIgAiACEAIAAgAB8AHwAfAB4AHgAdAB0AHAAbABoAGgAZABgAFwAXABYAFgAWABUAFQAUABMAEgASABEAEAAQAA8ADwAOAA4ADgANAA0ADAAMAAsACwAKAAkACQAIAAgABwAGAAUABQAEAAQAAwACAAEAAQAAAAAAAAD//////v/+//3//f/8//z//P/7//r/+v/5//j/+P/3//f/9v/2//X/9f/0//P/8//y//H/8f/x//D/8P/w/+//7//v/+7/7f/t/+z/7P/r/+v/6v/q/+n/6f/q/+r/6//s/+3/7v/u/+//8P/w//H/8v/y//P/9P/0//X/9f/1//b/9v/2//f/9//3//j/+P/4//n/+f/5//n/+v/6//r/+v/7//v/+//7//v//P/8//z//f/9//3//f/9//3//f/9//3//v/+//7//v/+//7/////////////////////////",
+"/////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////////////////////////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFUJRhBIE8gRKQy4A4L6xfJK7v7t4fEL+cUB7wmaD4cRXA+iCbABdvnv8pXvGvBQ9Dv7LgM/CsYOxw8aDWMHAAC6+Ezz8PAd8oX2Gv1HBFIK1Q0QDgQLbAWf/kL40/NQ8gP0fviw/hgFMQrQDGkMHAm3A4b9A/h59LDzyPU++gAAqwXoCcEL1QpkB0ECq/z19zb1B/Vq98f7EgEJBn4JrQpZCdkFBgEJ/A74AvZT9ub4G/3uATkG/AiaCfcHfAQAAJb7SPjW9o/3Pvo+/pgCRAZpCI0I",
+"sQZKAyr/Tfua+K73t/hy+zT/FwMxBsoHiweIBUECf/4n+//4hPjL+YL8AABwAwQGJAeUBnwEXgH7/R77cvlW+cn6cP2mAKkDxAV8Bq0FjAOfAJj9Lvvu+SD6sfs//isBxwN1BdUF1gS4AgAAU/1Q+3D64PqC/O/+kwHNAxsFMQUQBP8Bf/8m/YP78/qU+z39hf/gAcEDugSUBFsDXgEX/w/9wPt1+zz84v0AABYCpgNVBP4DuALUAMf+Cv0G/PX71vxz/mUAOAJ/A+8DcQMnAmAAi/4T/VH8b/xj/fD+tQBKAk8DigPvAqYBAABg/ij9oPzk/OL9W//0AE4CGQMmA3YCNQGy/0b+R/3w/FL9U/61/yMBRwLeAscCCQLUAHP/OP5s/T/9t/23/gAARAE3AqECbAKmAYAAQv80/pf9jP0V/g//PQBZAR8CYwIWAk4BOgAe/zr+xP3X/Wr+W/9uAGMBAgIlAscBAAEAAAT/R/70/R3+t/6c/5QAZgHhAekB",
+"fgG8ANH/9P5Z/iT+YP78/tP/sABhAb0BrwE8AYAAq//r/nD+VP6e/jn/AADEAFcBmAF4AQABTgCN/+n+iv6D/tb+bv8lANEASQFyAUQBygAjAHf/7f6l/rH+Cv+c/0IA1wA3AU0BFAGbAAAAZ//1/sL+2/45/8T/WQDZACMBKAHoAHIA5P9e/wD/4P4E/2P/5f9rANYADgEFAb8ATgDM/1j/Dv/9/in/h/8AAHcA0AD3AOQAmwAvALr/V/8d/xn/TP+o/xYAfgDHAOAAxAB7ABUArf9Z/y7/Nf9r/8T/KACCAL0AygCnAF4AAACk/17/QP9P/4f/3P82AIMAsQC0AIwARQDv/57/Zf9R/2f/of/w/0AAggCjAJ4AdAAvAOH/m/9t/2P/fv+3/wAASAB+AJYAigBeABwA1v+a/3f/dP+T/8v/DQBMAHkAiAB3AEoADQDO/5v/gf+F/6b/3P8YAE8AcgB6AGUAOQAAAMj/nv+L/5X/t//q/yEATwBrAG0A",
+"VQApAPb/xf+i/5b/pP/G//b/JwBOAGMAYABGABwA7f/D/6f/of+x/9T/AAArAEwAWwBTADkAEQDn/8L/rf+r/77/4P8IAC4ASQBSAEgALQAHAOL/w/+z/7b/yv/q/w4AMABFAEoAPQAiAAAA3v/F/7r/v//U//P/FAAwAEEAQgAzABkA+v/c/8f/wP/I/93/+v8XAC8APAA6ACoAEQD1/9v/yv/H/9D/5f8AABoALgA3ADIAIgAKAPH/2//O/83/2P/t/wUAHAAsADIAKwAbAAQA7v/b/9L/0//f//P/CQAdACoALQAlABUAAADs/9z/1f/Z/+X/+P8MAB0AJwAoAB8ADwD9/+r/3v/Z/97/6//9/w4AHQAkACMAGQAKAPn/6v/g/93/4//w/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA

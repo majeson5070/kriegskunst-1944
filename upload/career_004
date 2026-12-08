@@ -1,0 +1,216 @@
+n der Raum-Ansicht: verbrannte Erde, zwei geborstene Stummel, Bruch-Klotz, Schutt-Buckel, Ziegel-Brocken, verkohlte Balken und der Pfahl ('+dRuBE+' Ecken)');
+document.createElement=oCEBE;
+KG3D._st.on=false;
+
+
+// ==== 93. V22bf: echte Klang-Dateien im Spiel ====
+section('V22bf: echte Klang-Dateien: Gewehr, MG, Geschuetz, Explosion, Granat-Pfeif');
+const gjBF=fs.readFileSync(GAME_PATH,'utf8');
+const cssBF=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(gjBF,'V22bf:')===12,'12 V22bf-Markierungen im Spiel-Code');
+ok(count(cssBF,'V22bf')===14,'14 V22bf-Stellen im Canvas (12 im Spiel-Code, 1 HTML-Kommentar, 1 Anleitungs-Satz), die zwei Spiel-Stand-Zeilen tragen jetzt V22bg'); // V22bg: weitergezogen
+ok(gjBF.indexOf('const SNDS22bf={')>0,'die fuenf Klang-Dateien liegen in Stuecken im Spiel-Code');
+ok(gjBF.indexOf('function sndDecode22bf')>0&&gjBF.indexOf('function sndBuf22bf')>0,'Entschluesseln und Abspielen der Dateien liegen als Helfer im Spiel-Code');
+ok(gjBF.indexOf('if(SNDBASE22bf[kind]&&SNDDEC22bf[kind]){ sndBuf22bf(kind,SNDBASE22bf[kind]*v); return; }')>0,'Feuer-Klaenge spielen zuerst die echte Aufnahme, erst ohne sie greift der Baukasten');
+ok(gjBF.indexOf("if(kind==='shot'&&att.key==='mg') kind='mg';")>0,'das MG-Team donnert seine echte Salve');
+ok(gjBF.indexOf("if(kind==='cannon'&&att.side==='e'&&SNDDEC22bf.pfeif)")>0,'feindliche Geschuetze schicken ihre pfeifende Granate herein');
+ok(gjBF.indexOf('click:0,pfeif:0}; // V22bf')>0,'der Klang-Zaehler kennt die hereinsausende Granate');
+ok(gjBF.indexOf('    if(AC&&!SNDDEC22bf.on){ SNDDEC22bf.on=true; sndDecode22bf(); }')>0,'nach dem Freischalten entschluesselt das Spiel die Dateien im Hintergrund');
+ok(count(cssBF,'Spiel-Stand: V22bi · 8. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen jetzt V22bg'); // V22bg: weitergezogen
+ok(cssBF.indexOf('<!-- V22bf: echte Klang-Dateien')>0,'der HTML-Kommentar nennt die Klang-Runde');
+ok(cssBF.indexOf('<li><b>Echte Klänge:</b>')>0,'die Anleitung erklaert die echten Klaenge');
+ok(Object.keys(SNDS22bf).length===5,'fuenf Dateien eingebaut: shot, mg, cannon, boom, pfeif');
+const wellenBF=Object.keys(SNDS22bf).map(function(k){ return k+' '+Math.round(SNDS22bf[k].join('').length/1024)+' KB'; }).join(', ');
+const riffBF=Object.keys(SNDS22bf).every(function(k){ const b=Buffer.from(SNDS22bf[k].join(''),'base64'); return b.slice(0,4).toString()==='RIFF'&&b.slice(8,12).toString()==='WAVE'; });
+ok(riffBF===true,'jede eingebettete Datei ist ein gueltiger WAV-Klang ('+wellenBF+')');
+const kbBF=Math.round(Object.keys(SNDS22bf).reduce(function(s,k){ return s+SNDS22bf[k].join('').length; },0)/1024);
+ok(kbBF>=415&&kbBF<=415,'die fuenf Klang-Pakete zusammen '+kbBF+' Kilobyte (Base64)');
+let im22bf=false, maxZ22bf=0, anzZ22bf=0;
+gjBF.split('\n').forEach(function(z){ if(z.indexOf('const SNDS22bf=')>=0){ im22bf=true; return; } if(im22bf&&z.indexOf('}; // V22bf: in Stuecken')>=0){ im22bf=false; return; } if(im22bf){ anzZ22bf++; if(z.length>maxZ22bf) maxZ22bf=z.length; } });
+ok(anzZ22bf>800&&maxZ22bf<=520,'die Klang-Daten stehen in '+anzZ22bf+' kurzen Zeilen, laengste '+maxZ22bf+' Zeichen');
+const boomBF=SNDC.boom; sndFire('boom'); ok(SNDC.boom===boomBF+1,'die echte Explosion zaehlt wie jeder Klang weiter');
+SNDLAST.shot=-999; SNDLAST.mg=-999; SNDLAST.cannon=-999;
+const mg0BF=SNDC.mg; sndBattle({k:{rng:false},key:'mg',side:'p'});
+ok(SNDC.mg===mg0BF+1,'das MG-Team loest seine Salve aus');
+const kann0BF=SNDC.cannon; sndBattle({k:{rng:true,hold:true},side:'e'});
+ok(SNDC.cannon===kann0BF+1&&SNDC.pfeif===0,'ohne Ton-Karte (Node) zaehlt das feindliche Geschuetz wie gehabt, die Pfeif-Datei bleibt unbenutzt');
+
+// ==== 94. V22bg: Klang-Varianten je Klangtyp ====
+section('V22bg: Klang-Varianten: das Spiel wuerfelt unter mehreren echten Aufnahmen je Klangtyp');
+const gjBG=fs.readFileSync(GAME_PATH,'utf8');
+const cssBG=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(gjBG,'V22bg:')===7,'7 V22bg-Markierungen im Spiel-Code');
+ok(count(cssBG,'V22bg')===9,'9 V22bg-Stellen im Canvas (7 im Spiel-Code, 1 HTML-Kommentar, 1 Anleitungs-Satz), die zwei Spiel-Stand-Zeilen tragen jetzt V22bh'); // V22bh: weitergezogen
+ok(gjBG.indexOf('const SNDS22bg={')>0,'die zusaetzlichen Varianten liegen in Stuecken im Spiel-Code');
+ok(Object.keys(SNDS22bg).length===7,'sieben Varianten eingebaut: shotB, shotC, mgB, cannonB, boomB, boomC, pfeifB');
+ok(gjBG.indexOf("const SNDVAR22bg={shot:['shot','shotB','shotC']")>0,'die Auswahl-Liste je Klangtyp liegt im Spiel-Code');
+ok(Object.keys(SNDVAR22bg).length===5&&SNDVAR22bg.shot.length===3&&SNDVAR22bg.mg.length===2&&SNDVAR22bg.cannon.length===2&&SNDVAR22bg.boom.length===3&&SNDVAR22bg.pfeif.length===2,'fuenf Klangtypen mit Varianten: Gewehr 3, MG 2, Geschuetz 2, Explosion 3, Pfeif 2');
+const alleBG=Object.keys(SNDS22bf).concat(Object.keys(SNDS22bg));
+ok(Object.keys(SNDVAR22bg).every(function(ty){ return SNDVAR22bg[ty].every(function(k){ return alleBG.indexOf(k)>=0; }); }),'jede gewuerfelte Variante ist wirklich eine der eingebauten Dateien');
+ok(gjBG.indexOf('const list22bg=SNDVAR22bg[key]||[key];')>0,'der Abspiel-Helfer wuerfelt zuerst unter den Varianten');
+ok(gjBG.indexOf('Object.keys(SNDS22bf).concat(Object.keys(SNDS22bg))')>0,'das Hintergrund-Entschluesseln nimmt die Varianten mit');
+const riffBG=Object.keys(SNDS22bg).every(function(k){ const b=Buffer.from(SNDS22bg[k].join(''),'base64'); return b.slice(0,4).toString()==='RIFF'&&b.slice(8,12).toString()==='WAVE'; });
+ok(riffBG===true,'jede Varianten-Datei ist ein gueltiger WAV-Klang');
+const kbBG=Math.round(Object.keys(SNDS22bg).reduce(function(s,k){ return s+SNDS22bg[k].join('').length; },0)/1024);
+ok(kbBG>=340&&kbBG<=345,'die sieben Varianten zusammen '+kbBG+' Kilobyte (Base64)');
+let im22bg=false, maxZ22bg=0, anzZ22bg=0;
+gjBG.split('\n').forEach(function(z){ if(z.indexOf('const SNDS22bg=')>=0){ im22bg=true; return; } if(im22bg&&z.indexOf('}; // V22bg: die Varianten')>=0){ im22bg=false; return; } if(im22bg){ anzZ22bg++; if(z.length>maxZ22bg) maxZ22bg=z.length; } });
+ok(anzZ22bg>600&&maxZ22bg<=520,'die Varianten-Daten stehen in '+anzZ22bg+' kurzen Zeilen, laengste '+maxZ22bg+' Zeichen');
+ok(count(cssBG,'Spiel-Stand: V22bi · 8. Dezember 2026')===2,'die zwei Spiel-Stand-Zeilen tragen jetzt V22bg');
+ok(cssBG.indexOf('<!-- V22bg: Klang-Varianten')>0,'der HTML-Kommentar nennt die Varianten-Runde');
+ok(cssBG.indexOf('<li><b>Jeder Schuss anders:</b>')>0,'die Anleitung erklaert die Klang-Varianten');
+const shotBG=SNDC.shot; sndFire('shot'); ok(SNDC.shot===shotBG+1,'der Gewehr-Schuss zaehlt mit Varianten wie gehabt weiter');
+ok(SNDBASE22bf.shotB===undefined,'die Varianten haben keine eigene Grund-Lautstaerke, sie erben die ihres Klangtyps');
+
+// ==== 95. V22bh: vier neue Landschaften: Hafen mit Kai, Bahnhof mit Rangierhof, Flussdelta, Hochmoor ====
+section('V22bh: vier neue Landschaften: Hafen, Bahnhof, Delta, Hochmoor');
+const gjBH=fs.readFileSync(GAME_PATH,'utf8');
+const cssBH=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(gjBH,'V22bh:')===44,'44 V22bh-Markierungen im Spiel-Code');
+ok(count(cssBH,'V22bh')===46,'46 V22bh-Stellen im Canvas (44 im Spiel-Code, 1 HTML-Kommentar, 1 Anleitungs-Satz; die 2 Spiel-Stand-Zeilen tragen jetzt V22bi)'); // V22bi: Spiel-Stand-Zeilen weitergezogen
+ok(count(cssBH,'fuenfzehn Kartentypen')===3,'die Anleitung nennt fuenfzehn Kartentypen: Karten-Wuerfeln, Landschafts-Liste und Hauptmenue');
+ok(cssBH.indexOf('<li><b>Vier neue Landschaften:</b>')>0,'die Anleitung erklaert die vier neuen Landschaften');
+ok(cssBH.indexOf('<!-- V22bh: vier neue Landschaften')>0,'der HTML-Kommentar nennt die Landschafts-Runde');
+ok(count(gjBH,'hafenKai22bh')===6&&count(gjBH,'schiffe22bh')===3&&count(gjBH,'bahnhofDeko22bh')===3&&count(gjBH,'torfOrte22bh')===3,'die Landschafts-Helfer stehen im Spiel-Code: Kai, Schiffe, Bahnhofs-Deko, Torfstapel');
+ok(count(gjBH,'drawGleis22bh')===2&&count(gjBH,'drawHafen22bh')===2&&count(gjBH,'drawBahnhof22bh')===2&&count(gjBH,'drawTorf22bh')===2,'vier 2D-Maler: Gleis, Hafen, Bahnhof, Torf (je Definition und Aufruf)');
+ok(count(gjBH,'schiffB22bh')===2&&count(gjBH,'kranB22bh')===2&&count(gjBH,'waggonB22bh')===2&&count(gjBH,'wasserTurmB22bh')===2&&count(gjBH,'dienstB22bh')===2&&count(gjBH,'torfB22bh')===2,'sechs 3D-Koerper: Frachter, Kran, Waggons, Wasserturm, Dienstgebaeude, Torfstapel');
+ok(gjBH.indexOf("water:'#2a3230'")>0,'das Hochmoor hat sein eigenes schwarzes Wasser');
+ok(gjBH.indexOf("((curMap.type==='moor')?'moor':'gruen')")>0,'das Hochmoor bindet seinen eigenen dunklen Look');
+let wegbh=true, fehlerbh=null;
+for(const tyBH of ['hafen','bahnhof','delta','moor']){
+  for(const sdBH of [11,777,31337]){
+    try{ const mBH=genMap(sdBH,tyBH); if(!mapConnects(mBH)) wegbh=false; }catch(ebh){ wegbh=false; fehlerbh=tyBH+': '+ebh.message; }
+  }
+}
+ok(wegbh,'alle vier neuen Landschaften bauen mit je 3 Seeds begehbares Gelaende'+(fehlerbh?' ('+fehlerbh+')':''));
+curMap={ type:'hafen', seed:11 }; newBattle('usa','veteran');
+const hkBH=hafenKai22bh(S.map), pLenBH=Math.min(7,Math.max(3,hkBH.tief-2));
+let pierBH=true, kaiBH=0;
+for(let k4=0;k4<pLenBH;k4++){ const py4=hkBH.oben?k4:(MH-1-k4); if(S.map[py4*MW+hkBH.px]===TC.BRIDGE&&S.map[py4*MW+hkBH.px+1]===TC.BRIDGE) kaiBH+=2; else pierBH=false; }
+ok(pierBH&&kaiBH>=6,'die Pier ragt '+kaiBH+' Kacheln weit ins Meer, und der Kai-Helfer findet seine Stelle auch nach dem Bau wieder');
+const qyBH=hkBH.oben?hkBH.tief:(MH-1-hkBH.tief); let strBH=0;
+for(let q4=-3;q4<=4;q4++){ if(S.map[qyBH*MW+hkBH.px+q4]===TC.ROAD) strBH++; }
+ok(strBH>=6,'die Kai-Platz-Strasse liegt am Ufer ('+strBH+' Strassen-Kacheln)');
+const schBH=schiffe22bh();
+ok(schBH.length>=2,'mindestens zwei Frachter liegen im offenen Wasser ('+schBH.length+' Schiffe)');
+let imMeerBH=true;
+for(const shBH of schBH){ const sgx=Math.floor(shBH.x/TILE), sgy=Math.floor(shBH.y/TILE); if(S.map[sgy*MW+sgx]!==TC.WATER) imMeerBH=false; }
+ok(imMeerBH,'jedes Schiff liegt wirklich auf Wasser');
+curMap={ type:'bahnhof', seed:11 }; newBattle('usa','veteran');
+const ryBH=railY22bh(), rxBH=rangierX22bh(), dkBH=bahnhofDeko22bh();
+ok(ryBH>=8&&ryBH<MH-8,'das Gleis liegt quer durchs Feld (Reihe '+ryBH+')');
+ok(rxBH>=12&&rxBH<MW-20,'der Rangierhof liegt daneben (Spalte '+rxBH+')');
+ok(dkBH.wagons.length>=4&&dkBH.turm&&dkBH.haus,'Waggons ('+dkBH.wagons.length+'), Wasserturm und Dienstgebaeude stehen im Rangierhof');
+let deltaBH=true;
+for(const sdBH of [11,777,31337]){
+  curMap={ type:'delta', seed:sdBH }; newBattle('usa','veteran');
+  let wBH=0,bBH=0; for(let i=0;i<S.map.length;i++){ if(S.map[i]===TC.WATER) wBH++; if(S.map[i]===TC.BRIDGE) bBH++; }
+  if(wBH<450||bBH<15) deltaBH=false;
+}
+ok(deltaBH,'das Flussdelta faechert sich in viele Wasser-Arme mit Bruecken (je Seed mindestens 450 Wasser- und 15 Bruecken-Kacheln)');
+curMap={ type:'moor', seed:11 }; newBattle('usa','veteran');
+ok(S.biome==='moor','das Hochmoor hat seinen eigenen Look');
+let bMoorBH=0; for(let i=0;i<S.map.length;i++){ if(S.map[i]===TC.BRIDGE) bMoorBH++; }
+ok(bMoorBH===0,'im Hochmoor gibt es keine Bruecken, dafuer Engstellen');
+ok(torfOrte22bh().length>=4,'die Torfstapel stehen am Wasser ('+torfOrte22bh().length+' Stapel)');
+started=true;
+KG3D._st.on=true;
+curMap={ type:'hafen', seed:11 }; newBattle('usa','veteran');
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.schiffN22bh===3,'in der Raum-Ansicht schwimmen zwei Frachter und der Kran steht am Kai ('+KG3D._st.schiffN22bh+' Koerper)');
+ok(KG3D._st.gueterN22bh===0&&KG3D._st.torfN22bh===0,'auf der Hafen-Karte stehen keine Bahnhofs- oder Moor-Koerper');
+curMap={ type:'bahnhof', seed:11 }; newBattle('usa','veteran');
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.gueterN22bh===7,'im Rangierhof stehen fuenf Waggons, der Wasserturm und das Dienstgebaeude ('+KG3D._st.gueterN22bh+' Koerper)');
+ok(KG3D._st.schiffN22bh===0&&KG3D._st.torfN22bh===0,'auf der Bahnhofs-Karte stehen keine Hafen- oder Moor-Koerper');
+curMap={ type:'moor', seed:11 }; newBattle('usa','veteran');
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync(); KG3D.frame();
+ok(KG3D._st.ok===true&&KG3D._st.torfN22bh===5,'fuenf Torfstapel stehen in der Raum-Ansicht am Wasser');
+ok(KG3D._st.bldgN>24000,'die Raum-Ansicht baut die Moor-Karte voll ('+KG3D._st.bldgN+' Vertices)');
+KG3D._st.on=false;
+
+// ==== 96. V22bi: 3D-Optik: Feuerbaelle mit Kratern, Kamera-Drehen, Schraeg-Fallback ====
+section('V22bi: 3D-Optik: Feuerbaelle mit Kratern, Kamera-Drehen, Schraeg-Ansicht ohne WebGL');
+const gjBI=fs.readFileSync(GAME_PATH,'utf8');
+const cssBI=fs.readFileSync(CANVAS_PATH,'utf8');
+ok(count(gjBI,'V22bi:')===23&&count(gjBI,'V22bi')===23,'23 V22bi-Markierungen im Spiel-Code');
+ok(count(cssBI,'V22bi')===26&&count(cssBI,'V22bi:')===24,'26 V22bi-Stellen im Canvas (23 im Spiel-Code, 2 Spiel-Stand-Zeilen, 1 HTML-Kommentar)');
+ok(count(cssBI,'Spiel-Stand: V22bi · 8. Dezember 2026')===2,'beide Spiel-Stand-Zeilen zeigen V22bi vom 8. Dezember 2026');
+ok(cssBI.indexOf('<!-- V22bi: 3D-Optik')>0,'der HTML-Kommentar nennt die Optik-Runde');
+ok(cssBI.indexOf('hinterlassen bleibende Krater')>0&&cssBI.indexOf('schraege Brett-Ansicht')>0,'die Anleitung erklaert Kamera-Drehen, Krater und Brett-Ansicht');
+ok(count(gjBI,'pushCrater22bi')===3&&count(gjBI,'disc22bi')===3&&count(gjBI,'rotBy')===4&&count(gjBI,'syncTilt')===2&&count(gjBI,'kraterN22bi')===4&&count(cssBI,'rotateX(35deg)')===1,'die 3D-Optik-Helfer stehen im Spiel-Code (Krater-Stoss, Boden-Scheibe, Drehen, Kipp-Ansicht)');
+curMap={ type:'fluss', seed:11 }; newBattle('usa','veteran');
+ok(Array.isArray(S.craters)&&S.craters.length===0,'jede Schlacht startet ohne Krater');
+pushCrater22bi(100,100,false); pushCrater22bi(200,150,true);
+ok(S.craters.length===2&&S.craters[0].big===false&&S.craters[1].big===true,'Truppen-Explosion und Bauwerk-Fall tragen eigene Krater (klein und gross)');
+for(let i=0;i<63;i++) pushCrater22bi(50+i*7,60+i,false);
+ok(S.craters.length===60,'ab 60 Kratern weichen die aeltesten');
+S.fog.fill(3);
+const oeBI=ctx.ellipse;
+let ellBI=0;
+ctx.ellipse=function(ex,ey,erx,ery,erot,est,eend){ if(eend===5.9) ellBI++; }; // V22bi: nur der helle Rand-Lichtbogen der Krater zaehlt (Endwinkel 5,9)
+S.craters.length=0;
+for(let i=0;i<60;i++) S.craters.push({x:50+(i%10)*40,y:60+((i/10)|0)*40,big:(i%5===0)}); // V22bi: 60 Krater als 10-mal-6-Muster, jeder auf seiner eigenen Kachel
+const onBI=KG3D._st.on; KG3D._st.on=false;
+renderCore();
+const fogXBI=1, fogYBI=1; S.fog[fogYBI*MW+fogXBI]=0; // V22bi: der erste Krater liegt auf Kachel (1|1), die stubben wir im Nebel ab
+let ellBI2=0;
+ctx.ellipse=function(ex,ey,erx,ery,erot,est,eend){ if(eend===5.9) ellBI2++; };
+renderCore();
+ctx.ellipse=oeBI; KG3D._st.on=onBI;
+ok(ellBI===60,'die flache Karte zeichnet 60 Krater mit je hellem Rand-Bogen ('+ellBI+' Boegen)');
+ok(ellBI2===59,'im Nebel bleibt der Krater unsichtbar ('+ellBI2+' Boegen)');
+S.fog.fill(3);
+const stBI=KG3D._st;
+const oCEBI=document.createElement;
+document.createElement=function(tag){ const el=oCEBI(tag); el.getContext=function(t2){ return /webgl/i.test(String(t2))?GLM:mkCtx(el); }; return el; };
+stBI.tried=false; stBI.ok=false; stBI.gl=null; stBI.cvG=null; stBI.buf={};
+stBI.on=true; stBI.terKey='x';
+KG3D.init();
+ok(stBI.ok===true,'GL-Mock: die 3D-Engine mountet fuer die Optik-Pruefung');
+const c0BI=KG3D.camCalc(1194,810);
+ok(c0BI.eye[0]===stBI.cx&&c0BI.r[0]===1&&c0BI.r[2]===0&&c0BI.f[0]===0,'bei 0 Grad steht die Kamera exakt wie vor dem Umbau');
+KG3D.rotBy(0.5);
+ok(stBI.rot===0.5,'rotBy dreht die Kamera um 0,5 Radiant');
+const c1BI=KG3D.camCalc(1194,810);
+ok(c1BI.eye[0]!==c0BI.eye[0]&&c1BI.r[0]<1&&c1BI.f[0]!==0,'mit Drehung kreist der Blickpunkt um das Feld');
+stBI.rot=Math.PI/2; stBI.cc=null;
+const vorBI=stBI.cx;
+KG3D.panBy(30,0);
+ok(Math.abs(stBI.cx-vorBI)<1e-6,'bei 90 Grad wandert ein seitlicher Schwenk nicht mehr in x');
+KG3D.battleSync();
+ok(stBI.rot===0,'jede neue Schlacht startet ungedreht');
+pointers['bi1']={x:100,y:100}; pointers['bi2']={x:160,y:100};
+const p1BI=doPinch(null);
+pointers['bi2']={x:100,y:160};
+doPinch(p1BI);
+ok(Math.abs(stBI.rot-1.5708)<0.01,'zwei Finger im 90-Grad-Bogen drehen die Kamera um 90 Grad ('+stBI.rot.toFixed(3)+')');
+delete pointers['bi1']; delete pointers['bi2'];
+curMap={ type:'hafen', seed:11 }; newBattle('usa','veteran');
+S.fog.fill(3); KG3D._st.terKey='';
+KG3D.battleSync(); KG3D.frame();
+ok(stBI.ok===true&&stBI.bldgN>24000,'die Hafen-Karte baut in der Raum-Ansicht voll ('+stBI.bldgN+' Vertices)');
+S.craters.length=0;
+pushCrater22bi(stBI.cx,stBI.cy,true); pushCrater22bi(stBI.cx+80,stBI.cy+40,false); pushCrater22bi(stBI.cx-80,stBI.cy-40,false);
+S.sparks.push({x:stBI.cx,y:stBI.cy,t:0.2,dur:0.8,col:'death'});
+KG3D.frame();
+ok(stBI.kraterN22bi===3&&stBI.fxBN===102,'drei Krater-Scheiben und der Feuerball mit Flammen und Funken stehen im Effekt-Puffer ('+stBI.fxBN+' Ecken)');
+ok(GLM._n.nan===0,'keine NaN in der gedrehten Kamera-Matrix');
+S.sparks.length=0; KG3D.frame();
+ok(stBI.fxBN===36&&stBI.kraterN22bi===3,'ohne Explosion bleiben die drei Krater-Scheiben allein im Puffer (36 Ecken)');
+const okBI=stBI.ok, glBI=stBI.gl, cvgBI=stBI.cvG, bufBI=stBI.buf;
+stBI.ok=false; stBI.tried=true; stBI.on=true; stBI.why='WebGL nicht verfuegbar';
+KG3D.syncBtn();
+ok(stBI.tilt===true&&cv.style.transform==='rotateX(35deg)'&&cv.style.transformOrigin==='50% 100%','ohne WebGL kippt die flache Karte in die schraege Brett-Ansicht');
+ok(stBI.chipTxt.indexOf('Kein WebGL: schraege Ansicht')===0,'der Status-Chip meldet ehrlich die schraege Ansicht statt 3D AUS');
+stBI.on=false; KG3D.syncBtn();
+ok(stBI.tilt===false&&cv.style.transform===''&&cv.style.transformOrigin==='','der 2D-Knopf stellt die flache Karte wieder gerade');
+stBI.ok=okBI; stBI.gl=glBI; stBI.cvG=cvgBI; stBI.buf=bufBI; stBI.on=true;
+document.createElement=oCEBI;
+KG3D.syncBtn();
+
+
+done();
