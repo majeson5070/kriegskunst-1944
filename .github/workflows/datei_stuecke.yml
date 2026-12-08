@@ -1,4 +1,4 @@
-# Abruf-Runde V22bh: alle Stuecke neu bereitstellen
+# Abruf-Runde V22bi: alle Stuecke neu bereitstellen
 name: Datei-Stuecke fuer Abruf
 on:
   push:
