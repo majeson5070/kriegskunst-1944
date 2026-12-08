@@ -5,6 +5,8 @@
 // Figuren EXAKT so aussehen wie im Spiel und mit jedem Spiel-Stand
 // mitgehen. Kein Gefecht, keine Wirtschaft, kein Gegner-Computer,
 // keine Spiel-Menues: die App ist wirklich separat.
+// V22bj: Ansicht-Drehknopf und Zwei-Finger-Drehen (KG3D.rotBy aus dem Spiel),
+// Vorzeige-Explosion mit Feuerball, Funken und bleibendem Krater.
 // WICHTIG: S, SEL, started, terrC, terrC3, TOWNS sind globale Zustaende,
 // der Figuren-Zeichner liest sie von aussen.
 var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
@@ -96,12 +98,13 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     var se=Math.sin(KG3D._st.el);
     var brauch=Math.max((WW*0.72)/(2*tanF*asp),(WH*1.04*se)/(2*tanF));
     KG3D._st.zf=Math.max(0.55,Math.min(1.2,dist0/brauch));
+    KG3D._st.rot=0; KG3D._st.cc=null; // V22bj: Uebersicht zeigt die Parade wieder ungedreht
     KG3D.centerAt(WW/2,WH/2);
   }
   function schauBauen(fac){
     S={ fac:(fac||'british'), biome:'gruen', weather:'klar', seed:SEED, rot:'',
         time:0, squads:[], towns:[], houses:[], kasernes:[], bunkers:[], werks:[],
-        towers:[], sparks:[], arrows:[], map:BODEN, fog:NEBEL };
+        towers:[], sparks:[], arrows:[], craters:[], map:BODEN, fog:NEBEL }; // V22bj: Krater der Vorzeige-Explosionen bleiben stehen
     var cx=WW/2, cy=WH/2, fi=0, ei=0, vi=0, vi2=0;
     REIHEN.forEach(function(kk){ // eigene Armee oben, alle schauen zum Betrachter
       var veh=!!KINDS[kk].veh;
@@ -119,11 +122,19 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     uebersicht();
   }
   function neuBauen(){ // Farben oder Armee gewechselt: Figuren neu backen, Kamera stehen lassen
-    var ax=KG3D._st.cx, ay=KG3D._st.cy, az=KG3D._st.zf;
+    var ax=KG3D._st.cx, ay=KG3D._st.cy, az=KG3D._st.zf, ar22bj=KG3D._st.rot, tk22bj=KG3D._st.terKey;
     KG3D.battleSync();
-    KG3D._st.cx=ax; KG3D._st.cy=ay; KG3D._st.zf=az; KG3D._st.cc=null;
+    KG3D._st.cx=ax; KG3D._st.cy=ay; KG3D._st.zf=az; KG3D._st.rot=ar22bj; KG3D._st.cc=null; // V22bj: die Drehung bleibt beim Armee-Wechsel stehen
+    KG3D._st.terKey=tk22bj; // V22bj: die Schau-Welt bleibt dieselbe, sonst setzt der naechste Bild-Aufruf die Kamera doch wieder zurueck
   }
 
+  function explosion22bj(){ // V22bj: eine Vorzeige-Explosion zwischen den Reihen, der Krater bleibt
+    if(!S) return;
+    var ex=WW/2, ey=WH/2;
+    S.sparks.push({x:ex,y:ey,t:0,dur:0.9,col:'death'});
+    S.craters.push({x:ex,y:ey,big:false});
+    if(S.craters.length>24) S.craters.shift(); // V22bj: hoechstens 24 Krater, die aeltesten weichen
+  }
   // 4) Knöpfe der Schau-Leiste
   var ur=gI('diaUnits');
   if(ur&&ur.appendChild){
@@ -150,6 +161,8 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     if(!q){ infoZeigen(null); var nm=gI('diaName'); if(nm) nm.textContent='Erst eine Einheit antippen'; return; }
     q.face+=Math.PI/4; // der Stempel im Zeichner baut die Figur im naechsten Bild neu
   };
+  var dr22=gI('diaDreh'); if(dr22) dr22.onclick=function(){ KG3D.rotBy(Math.PI/4); }; // V22bj: Ansicht-Knopf dreht die Kamera um 45 Grad
+  var bo22=gI('diaBoom'); if(bo22) bo22.onclick=function(){ explosion22bj(); }; // V22bj: Explosions-Knopf
   var zi=gI('diaZin'); if(zi) zi.onclick=function(){ KG3D.zoomBy(1.35); };
   var zo=gI('diaZout'); if(zo) zo.onclick=function(){ KG3D.zoomBy(1/1.35); };
   var r=gI('diaReset'); if(r) r.onclick=function(){ uebersicht(); };
@@ -161,13 +174,14 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
   });
 
   // 5) Finger und Maus: schieben, zwei Finger fuer Zoom, Antippen waehlt eine Einheit.
-  var P={}, pinchD=0, downT=0, bewegt=0, einzel=true;
+  var P={}, pinchD=0, pinchA=null, downT=0, bewegt=0, einzel=true; // V22bj: pinchA = Finger-Winkel der Zwei-Finger-Drehung
   function anzahl(){ var n=0; for(var k in P) n++; return n; }
   function onDown(e){
     P[e.pointerId]={x:e.clientX,y:e.clientY};
     if(anzahl()===1){ downT=Date.now(); bewegt=0; einzel=true; }
     if(anzahl()===2){ einzel=false; var ks=Object.keys(P);
-      pinchD=Math.hypot(P[ks[0]].x-P[ks[1]].x,P[ks[0]].y-P[ks[1]].y); }
+      pinchD=Math.hypot(P[ks[0]].x-P[ks[1]].x,P[ks[0]].y-P[ks[1]].y);
+      pinchA=Math.atan2(P[ks[1]].y-P[ks[0]].y,P[ks[1]].x-P[ks[0]].x); } // V22bj: Finger-Winkel fuer das Kamera-Drehen
     if(e.preventDefault) e.preventDefault();
   }
   function onMove(e){
@@ -181,6 +195,11 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
       var nd=Math.hypot(P[ks[0]].x-P[ks[1]].x,P[ks[0]].y-P[ks[1]].y);
       if(pinchD>0&&nd>0) KG3D.zoomBy(nd/pinchD);
       pinchD=nd;
+      var na22bj=Math.atan2(P[ks[1]].y-P[ks[0]].y,P[ks[1]].x-P[ks[0]].x); // V22bj: zwei Finger drehen die Kamera ums Feld
+      if(pinchA!==null){ var dA22bj=na22bj-pinchA;
+        while(dA22bj>Math.PI) dA22bj-=Math.PI*2; while(dA22bj<-Math.PI) dA22bj+=Math.PI*2;
+        if(dA22bj>0.02||dA22bj<-0.02) KG3D.rotBy(dA22bj); }
+      pinchA=na22bj;
       return;
     }
     p.x=e.clientX; p.y=e.clientY;
@@ -188,7 +207,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
   function onUp(e){
     var warEinzel=(anzahl()===1&&einzel);
     var px=P[e.pointerId]?P[e.pointerId].x:e.clientX, py=P[e.pointerId]?P[e.pointerId].y:e.clientY;
-    delete P[e.pointerId]; if(anzahl()===0) pinchD=0;
+    delete P[e.pointerId]; if(anzahl()===0){ pinchD=0; pinchA=null; } // V22bj: Finger-Winkel mit dem Griff zuruecksetzen
     if(warEinzel&&bewegt<10&&Date.now()-downT<450){ // Tipp: naechste Einheit suchen
       var w=KG3D.pick(px,py), q=null, bd=60;
       S.squads.forEach(function(t){ var dd=Math.hypot(t.x-w.x,t.y-w.y); if(dd<bd){ bd=dd; q=t; } });
@@ -200,7 +219,7 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
       cv.addEventListener('pointerdown',onDown);
       cv.addEventListener('pointermove',onMove);
       cv.addEventListener('pointerup',onUp);
-      cv.addEventListener('pointercancel',function(e){ delete P[e.pointerId]; pinchD=0; });
+      cv.addEventListener('pointercancel',function(e){ delete P[e.pointerId]; pinchD=0; pinchA=null; }); // V22bj
       cv.addEventListener('wheel',function(e){ if(e.preventDefault) e.preventDefault(); KG3D.zoomBy(e.deltaY<0?1.18:1/1.18); },{passive:false});
     }catch(e){}
   }
@@ -215,6 +234,10 @@ var S=null, SEL=[], started=false, terrC=null, terrC3=null, TOWNS=[{x:0,y:0}];
     try{
       var dt=lastT?Math.min(0.1,Math.max(0,(t-lastT))/1000):0.016; lastT=t;
       if(S) S.time+=dt; // nur die Uhr fuer den Schritt-Takt, nichts weiter
+      if(S&&S.sparks&&S.sparks.length){ // V22bj: die Vorzeige-Explosion lebt: Feuerball und Funken laufen ab, der Krater bleibt
+        for(var si22=0;si22<S.sparks.length;si22++) S.sparks[si22].t+=dt;
+        S.sparks=S.sparks.filter(function(sp22){ return sp22.t<sp22.dur; });
+      }
       if(KG3D.active()) KG3D.frame();
     }catch(e){ fehler(e); return; }
     raf(schleife);

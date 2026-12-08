@@ -79,7 +79,7 @@ function mkEl(id,tag){
 }
 const REG={};
 ['cv','stage','diaTop','diaName','diaInfo','diaTopSpitz','diaArmy','diaBar','diaUnits','diaMarch','diaTurn',
- 'diaZin','diaZout','diaReset','diaCloth','diaCloth2','diaHelm','diaSkin','diaStd','diaSpiel','diaSub','diaErr']
+ 'diaZin','diaZout','diaReset','diaDreh','diaBoom','diaCloth','diaCloth2','diaHelm','diaSkin','diaStd','diaSpiel','diaSub','diaErr'] // V22bj: Ansicht-Drehknopf und Explosions-Knopf dazu
 .forEach(function(id){ REG[id]=mkEl(id, id==='cv'?'canvas':'div'); });
 REG.stage.appendChild(REG.cv);
 REG.diaSpiel.href='https://majeson5070.github.io/';
@@ -207,6 +207,32 @@ REG.diaStd.onclick();
 ok(FPAL.british.cloth===alt,'Standard-Farben stellen das Original zurueck');
 ok(FPAL.canada.cloth!==FPAL.british.cloth,'die Armeen behalten eigene Farben');
 
+// ---- V22bj: Ansicht drehen und Explosion ----
+abschnitt('V22bj: Ansicht drehen und Explosion');
+KG3D._st.rot=0; KG3D._st.cc=null;
+ok(Array.isArray(S.craters)&&S.craters.length===0,'die Schau startet ohne Krater');
+REG.diaDreh.onclick();
+ok(Math.abs(KG3D._st.rot-Math.PI/4)<0.001,'Ansicht-Knopf dreht die Kamera um 45 Grad (rot '+KG3D._st.rot.toFixed(3)+')');
+REG.diaDreh.onclick(); REG.diaDreh.onclick(); REG.diaDreh.onclick(); // V22bj: vier Klicks zusammen sind 180 Grad
+ok(Math.abs(KG3D._st.rot-Math.PI)<0.01,'dreimal weiter bringt die Kamera auf die Rueckseite (rot '+KG3D._st.rot.toFixed(3)+')');
+var nanD22=0; rafCB(1600); S.time+=0.05;
+ok(GLM._n.nan===0,'die gedrehte Kamera zeichnet ohne NaN');
+REG.diaArmy.onclick(); // V22bj: der Armee-Wechsel darf die Drehung nicht wegwerfen
+ok(S.fac!=='british'&&Math.abs(KG3D._st.rot-Math.PI)<0.01,'Armee-Wechsel haelt die Kamera-Drehung (rot '+KG3D._st.rot.toFixed(3)+')');
+REG.diaArmy.onclick(); REG.diaArmy.onclick(); // V22bj: dritter Klick im Ring, wieder bei den Briten
+ok(S.fac==='british','Ring: wieder bei den Briten');
+REG.diaBoom.onclick();
+ok(S.sparks.length===1&&S.sparks[0].col==='death'&&S.craters.length===1,'Explosions-Knopf legt Feuerball und Krater an');
+rafCB(1650); S.time+=0.05;
+ok(KG3D._st.kraterN22bi===1&&KG3D._st.fxBN>60,'Feuerball mit Flammen, Funken und Krater-Scheibe im Puffer ('+KG3D._st.fxBN+' Ecken)');
+for(var tE=1700;tE<=3600;tE+=50){ rafCB(tE); S.time+=0.05; }
+ok(S.sparks.length===0&&S.craters.length===1,'der Feuerball klingt ab, der Krater bleibt');
+rafCB(3650); S.time+=0.05;
+ok(KG3D._st.kraterN22bi===1&&KG3D._st.fxBN===12,'der Krater steht allein im Puffer (12 Ecken)');
+REG.diaReset.onclick();
+ok(KG3D._st.rot===0,'Uebersicht stellt die ungedrehte Ansicht wieder her');
+ok(html.indexOf('Ansicht drehen')>0&&html.indexOf('Explosion')>0,'die neuen Knoepfe stehen in der Leiste');
+
 // ---- Wracks: kein ausgebrannter Panzer mitten in der Parade ----
 abschnitt('Rand-Bedingungen');
 (function(){
@@ -223,7 +249,7 @@ abschnitt('Rand-Bedingungen');
   ok(schlecht===0,'kein Wrack in der Parade (Abstaende '+info.join('/')+' px)');
 })();
 ok(REG.diaSpiel.href==='https://majeson5070.github.io/','Link zum Spiel zeigt auf die Live-Seite');
-ok(html.indexOf('Diorama D3 · Spiel-Stand: V22aq')>0,'Fusszeile nennt den App-Stand');
+ok(html.indexOf('Diorama D3 · Spiel-Stand: V22bi')>0,'Fusszeile nennt den App-Stand'); // V22bj: das Diorama steht auf dem Spiel-Stand V22bi
 
 // ---- Spiel-Logik darf NICHT drin sein ----
 abschnitt('Wirklich separat');

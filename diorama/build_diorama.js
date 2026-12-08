@@ -46,7 +46,7 @@ function block(m,ende){ // vom Marker bis zur ersten Zeile, die mit ende beginnt
 }
 
 const teile=[];
-teile.push('// ==== Diorama D3: Figuren-Schau, automatisch gebaut aus dem Spiel-Stand V22aq ====');
+teile.push('// ==== Diorama D3: Figuren-Schau, automatisch gebaut aus dem Spiel-Stand V22bi ===='); // V22bj: mit jedem Spiel-Stand mitgezogen
 teile.push('// Nur der Figuren-Zeichner und die Einheiten-Daten. Diese App ist ein eigenes');
 teile.push('// Programm ohne Spiel-Logik: kein Gefecht, keine Wirtschaft, kein Gegner-Computer.');
 // --- Daten und Helfer aus dem Spiel (Reihenfolge: erst Daten, dann Funktionen) ---
@@ -132,6 +132,9 @@ const html='<'+''+'!DOCTYPE html>\n'+
 '  <div class="drow">\n'+
 '    <button id="diaMarch" class="dbtn">Bild: MARSCH</button>\n'+
 '    <button id="diaTurn" class="dbtn">Drehen</button>\n'+
+'    <button id="diaDreh" class="dbtn">Ansicht drehen</button>\n'+ // V22bj: die Kamera um 45 Grad ums Feld drehen
+'    <button id="diaBoom" class="dbtn">Explosion</button>\n'+ // V22bj: Vorzeige-Feuerball mit bleibendem Krater
+
 '    <button id="diaZin" class="dbtn">＋</button>\n'+
 '    <button id="diaZout" class="dbtn">－</button>\n'+
 '    <button id="diaReset" class="dbtn">Übersicht</button>\n'+
@@ -145,7 +148,8 @@ const html='<'+''+'!DOCTYPE html>\n'+
 '  </div>\n'+
 '  <div class="drow">\n'+
 '    <a id="diaSpiel" class="dbtn" href="https://majeson5070.github.io/">⚔ ZUM SPIEL</a>\n'+
-'    <span id="diaSub">Diorama D3 · Spiel-Stand: V22aq</span>\n'+
+'    <span id="diaSub">Diorama D3 · Spiel-Stand: V22bi</span>\n'+ // V22bj: der Zeichner kommt aus dem V22bi-Spiel, mit Kamera-Drehen und Kratern
+
 '  </div>\n'+
 '</div>\n'+
 '<div id="diaErr"></div>\n'+
