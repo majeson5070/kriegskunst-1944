@@ -1,0 +1,1129 @@
+R.queue.length)?carNext:carPhaseDone; // V20: erst zusehen, dann Kaempfe und Rundenabschluss
+  if(!CAR.anims.length){ CAR.pending(); } else { drawCareer(); }
+}
+function carNext(){
+  while(CAR&&CAR.queue&&CAR.queue.length){
+    const b=CAR.queue[0]; CAR.queue.shift();
+    if(CAR.divs.indexOf(b.att)<0||CAR.divs.indexOf(b.def)<0) continue;
+    carBattle(b.att,b.def,true); return;
+  }
+  carPhaseDone();
+}
+// ==== V21: Feldzug-Ereignisse (deterministisch je Schauplatz und Runde) ====
+const CAREVENTS=[
+  {key:'regen',      name:'Regenfront',     txt:'Das naechste Gefecht findet im Regen statt. Alle sehen ein Feld weniger.'}
+ ,{key:'nacht',      name:'Stoerangriff',   txt:'Das naechste Gefecht findet bei Nacht statt. Alle sehen ein Feld weniger.'}
+ ,{key:'nachschub',  name:'Nachschub',      txt:'Alle eigenen Divisionen bekommen 5 Staerke.'}
+ ,{key:'sanitaeter', name:'Sanitaets-Team', txt:'Alle eigenen Divisionen bekommen 8 Staerke.'}
+ ,{key:'partisanen', name:'Partisanen',    txt:'Eine Wehrmacht-Division verliert 10 Staerke.'}
+];
+function carEventRoll(){
+  const h1=(((THEATER.key.length*131+CAR.round*977)^0x5f2c)>>>0);
+  if(mulberry32(h1)()>=0.35) return null; // rund 1 von 3 Runden bringt ein Ereignis
+  const h2=(((THEATER.key.length*173+CAR.round*1013)^0x2e9d)>>>0);
+  return CAREVENTS[Math.floor(mulberry32(h2)()*CAREVENTS.length)%CAREVENTS.length];
+}
+function carEventApply(ev){
+  if(ev.key==='regen'||ev.key==='nacht'){ CAR.nextWeather=ev.key; }
+  else if(ev.key==='nachschub'||ev.key==='sanitaeter'){
+    const amt=(ev.key==='nachschub')?5:8;
+    CAR.divs.forEach(function(d){ if(d.side==='p') d.str=Math.min(100,d.str+amt); });
+  } else if(ev.key==='partisanen'){
+    const es=CAR.divs.filter(function(d){ return d.side==='e'; });
+    if(es.length){ const s=es[CAR.round%es.length]; s.str=Math.max(25,s.str-10); }
+  }
+  carCInfo('EREIGNIS · '+ev.name+': '+ev.txt);
+}
+function carPhaseDone(){
+  CAR.round++;
+  CAR.divs.forEach(function(d){ d.moved=false; d.str=Math.min(100,d.str+10); });
+  const pR=THEATER.pReinR||3; // Normandie: alliierte Wellen treffen schneller ein
+  if(CAR.round%pR===0){ // alliierte Verstärkung an freiem Strand (sonst an der Anlandungs-Kante)
+    const spots=[];
+    for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
+      if(cIsBeach(cT(x,y))&&!carDivAt(x,y)) spots.push([x,y]);
+    }
+    if(!spots.length) for(const pe of THEATER.pEntry){ if(!carDivAt(pe[0],pe[1])) spots.push(pe); }
+    if(spots.length){
+      const s=spots[(Math.random()*spots.length)|0];
+      CAR.divs.push({id:'p'+CAR.round,side:'p',name:THEATER.pRein[(Math.round(CAR.round/pR)-1)%THEATER.pRein.length],
+        x:s[0],y:s[1],str:70,moved:false});
+      carCInfo(CAR.divs[CAR.divs.length-1].name+' ist als Verstärkung da (Stärke 70).');
+    }
+  }
+  const eR=THEATER.eReinR||2; // Normandie: Wehrmacht kommt langsamer nach
+  if(CAR.round%eR===0){ // Wehrmacht-Verstärkung in freier deutscher Stadt
+    const spots=THEATER.cities.filter(function(q){ return CAR.own[q.x+','+q.y]==='e'&&!carDivAt(q.x,q.y); });
+    if(spots.length){
+      const s=spots[(Math.random()*spots.length)|0];
+      CAR.divs.push({id:'e'+CAR.round,side:'e',name:EReinName(),
+        x:s.x,y:s.y,str:70,moved:false});
+      carCInfo('Wehrmacht-Verstärkung in '+s.name+'.');
+    }
+  }
+  const ev21=carEventRoll(); // V21: Feldzug-Ereignis der neuen Runde
+  if(ev21) carEventApply(ev21);
+  carSave();
+  if(CAR.hard&&CAR.round>HARDR){
+ CAR.timedout=true; carSave(); carFinal('lose'); return; } // V18h: Zeitlimit der schweren Variante
+  if(carFinalCheck()) return;
+  $('scrCareer').classList.remove('hide');
+  drawCareer();
+}
+function EReinName(){ const n=CAR.seq||0; return THEATER.eRein[(Math.round(CAR.round/(THEATER.eReinR||2))-1+n)%THEATER.eRein.length]; }
+// ==== Strategie-Karte zeichnen ====
+const carCtx=document.getElementById('carCv').getContext('2d');
+// V21e: iPad und grosse Bildschirme: Strategie-Karte doppelt aufloesen (bleibt scharf im grossen Format)
+// V21f: Schwellwert 768 deckt auch iPad-Hochformat ab (834 px breit)
+function carSF(){ return ((window.innerWidth||0)>=768?2:1); }
+function carSfInit(){ const f=carSF(); const el=document.getElementById('carCv'); el.width=CW*64*f; el.height=CH*64*f; }
+// V21f: Auf grossen Bildschirmen startet die Karte HERANZOOMT (1.45): Verschieben und Zoom in BEIDE Richtungen
+// wirken sofort. Bei Stufe 1 waere die ganze Karte sichtbar, Pan waere geklemmt und Rauszoomen ein No-Op.
+function carStartZoom(){ return ((window.innerWidth||0)>=768?1.45:1); }
+carSfInit();
+let carZoom=carStartZoom(), carPanX=0, carPanY=0;
+function carClampPan(){
+  const w=CSW*carZoom, h=CSH*carZoom;
+  carPanX=Math.min(0,Math.max(CSW-w,carPanX));
+  carPanY=Math.min(0,Math.max(CSH-h,carPanY));
+}
+function carZoomAt(px,py,f){
+  const nz=Math.min(3.2,Math.max(1,carZoom*f));
+  carPanX=px-(px-carPanX)*(nz/carZoom);
+  carPanY=py-(py-carPanY)*(nz/carZoom);
+  carZoom=nz; carClampPan();
+}
+let carBgCv=null, carBgKey='';
+function carBake(){
+  if(carBgCv&&carBgKey===THEATER.key+'·a3') return carBgCv;
+  const bg=document.createElement('canvas');
+  bg.width=CSW; bg.height=CSH;
+  const c=bg.getContext('2d');
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle='#20313f'; c.fillRect(0,0,CSW,CSH);
+  const cs=64;
+  const P=THEATER.pal||{sea:'#1d2d3b',river:'#3f6d94',land:'#5b6d45',hoch:'#3c5231',stadt:'#7d7463',strand:'#b0a06f'};
+  const deco=THEATER.deco||'berge';
+  const winter=(P.land==='#c2c8c4');
+  const stadtBio=(THEATER.biome==='stadt');
+  const tz=function(x,y){ let h=x*374761393+y*668265263; h=(h^(h>>13))*1274126177; return (((h^(h>>16))>>>0)%1000)/1000; };
+  // Farbe weich abdunkeln/aufhellen (Atlas-Schattierung)
+  const colSh=function(hex,f){
+    const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+    const mixc=function(v){ return Math.max(0,Math.min(255,Math.round(f>0? v+(255-v)*f : v*(1+f)))); };
+    return 'rgb('+mixc(r)+','+mixc(g)+','+mixc(b)+')';
+  };
+  const landNb=function(x,y){ let n=0;
+    for(const d of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){ if(cT(x+d[0],y+d[1])!=='~') n++; }
+    return n; };
+  const cellCol=function(t,x,y){
+    if(t==='~'){ return landNb(x,y)>0 ? colSh(P.sea,0.14) : colSh(P.sea,-0.14); }
+    if(t==='r') return P.river;
+    if(t==='b') return colSh(P.hoch,(tz(x+7,y+3)-0.5)*0.16);
+    if(t==='c'||t==='k') return P.stadt;
+    if(cIsBeach(t)) return P.strand;
+    return colSh(P.land,(tz(x,y)-0.5)*0.12);
+  };
+
+  // Rauschen (deterministisch, salzt je Schauplatz)
+  const sA=THEATER.key.charCodeAt(0)||3, sB=THEATER.key.charCodeAt(1)||7;
+  const nHash=function(x,y){ let h=((x|0)+sA)*374761393+((y|0)+sB)*668265263; h=(h^(h>>13))*1274126177; return (((h^(h>>16))>>>0)%10000)/10000; };
+  const vnoise=function(x,y){ const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const a0=nHash(xi,yi),b0=nHash(xi+1,yi),d0=nHash(xi,yi+1),e0=nHash(xi+1,yi+1);
+    const sx=xf*xf*(3-2*xf), sy=yf*yf*(3-2*yf);
+    return a0+(b0-a0)*sx+(d0-a0)*sy+(a0-b0-d0+e0)*sx*sy; };
+  const fbm=function(x,y){ return vnoise(x,y)*0.5+vnoise(x*2.1+13,y*2.1+7)*0.26+vnoise(x*4.3+31,y*4.3+17)*0.15+vnoise(x*8.9+57,y*8.9+41)*0.09; };
+  // 1) Grundflaechen mit sanfter Platten-Variation
+  for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
+    const t=cT(x,y), px=x*cs, py=y*cs;
+    c.fillStyle=cellCol(t,x,y); c.fillRect(px,py,cs,cs);
+    // Zell-Naht weich machen: keine harten Druckkanten zwischen Landfeldern
+    if(t!=='~'&&t!=='r'){
+      c.fillStyle='rgba(255,252,238,'+(0.03+tz(x,y+11)*0.05).toFixed(3)+')';
+      c.fillRect(px,py,cs,cs*(0.35+tz(x+3,y)*0.4));
+    }
+  }
+  // 1b) Satelliten-Grundtextur: organische Verwitterung ueber alles Land
+  {
+    const TS=8;
+    for(let by=0;by<CSH;by+=TS) for(let bx=0;bx<CSW;bx+=TS){
+      const tx=Math.floor(bx/cs), ty=Math.floor(by/cs); const t=cT(tx,ty);
+      const nz=fbm(bx/41,by/41);
+      if(t==='~'){ if(nz>0.9&&landNb(tx,ty)===0){ c.fillStyle='rgba(255,255,255,'+((nz-0.9)*1.4).toFixed(2)+')'; c.fillRect(bx,by,1.5,1.5); } continue; }
+      if(t==='r') continue;
+      if(stadtBio||t==='c'||t==='k'){
+        const sh2=(nz-0.5)*0.22;
+        c.fillStyle=sh2>0?('rgba(228,224,214,'+sh2.toFixed(3)+')'):('rgba(28,26,22,'+(-sh2).toFixed(3)+')');
+        c.fillRect(bx,by,TS,TS);
+      } else {
+        const sh=(nz-0.5)*0.30;
+        c.fillStyle=sh>0?('rgba(255,248,222,'+sh.toFixed(3)+')'):('rgba(54,44,26,'+(-sh).toFixed(3)+')');
+        c.fillRect(bx,by,TS,TS);
+        if(nz>0.94){ c.fillStyle='rgba(255,252,238,0.35)'; c.fillRect(bx+3,by+3,1.4,1.4); }
+        if(nz<0.06){ c.fillStyle='rgba(40,34,18,0.28)'; c.fillRect(bx+2,by+4,1.6,1.6); }
+      }
+    }
+  }
+  // 1c) Relief-Plastizitaet: Hoehenmodell aus Noise, Licht aus Nordwest
+  {
+    const G=16;
+    for(let sy=0;sy<CSH;sy+=G) for(let sx=0;sx<CSW;sx+=G){
+      const tx2=Math.floor(sx/cs), ty2=Math.floor(sy/cs);
+      const t=cT(tx2,ty2);
+      if(t==='~'||t==='r') continue;
+      const h0=fbm(sx/38,sy/38), hx2=fbm((sx+G)/38,sy/38), hy2=fbm(sx/38,(sy+G)/38);
+      const sl=(h0-hx2)+(h0-hy2); // Hanglage: + Licht, - Schatten
+      if(sl>0.02){ c.fillStyle='rgba(255,250,228,'+Math.min(0.13,sl*0.30).toFixed(3)+')'; c.fillRect(sx,sy,G,G); }
+      else if(sl<-0.02){ c.fillStyle='rgba(22,18,10,'+Math.min(0.15,-sl*0.32).toFixed(3)+')'; c.fillRect(sx,sy,G,G); }
+    }
+  }
+  // 2) Meer: 3 Wellenbaender + Kuestenschaum; Fluesse: Uferschatten + Stroemung
+  for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
+    const t=cT(x,y), px=x*cs, py=y*cs, r1=tz(x,y);
+    if(t==='~'){
+      const nb=landNb(x,y);
+      const shoal=fbm(px/29,py/29);
+      if(shoal>0.74){ c.fillStyle='rgba(121,192,186,'+Math.min(0.5,(shoal-0.74)*1.6).toFixed(3)+')'; c.beginPath(); c.ellipse(px+cs/2,py+cs/2,19,11,0.35,0,7); c.fill(); }
+      if(shoal<0.16){ c.fillStyle='rgba(6,16,30,0.20)'; c.fillRect(px+4,py+4,cs-8,cs-8); }
+      if(nb>0){ c.strokeStyle='rgba(255,255,250,0.28)'; c.lineWidth=1.2;
+        const fy=py+cs*0.35+r1*18;
+        c.beginPath(); c.moveTo(px+4,fy); c.quadraticCurveTo(px+cs/2,fy-3,px+cs-4,fy); c.stroke();
+      }
+      c.strokeStyle='rgba(255,255,255,0.10)'; c.lineWidth=1.2;
+      for(let w=0;w<3;w++){
+        const wy=py+8+w*19+r1*12;
+        c.beginPath(); c.moveTo(px+5,wy);
+        c.quadraticCurveTo(px+cs/2,wy-(3+w),px+cs-5,wy);
+        c.stroke();
+      }
+    } else if(t==='r'){
+      const hor=(cT(x-1,y)==='r'||cT(x+1,y)==='r');
+      // Flufer: dunkle Bank, js Lichtkante
+      c.fillStyle='rgba(18,26,22,0.22)';
+      if(cT(x,y-1)!=='r'&&cT(x,y-1)!=='~') c.fillRect(px,py,cs,4);
+      if(cT(x,y+1)!=='r'&&cT(x,y+1)!=='~') c.fillRect(px,py+cs-4,cs,4);
+      if(cT(x-1,y)!=='r'&&cT(x-1,y)!=='~') c.fillRect(px,py,4,cs);
+      if(cT(x+1,y)!=='r'&&cT(x+1,y)!=='~') c.fillRect(px+cs-4,py,4,cs);
+      c.fillStyle='rgba(84,122,56,0.42)';
+      if(cT(x,y-1)!=='r'&&cT(x,y-1)!=='~') c.fillRect(px,py-3.4,cs,3.4);
+      if(cT(x,y+1)!=='r'&&cT(x,y+1)!=='~') c.fillRect(px,py+cs,cs,3.4);
+      if(cT(x-1,y)!=='r'&&cT(x-1,y)!=='~') c.fillRect(px-3.4,py,3.4,cs);
+      if(cT(x+1,y)!=='r'&&cT(x+1,y)!=='~') c.fillRect(px+cs,py,3.4,cs);
+      c.strokeStyle='rgba(255,255,255,0.20)'; c.lineWidth=1.6;
+      if(hor){
+        const w1=py+cs*0.38, w2=py+cs*0.66;
+        c.beginPath(); c.moveTo(px+4,w1); c.quadraticCurveTo(px+cs/2,w1-3,px+cs-4,w1+2); c.stroke();
+        c.beginPath(); c.moveTo(px+4,w2); c.quadraticCurveTo(px+cs/2,w2+3,px+cs-4,w2-2); c.stroke();
+      } else {
+        const w1=px+cs*0.38, w2=px+cs*0.66;
+        c.beginPath(); c.moveTo(w1,py+4); c.quadraticCurveTo(w1-3,py+cs/2,w1+2,py+cs-4); c.stroke();
+        c.beginPath(); c.moveTo(w2,py+4); c.quadraticCurveTo(w2+3,py+cs/2,w2-2,py+cs-4); c.stroke();
+      }
+    }
+  }
+  // 3) Kueste: geschwungene Schaumlinie statt Streifen
+  for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
+    const t=cT(x,y);
+    if(t==='~'||t==='r') continue;
+    const px=x*cs, py=y*cs;
+    if(cT(x,y-1)==='~'||cT(x,y-1)==='r'){
+      c.strokeStyle='rgba(255,255,248,0.42)'; c.lineWidth=2.2;
+      c.beginPath(); c.moveTo(px,py+2);
+      c.quadraticCurveTo(px+cs/4,py-1,px+cs/2,py+2.5);
+      c.quadraticCurveTo(px+cs*0.75,py+6,px+cs,py+2); c.stroke();
+      c.strokeStyle='rgba(255,255,248,0.16)'; c.lineWidth=4;
+      c.beginPath(); c.moveTo(px,py+6); c.lineTo(px+cs,py+6); c.stroke();
+    }
+    if(cT(x,y+1)==='~'||cT(x,y+1)==='r'){
+      c.strokeStyle='rgba(255,255,248,0.42)'; c.lineWidth=2.2;
+      c.beginPath(); c.moveTo(px,py+cs-2);
+      c.quadraticCurveTo(px+cs/3,py+cs+1,px+cs*0.66,py+cs-3);
+      c.quadraticCurveTo(px+cs*0.85,py+cs-5,px+cs,py+cs-2); c.stroke();
+    }
+    if(cT(x-1,y)==='~'||cT(x-1,y)==='r'){
+      c.strokeStyle='rgba(255,255,248,0.42)'; c.lineWidth=2.2;
+      c.beginPath(); c.moveTo(px+2,py);
+      c.quadraticCurveTo(px-1,py+cs/3,px+2.5,py+cs/2);
+      c.quadraticCurveTo(px+6,py+cs*0.75,px+2,py+cs); c.stroke();
+    }
+    if(cT(x+1,y)==='~'||cT(x+1,y)==='r'){
+      c.strokeStyle='rgba(255,255,248,0.42)'; c.lineWidth=2.2;
+      c.beginPath(); c.moveTo(px+cs-2,py);
+      c.quadraticCurveTo(px+cs+1,py+cs/3,px+cs-2.5,py+cs/2);
+      c.quadraticCurveTo(px+cs-6,py+cs*0.75,px+cs-2,py+cs); c.stroke();
+    }
+  }
+  // 4) Vegetation und Relief im Satelliten-Stil (Licht aus Nordwest)
+  const dropSh=function(x,y,r){ c.fillStyle='rgba(24,26,15,0.28)'; c.beginPath(); c.ellipse(x+1.5+r*0.12,y+1.9+r*0.1,r*1.02,Math.max(1.5,r*0.5),0,0,7); c.fill(); };
+  const tree=function(x,y,r,dark,mid,lit){
+    dropSh(x,y,r);
+    c.fillStyle=dark; c.beginPath(); c.arc(x,y,r,0,7); c.fill();
+    c.fillStyle=mid; c.beginPath(); c.arc(x-r*0.16,y-r*0.2,r*0.8,0,7); c.fill();
+    c.fillStyle=lit; c.beginPath(); c.arc(x-r*0.3,y-r*0.36,r*0.5,0,7); c.fill();
+  };
+  const conifer=function(x,y,h2){ // Nadelbaum mit Stamm, zwei Kegeln, Licht und Schatten
+    dropSh(x,y,h2*0.34);
+    c.fillStyle='rgba(40,32,20,0.8)'; c.fillRect(x-0.9,y+h2*0.2,1.8,h2*0.32);
+    c.fillStyle=winter?'#2c4132':'#243d2a';
+    c.beginPath(); c.moveTo(x,y-h2); c.lineTo(x+h2*0.42,y+h2*0.34); c.lineTo(x-h2*0.42,y+h2*0.34); c.closePath(); c.fill();
+    c.fillStyle=winter?'rgba(238,248,252,0.9)':'rgba(112,142,82,0.85)';
+    c.beginPath(); c.moveTo(x,y-h2); c.lineTo(x+h2*0.15,y-h2*0.35); c.lineTo(x-h2*0.15,y-h2*0.35); c.closePath(); c.fill();
+  };
+  const shrub=function(x,y,r0){
+    dropSh(x,y,r0);
+    c.fillStyle='rgba(104,118,64,0.92)'; c.beginPath(); c.arc(x,y,r0,0,7); c.fill();
+    c.fillStyle='rgba(152,166,106,0.85)'; c.beginPath(); c.arc(x-r0*0.3,y-r0*0.3,r0*0.5,0,7); c.fill();
+  };
+  for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
+    const t=cT(x,y);
+    if(t==='~'||t==='r') continue;
+    const px=x*cs, py=y*cs;
+    if(stadtBio){ // Stadt-Satellit: Strassenraster, Dachlandschaft, Parks, Truemmer
+      c.strokeStyle='rgba(228,226,218,0.4)'; c.lineWidth=1.5;
+      c.beginPath();
+      c.moveTo(px,py+18.5); c.lineTo(px+cs,py+18.5);
+      c.moveTo(px,py+45.5); c.lineTo(px+cs,py+45.5);
+      c.moveTo(px+21.5,py); c.lineTo(px+21.5,py+cs);
+      c.moveTo(px+43.5,py); c.lineTo(px+43.5,py+cs);
+      c.stroke();
+      for(let bi2=0;bi2<8;bi2++){
+        const nzt=nHash(x*9+bi2,y*5+2);
+        const hx2=px+3+((tz(x+bi2,y*3)*(cs-13))|0), hy2=py+3+((tz(x*7,y+bi2)*(cs-13))|0);
+        c.fillStyle='rgba(24,22,18,0.4)'; c.fillRect(hx2-1,hy2-1,9,7);
+        c.fillStyle=(nzt>0.66)?'rgba(150,144,134,0.95)':((nzt>0.33)?'rgba(128,122,113,0.95)':'rgba(110,106,98,0.95)');
+        c.fillRect(hx2,hy2,8,6);
+        c.fillStyle='rgba(234,230,218,0.32)'; c.fillRect(hx2,hy2,8,1.3);
+      }
+      if(nHash(x*11,y*13)>0.78){ tree(px+8+nHash(x,y*3)*44, py+8+nHash(x*3,y)*42, 4.2+((nHash(x,y))*2|0), 'rgba(30,48,24,0.9)','#2f4a2a','rgba(98,134,64,0.8)'); }
+      if(t==='b'){ // Truemmerhuegel der Stadt mit Schuttfeld
+        const hx3=px+cs/2, hy3=py+cs-10, hr=20+tz(x,y)*8;
+        c.fillStyle='rgba(16,15,12,0.32)'; c.beginPath(); c.ellipse(hx3+2,hy3+3,hr*0.95,hr*0.5,0,0,7); c.fill();
+        c.fillStyle=colSh(P.hoch,0.14);
+        c.beginPath(); c.moveTo(hx3-hr,hy3); c.quadraticCurveTo(hx3,hy3-hr*0.9,hx3+hr,hy3); c.closePath(); c.fill();
+        c.strokeStyle='rgba(225,220,205,0.3)'; c.lineWidth=1.4;
+        c.beginPath(); c.moveTo(hx3-hr*0.6,hy3-6); c.quadraticCurveTo(hx3,hy3-hr*0.85,hx3+hr*0.55,hy3-8); c.stroke();
+        c.fillStyle='rgba(210,204,188,0.6)';
+        for(let s2=0;s2<7;s2++) c.fillRect(hx3-hr*0.6+tz(x+s2,y)*hr*0.6, hy3-3-tz(y+s2,x)*hr*0.45, 2.2, 2.2);
+      }
+      continue;
+    }
+    if(t==='b'){
+      if(deco==='duenen'){ // Duenenkamm: Luv-Kamm hell, Lee-Facette dunkel
+        for(let d2=0;d2<3;d2++){
+          const dx0=px+10+d2*18+tz(x,d2)*5, dy0=py+24+d2*13, dr=12+tz(d2,y)*6;
+          c.fillStyle=colSh(P.hoch,-0.16);
+          c.beginPath(); c.moveTo(dx0,dy0);
+          c.quadraticCurveTo(dx0+dr*0.45,dy0-dr*0.62,dx0+dr,dy0);
+          c.quadraticCurveTo(dx0+dr*0.45,dy0+dr*0.32,dx0,dy0); c.closePath(); c.fill();
+          c.fillStyle='rgba(255,248,224,0.55)';
+          c.beginPath(); c.moveTo(dx0,dy0); c.quadraticCurveTo(dx0+dr*0.45,dy0-dr*0.62,dx0+dr,dy0);
+          c.quadraticCurveTo(dx0+dr*0.5,dy0-dr*0.25,dx0+dr*0.12,dy0-dr*0.12); c.closePath(); c.fill();
+          c.fillStyle='rgba(120,86,42,0.3)';
+          c.beginPath(); c.moveTo(dx0+dr,dy0); c.quadraticCurveTo(dx0+dr*0.5,dy0+dr*0.5,dx0+dr*0.18,dy0+dr*0.28); c.closePath(); c.fill();
+        }
+        c.strokeStyle='rgba(158,128,72,0.26)'; c.lineWidth=1;
+        for(let r2=0;r2<5;r2++){
+          const ry2=py+6+r2*12+((tz(x,y+r2)*3)|0);
+          c.beginPath(); c.moveTo(px+4,ry2); c.quadraticCurveTo(px+cs/2,ry2-2.5,px+cs-4,ry2-1); c.stroke();
+        }
+      } else if(deco==='hecken'){ // Bocage: Knickwall mit Baumreihen
+        c.strokeStyle='rgba(26,46,20,0.8)'; c.lineWidth=4.5;
+        c.strokeRect(px+5,py+5,cs-10,cs-10);
+        c.strokeStyle='rgba(64,96,42,0.9)'; c.lineWidth=2.2;
+        c.strokeRect(px+6.5,py+6.5,cs-13,cs-13);
+        for(let hi=0;hi<5;hi++){
+          tree(px+7+tz(x,hi+4)*(cs-14), py+7+tz(y,hi+2)*(cs-14), 4.6+tz(x+hi,y)*2.4,
+               'rgba(22,42,20,0.92)','#2f4a26','rgba(104,140,66,0.8)');
+        }
+        shrub(px+cs-9,py+8,2.2); shrub(px+10,py+cs-10,2.4);
+      } else if(deco==='wald'){ // dichter Wald: Kronen-Mosaik mit Lichtflecken
+        c.fillStyle=winter?'rgba(42,58,66,0.45)':'rgba(16,42,20,0.5)';
+        for(let cb=0;cb<3;cb++){ c.beginPath(); c.ellipse(px+16+nHash(x*7+cb,y*3+cb)*32,py+20+nHash(x+cb,y*9+cb)*26,20+cb*4,14+cb*3,0,0,7); c.fill(); }
+        for(let i=0;i<7;i++){
+          const vx=px+6+nHash(x*13+i,y*7)*50, vy=py+7+nHash(x*5,y*17+i)*46, vr=5.4+nHash(x+i*3,y+i)*5.5;
+          tree(vx,vy,vr,winter?'rgba(32,46,34,0.95)':'rgba(20,40,18,0.95)',
+               winter?'#33483a':'#2c4524',
+               winter?'rgba(224,240,246,0.9)':'rgba(96,134,60,0.85)');
+        }
+      } else { // Bergrat mit zwei Facetten, Gesteinsschutt, Schattenwurf
+        const mx=px+cs/2+(tz(x,y)-0.5)*10, my=py+cs-9, h1=30+tz(x,y)*12;
+        const mz=px+cs*0.74, mzh=16+tz(x+5,y)*8;
+        c.fillStyle='rgba(24,26,15,0.30)'; c.beginPath(); c.ellipse(mx+3,my+2,h1*0.95,7,0,0,7); c.fill();
+        c.fillStyle=colSh(P.hoch,-0.24);
+        c.beginPath(); c.moveTo(mx,my-h1); c.lineTo(mx+h1*0.85+7,my); c.lineTo(mx-2,my); c.lineTo(mx,my-h1); c.closePath(); c.fill();
+        c.fillStyle=colSh(P.hoch,0.32);
+        c.beginPath(); c.moveTo(mx,my-h1); c.lineTo(mx-h1*0.8,my); c.lineTo(mx+2,my); c.closePath(); c.fill();
+        c.fillStyle=colSh(P.hoch,0.06);
+        c.beginPath(); c.moveTo(mz,my-mzh); c.lineTo(mz+mzh*0.7,my); c.lineTo(mz-6,my); c.closePath(); c.fill();
+        c.fillStyle='rgba(210,206,196,0.6)';
+        for(let s2=0;s2<8;s2++) c.fillRect(mx-h1*0.5+tz(x+s2,y)*h1*0.7, my-2-tz(y+s2,x)*h1*0.4, 1.8,1.8);
+        c.strokeStyle='rgba(255,252,240,0.5)'; c.lineWidth=1.4;
+        c.beginPath(); c.moveTo(mx,my-h1); c.lineTo(mx-h1*0.35,my-h1*0.28); c.stroke();
+        c.fillStyle=winter?'rgba(250,253,255,0.92)':'rgba(255,250,232,0.3)';
+        c.beginPath(); c.moveTo(mx,my-h1); c.lineTo(mx-h1*0.24,my-h1*0.66); c.lineTo(mx+h1*0.2,my-h1*0.6); c.closePath(); c.fill();
+      }
+      continue;
+    }
+    // offenes Land
+    if(deco==='duenen'){
+      c.strokeStyle='rgba(255,255,240,0.10)'; c.lineWidth=1;
+      for(let r2=0;r2<4;r2++){
+        const ry2=py+8+r2*14+((tz(x,y+r2)*4)|0);
+        c.beginPath(); c.moveTo(px+5,ry2); c.quadraticCurveTo(px+cs/2,ry2-2,px+cs-5,ry2+1); c.stroke();
+      }
+      if(fbm(x*2.1,y*1.3)>0.78){ c.fillStyle='rgba(126,98,54,0.35)';
+        for(let g2=0;g2<5;g2++) c.fillRect(px+6+tz(x+g2,y)*50,py+8+tz(x,y+g2)*46,1.8,1.8); }
+      if(nHash(x*5,y*9)>0.8){ shrub(px+8+nHash(x,y*3)*40, py+10+nHash(x*3,y)*38, 2.6); }
+      if(nHash(x*29,y*31)>0.9){ tree(px+30,py+30,4.2,'rgba(56,66,34,0.85)','#4a5a2e','rgba(132,148,88,0.8)'); }
+    } else if(deco==='hecken'){
+      const fld=fbm(x*1.7+3,y*1.9+11);
+      if(fld>0.46){ // Acker-Parzelle mit Knick an der Nordkante
+        const fw=(cs-8)*(0.5+fld*0.4);
+        c.fillStyle=(fld>0.72)?'rgba(206,192,124,0.5)':'rgba(58,94,52,0.45)';
+        c.fillRect(px+4,py+4,fw,cs-8);
+        c.strokeStyle='rgba(34,54,28,0.5)'; c.lineWidth=1; c.strokeRect(px+4,py+4,fw,cs-8);
+        c.strokeStyle='rgba(26,44,20,0.75)'; c.lineWidth=2.6;
+        c.beginPath(); c.moveTo(px+4,py+3); c.lineTo(px+4+fw,py+3); c.stroke();
+        c.strokeStyle='rgba(70,102,46,0.9)'; c.lineWidth=1.6;
+        c.beginPath(); c.moveTo(px+5,py+3); c.lineTo(px+5+fw,py+3); c.stroke();
+      } else { // Gruenland mit Grasnarben
+        c.strokeStyle='rgba(96,128,58,0.4)'; c.lineWidth=1;
+        for(let g2=0;g2<8;g2++){
+          const gx=px+5+tz(x*3+g2,y)*52, gy=py+6+tz(x,y*3+g2)*48;
+          c.beginPath(); c.moveTo(gx,gy); c.lineTo(gx+1.4,gy-2.4); c.stroke();
+        }
+      }
+      if(nHash(x*7,y*3)>0.62){ tree(px+10+nHash(x,y)*40, py+12+nHash(x*2,y)*36, 5+nHash(x,y*5)*3,
+        'rgba(22,42,20,0.9)','#2f4a26','rgba(104,140,66,0.75)'); }
+      if(nHash(x*17,y*23)>0.86){ shrub(px+8+nHash(x*9,y)*44,py+10+nHash(x,y*9)*40,2.3); }
+    } else if(deco==='wald'){
+      if(nHash(x*3,y*5)>0.5){ conifer(px+8+nHash(x,y*3)*44, py+10+nHash(x*3,y)*40, 11+nHash(x,y)*7); }
+      if(nHash(x*13,y*19)>0.68){ tree(px+10+nHash(x*5,y)*40, py+10+nHash(x,y*7)*40, 5+nHash(x,y)*3,
+        'rgba(22,42,20,0.9)','#2c4524','rgba(100,136,64,0.8)'); }
+      if(winter&&nHash(x*4,y*6)>0.4){ c.fillStyle='rgba(246,250,253,0.5)';
+        c.fillRect(px+6,py+6+((nHash(x,y)*40)|0),cs-12,4+((nHash(x*2,y)*6)|0)); }
+    } else {
+      const fld=fbm(x*1.3+7,y*1.6+5);
+      if(fld>0.5){ // Feldparzellen im Mittelgebirge
+        c.fillStyle=(fld>0.75)?'rgba(180,200,116,0.4)':'rgba(86,112,62,0.45)';
+        c.fillRect(px+5,py+7,(cs-10)*(0.5+fld*0.42),cs-14);
+        c.strokeStyle='rgba(40,56,30,0.45)'; c.lineWidth=1;
+        c.strokeRect(px+5,py+7,(cs-10)*(0.5+fld*0.42),cs-14);
+      }
+      if(nHash(x*3+1,y*5)>0.5){ conifer(px+8+nHash(x,y*7)*42, py+10+nHash(x*7,y)*40, 8+nHash(x,y)*5); }
+      if(nHash(x*5,y*11)>0.78){ tree(px+10+nHash(x*3,y)*40, py+10+nHash(x,y*3)*40, 5,
+        'rgba(24,44,22,0.9)','#31492c','rgba(104,140,66,0.75)'); }
+      c.strokeStyle='rgba(70,90,46,0.26)'; c.lineWidth=1;
+      for(let g2=0;g2<6;g2++){
+        const gx=px+6+tz(x*2+g2,y)*50, gy=py+8+tz(x,y*2+g2)*44;
+        c.beginPath(); c.moveTo(gx,gy); c.lineTo(gx+1.2,gy-2); c.stroke();
+      }
+    }
+  }
+  // 4b) Verkehrswege und Landschafts-Extras (nur wo der Schauplatz sie kennt)
+  if(THEATER.strassen){
+    for(const st of THEATER.strassen){
+      c.strokeStyle='rgba(240,230,205,0.5)'; c.lineWidth=3.4;
+      c.beginPath();
+      c.moveTo(st.pts[0][0]*cs,st.pts[0][1]*cs);
+      for(let i=1;i<st.pts.length;i++){
+        const a=st.pts[i-1], b2=st.pts[i];
+        c.quadraticCurveTo((a[0]+b2[0])/2*cs+7,(a[1]+b2[1])/2*cs+3,b2[0]*cs,b2[1]*cs);
+      }
+      c.stroke();
+      c.strokeStyle='rgba(120,98,58,0.4)'; c.lineWidth=0.9; c.setLineDash([5,7]); c.stroke(); c.setLineDash([]);
+      const bad=st.badge||st.pts[st.pts.length-1];
+      c.fillStyle='rgba(244,234,213,0.92)';
+      c.beginPath(); c.arc(bad[0]*cs,bad[1]*cs,8.5,0,7); c.fill();
+      c.strokeStyle='rgba(60,50,35,0.7)'; c.lineWidth=1; c.stroke();
+      c.fillStyle='#1f2430'; c.font='bold 8px system-ui'; c.textAlign='center';
+      c.fillText(String(st.nr),bad[0]*cs,bad[1]*cs+2.8); c.textAlign='left';
+    }
+  }
+  if(THEATER.bahn){ // Bahnlinie parallel zur Kueste mit Schwellen
+    const by1=1.42*cs;
+    for(let x=0;x<CW;x++){
+      if(cT(x,1)==='~') continue;
+      const px=x*cs;
+      c.strokeStyle='rgba(60,45,28,0.72)'; c.lineWidth=1.1;
+      for(let k2=0;k2<5;k2++){ c.beginPath(); c.moveTo(px+4+k2*13,by1-5.5); c.lineTo(px+4+k2*13,by1+5.5); c.stroke(); }
+      c.strokeStyle='rgba(40,30,18,0.85)'; c.lineWidth=1.8;
+      c.beginPath(); c.moveTo(px,by1-3.6); c.lineTo(px+cs,by1-3.6); c.stroke();
+      c.beginPath(); c.moveTo(px,by1+3.6); c.lineTo(px+cs,by1+3.6); c.stroke();
+    }
+  }
+  if(THEATER.wadis){ // trockene Flussbetten (Wadis) mit Vegetationsflecken
+    for(let y2=4;y2<CH;y2++) for(let x2=0;x2<CW;x2++){
+      const t2=cT(x2,y2);
+      if(t2==='~'||t2==='r'||t2==='c'||t2==='k') continue;
+      if(tz(x2*3,y2*7)<0.6) continue;
+      const px=x2*cs, py=y2*cs, wy=py+20+tz(x2,y2+5)*24;
+      c.strokeStyle='rgba(112,88,52,0.42)'; c.lineWidth=1.7;
+      c.beginPath(); c.moveTo(px+4,wy);
+      c.quadraticCurveTo(px+cs*0.4,wy+9,px+cs*0.72,wy-3);
+      c.quadraticCurveTo(px+cs*0.9,wy-8,px+cs-3,wy-1); c.stroke();
+      c.fillStyle='rgba(96,74,44,0.3)'; c.fillRect(px+cs*0.35,wy+5,7,2); c.fillRect(px+cs*0.66,wy-6,7,2);
+      c.fillStyle='rgba(112,134,72,0.75)';
+      c.fillRect(px+cs*0.44,wy+1,4,2.5); c.fillRect(px+cs*0.62,wy-4,4,2); c.fillRect(px+cs*0.8,wy-7,4,2);
+    }
+  }
+  if(!THEATER.strassen&&THEATER.cities&&THEATER.cities.length>1){ // Feldwege zwischen den Staedten
+    for(let i=0;i<THEATER.cities.length-1;i++){
+      const a2=THEATER.cities[i], b3=THEATER.cities[i+1];
+      const ax2=a2.x*cs+cs/2, ay2=a2.y*cs+cs/2, bx2=b3.x*cs+cs/2, by2=b3.y*cs+cs/2;
+      c.strokeStyle='rgba(206,192,160,0.26)'; c.lineWidth=2.4;
+      c.beginPath(); c.moveTo(ax2,ay2);
+      const mx2=(ax2+bx2)/2+10+(tz(i,7)*30-15), my2=(ay2+by2)/2+12+(tz(i,13)*30-15);
+      c.quadraticCurveTo(mx2,my2,bx2,by2); c.stroke();
+      c.strokeStyle='rgba(120,104,74,0.30)'; c.lineWidth=0.8; c.setLineDash([7,9]); c.stroke(); c.setLineDash([]);
+    }
+  }
+  if(THEATER.delta){ // gruene Kulturlandschaft (Nildelta) um Alexandria
+    for(let y2=1;y2<=2;y2++) for(let x2=8;x2<=10;x2++){
+      const t2=cT(x2,y2);
+      if(t2==='~'||t2==='r') continue;
+      const px=x2*cs, py=y2*cs;
+      c.fillStyle='rgba(96,120,62,0.34)'; c.fillRect(px,py,cs,cs);
+      c.strokeStyle='rgba(64,86,40,0.42)'; c.lineWidth=1;
+      for(let f2=0;f2<4;f2++){ c.strokeRect(px+4+f2*15,py+6+(f2%2)*9,13,26-((f2%3)*7)); }
+    }
+  }
+  // 5) Staedte: Platz, Haeuserzeile, Kirche, Hafen, Bruecke
+  for(const ci of THEATER.cities){
+    const px=ci.x*cs, py=ci.y*cs, cx2=px+cs/2, cy2=py+cs/2;
+    c.fillStyle=winter?'rgba(238,241,240,0.22)':'rgba(255,246,220,0.20)';
+    c.beginPath(); c.ellipse(cx2-1,cy2,ci.big?36:26,ci.big?27:19,0,0,7); c.fill();
+    if(ci.bridge){ // Steinbruecke mit Joch und Brückengeländer
+      const hor=(cT(ci.x-1,ci.y)==='r'||cT(ci.x+1,ci.y)==='r');
+      c.fillStyle='#6b4f36';
+      if(hor){ c.fillRect(px+2,py+cs/2-7,cs-4,14); c.fillStyle='#523a26'; c.fillRect(px+2,py+cs/2+4,cs-4,3); }
+      else { c.fillRect(px+cs/2-7,py+2,14,cs-4); c.fillStyle='#523a26'; c.fillRect(px+cs/2+4,py+2,3,cs-4); }
+      c.strokeStyle='rgba(30,22,14,0.7)'; c.lineWidth=1.2;
+      if(hor){ for(let i=0;i<4;i++){ c.beginPath(); c.moveTo(px+8+i*14,py+cs/2-7); c.lineTo(px+8+i*14,py+cs/2+7); c.stroke(); }
+        c.beginPath(); c.moveTo(px+3,py+cs/2-9); c.lineTo(px+cs-3,py+cs/2-9); c.stroke();
+      } else { for(let i=0;i<4;i++){ c.beginPath(); c.moveTo(px+cs/2-7,py+8+i*14); c.lineTo(px+cs/2+7,py+8+i*14); c.stroke(); }
+        c.beginPath(); c.moveTo(px+cs/2-9,py+3); c.lineTo(px+cs/2-9,py+cs-3); c.stroke(); }
+    }
+    // Haeuserzeile mit zweifarbigen Daechern
+    const rows=[[-17,-13,10,8],[-6,-15,10,9],[6,-11,9,7],[-12,-2,9,7],[4,-2,8,6]];
+    for(let hi=0;hi<rows.length;hi++){
+      const h=rows[hi], hx=cx2+h[0], hy=cy2+h[1], hw=h[2], hh=h[3];
+      const lit=(tz(ci.x*5+hi,ci.y*3)>0.5);
+      c.fillStyle='rgba(18,16,10,0.35)'; c.fillRect(hx-1.5,hy+hh-1.5,hw+3,4);
+      c.fillStyle=lit?'#d6c5a2':'#c0ad88'; c.fillRect(hx,hy,hw,hh);
+      c.fillStyle=(hi%2===0)?'#a55240':'#8a4a38';
+      c.beginPath(); c.moveTo(hx-2,hy); c.lineTo(hx+hw/2,hy-6); c.lineTo(hx+hw+2,hy); c.closePath(); c.fill();
+      c.fillStyle='rgba(255,214,140,0.85)'; c.fillRect(hx+1.5,hy+2.5,2,2.5);
+      if(hi%2===1) c.fillRect(hx+hw-3.5,hy+3,2,2.5);
+    }
+    // Kirche mit Turm
+
+    if(ci.big){ // Grossstadt: weitere Haeuser im Aussenring
+      const rows2=[[-32,-6,9,7],[30,-5,9,8],[-26,12,8,6],[24,14,9,7],[-2,-30,10,6],[18,-26,9,6]];
+      for(let hi2=0;hi2<rows2.length;hi2++){
+        const h=rows2[hi2], hx=cx2+h[0], hy=cy2+h[1], hw=h[2], hh=h[3];
+        c.fillStyle='rgba(18,16,10,0.3)'; c.fillRect(hx-1.5,hy+hh-1.5,hw+3,4);
+        c.fillStyle=(tz(ci.x+hi2,ci.y*2)>0.5)?'#d6c5a2':'#c0ad88'; c.fillRect(hx,hy,hw,hh);
+        c.fillStyle=(hi2%2===0)?'#a55240':'#8a4a38';
+        c.beginPath(); c.moveTo(hx-2,hy); c.lineTo(hx+hw/2,hy-5); c.lineTo(hx+hw+2,hy); c.closePath(); c.fill();
+        c.fillStyle='rgba(255,214,140,0.8)'; c.fillRect(hx+1.5,hy+2.5,2,2.5);
+      }
+      c.fillStyle='rgba(58,74,120,0.35)'; c.fillRect(cx2+27,cy2-15,7,27); // Gemaever im Hafen
+      // Vorstaedte: Blocks mit Schatten plus helle Ringstrasse um die Stadt
+      c.strokeStyle='rgba(206,196,172,0.5)'; c.lineWidth=3; c.strokeRect(px+2,py+2,cs-4,cs-4);
+      for(let sb=0;sb<7;sb++){
+        const ox2=(sb%2?cs-17:3), oy2=7+Math.floor(sb*7.2);
+        if(oy2>cs-9) break;
+        c.fillStyle='rgba(20,16,10,0.3)'; c.fillRect(px+ox2+3,py+oy2+7,12,4);
+        c.fillStyle=(tz(ci.x+sb,ci.y*3)>0.45)?'#c3b393':'#b2a284';
+        c.fillRect(px+ox2,py+oy2,12,9);
+      }
+    }
+    const chx=cx2-20, chy=cy2+12;
+    c.fillStyle='rgba(14,12,8,0.4)'; c.fillRect(chx-2,chy+6,12,3);
+    c.fillStyle='#c7b28d'; c.fillRect(chx,chy-6,9,10);
+    c.fillStyle='#7b4a38'; c.beginPath(); c.moveTo(chx-2,chy-6); c.lineTo(chx+4.5,chy-14); c.lineTo(chx+11,chy-6); c.closePath(); c.fill();
+    c.strokeStyle='rgba(30,25,18,0.8)'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(chx+4.5,chy-14); c.lineTo(chx+4.5,chy-19); c.moveTo(chx+2.5,chy-17); c.lineTo(chx+6.5,chy-17); c.stroke();
+    if(ci.port){ // Hafen: Pier und Anker
+      const ax=cx2+17, ay=cy2+11;
+      c.strokeStyle='rgba(90,70,45,0.9)'; c.lineWidth=2.4;
+      c.beginPath(); c.moveTo(ax-2,ay-4); c.lineTo(ax+7,ay-1); c.stroke();
+      c.fillStyle='#e8e4d0'; c.beginPath(); c.arc(ax,ay,2.6,0,7); c.fill();
+      c.strokeStyle='rgba(255,255,255,0.5)'; c.lineWidth=1;
+      c.beginPath(); c.arc(ax,ay,1.1,0,7); c.stroke();
+    }
+  }
+
+  // weiches Atlas-Licht + Rand-Vignette über der Landschaft
+  const lg=c.createLinearGradient(0,0,0,CH*cs);
+  lg.addColorStop(0,'rgba(255,240,205,0.06)');
+  lg.addColorStop(0.6,'rgba(255,240,205,0)');
+  lg.addColorStop(1,'rgba(24,18,10,0.10)');
+  c.fillStyle=lg; c.fillRect(0,0,CW*cs,CH*cs);
+  carBgCv=bg; carBgKey=THEATER.key+'·a3';
+  return bg;
+}
+function drawCareer(){
+  const bg=carBake();
+  const c=carCtx, cs=64, sf21e=carSF(); // V21e: Aufloesungs-Faktor fuer grosse Bildschirme
+  c.setTransform(sf21e,0,0,sf21e,0,0);
+  c.clearRect(0,0,CSW,CSH);
+  if(!CAR){ c.drawImage(bg,0,0); return; }
+  c.setTransform(carZoom*sf21e,0,0,carZoom*sf21e,carPanX*sf21e,carPanY*sf21e);
+  c.drawImage(bg,0,0);
+  // 6) Gebiets-Farben weicher ueber die Textur legen
+  for(let y=0;y<CH;y++) for(let x=0;x<CW;x++){
+    const t=cT(x,y);
+    if(t==='~'||t==='r') continue;
+    const px=x*cs, py=y*cs;
+    const o=CAR.own[x+','+y];
+    if(o==='p'){ c.fillStyle='rgba(143,178,217,0.19)'; c.fillRect(px,py,cs,cs); }
+    else { c.fillStyle='rgba(163,60,46,0.12)'; c.fillRect(px,py,cs,cs); }
+    // Frontlinie: Eigentumsgrenze als farbiger Strich
+    for(const st of [[1,0],[0,1]]){
+      const nx=x+st[0], ny=y+st[1];
+      if(nx>=CW||ny>=CH) continue;
+      const nt=cT(nx,ny);
+      if(nt==='~'||nt==='r') continue;
+      const no=CAR.own[nx+','+ny];
+      if(no!==o){
+        c.strokeStyle=(o==='p')?'rgba(143,178,217,0.65)':'rgba(200,90,70,0.6)';
+        c.lineWidth=1.6;
+        c.beginPath();
+        if(st[0]===1){ c.moveTo(px+cs,py); c.lineTo(px+cs,py+cs); } else { c.moveTo(px,py+cs); c.lineTo(px+cs,py+cs); }
+        c.stroke();
+      }
+    }
+  }
+  // 7) feines Punktraster (dezent, Atlas-Look)
+  c.strokeStyle='rgba(0,0,0,0.10)'; c.lineWidth=1; c.setLineDash([2,7]);
+  for(let y=1;y<CH;y++){ c.beginPath(); c.moveTo(0,y*cs); c.lineTo(CW*cs,y*cs); c.stroke(); }
+  for(let x=1;x<CW;x++){ c.beginPath(); c.moveTo(x*cs,0); c.lineTo(x*cs,CH*cs); c.stroke(); }
+  c.setLineDash([]);
+  // 8) Atlas-Beschriftungen mit weissem Hofen
+  if(THEATER.labels){
+    c.font='italic 10px Georgia, serif';
+    for(const L of THEATER.labels){
+      const lx=L[0]*cs+6, ly=L[1]*cs+14;
+      c.fillStyle='rgba(0,0,0,0.5)'; c.fillText(L[2],lx+1,ly+1);
+      c.fillStyle='rgba(255,255,255,0.78)'; c.fillText(L[2],lx,ly);
+    }
+  }
+  // 9) Stadt-Namen auf kleinen Schildern
+  for(const ci of THEATER.cities){
+    c.textAlign='center';
+    c.font=ci.big?'bold 13px system-ui':'bold 9.5px system-ui';
+    const tx2=ci.x*cs+cs/2, ty2=(ci.big?ci.y*cs+cs-8:ci.y*cs+cs-12);
+    const wtxt=Math.max(c.measureText(ci.name).width+8,ci.big?26:22);
+    c.fillStyle='rgba(18,15,10,0.55)';
+    cRoundRect(c,tx2-wtxt/2,ty2-9,wtxt,12,3); c.fill();
+    c.fillStyle='#f4ead5'; c.fillText(ci.name,tx2,ty2);
+    c.textAlign='left';
+  }
+  // 10) Atlas-Rahmen, Eckticken, Kompassrose, Massstab
+  c.strokeStyle='rgba(244,234,213,0.6)'; c.lineWidth=3; c.strokeRect(2,2,CSW-4,CSH-4);
+  c.strokeStyle='rgba(244,234,213,0.28)'; c.lineWidth=1; c.strokeRect(6,6,CSW-12,CSH-12);
+  c.strokeStyle='rgba(244,234,213,0.75)'; c.lineWidth=1.4;
+  for(const crn of [[2,2,1,1],[CSW-2,2,-1,1],[2,CSH-2,1,-1],[CSW-2,CSH-2,-1,-1]]){
+    c.beginPath(); c.moveTo(crn[0]+crn[2]*14,crn[1]); c.lineTo(crn[0],crn[1]); c.lineTo(crn[0],crn[1]+crn[3]*14); c.stroke();
+  }
+  // Kompassrose mit 8 Strahlen
+  const kx2=CSW-34, ky2=52, KD='rgba(244,234,213,0.85)', KL='rgba(244,234,213,0.45)';
+  c.save();
+  c.translate(kx2,ky2);
+  for(let i=0;i<8;i++){
+    const long=(i%2===0);
+    const L2=long?16:9;
+    c.rotate(Math.PI/4); // jede Runde 45 Grad weiter
+    c.fillStyle=long?KD:KL;
+    c.beginPath();
+    c.moveTo(0,-L2);
+    c.lineTo(3,0);
+    c.lineTo(-3,0);
+    c.closePath(); c.fill();
+  }
+  c.strokeStyle=KL; c.lineWidth=1;
+  c.beginPath(); c.arc(0,0,18,0,7); c.stroke();
+  c.fillStyle=KD; c.beginPath(); c.arc(0,0,2,0,7); c.fill();
+  c.restore();
+  c.fillStyle='rgba(244,234,213,0.9)'; c.font='bold 11px system-ui';
+  c.fillText('N',kx2-4,ky2-24);
+  // Massstab mit wechselnden Segmenten (0 - 25 - 50 km)
+  const mx2=CSW-104, my2=CSH-14, seg=17.5;
+  c.strokeStyle='rgba(244,234,213,0.75)'; c.lineWidth=1.2;
+  c.strokeRect(mx2,my2-3,seg*4,6);
+  for(let i=0;i<4;i++){ if(i%2===0){ c.fillStyle='rgba(244,234,213,0.8)'; c.fillRect(mx2+i*seg+0.5,my2-2.5,seg-1,5); } }
+  for(let i=0;i<=4;i++){ c.beginPath(); c.moveTo(mx2+i*seg,my2-5); c.lineTo(mx2+i*seg,my2+5); c.stroke(); }
+  c.fillStyle='rgba(244,234,213,0.85)'; c.font='9.5px system-ui';
+  c.fillText('0',mx2-2,my2-8); c.fillText('25',mx2+seg*2-6,my2-8); c.fillText('50 km',mx2+seg*4-14,my2-8);
+  if(CAR.sel){
+    const s2=carDivById(CAR.sel);
+    if(s2){
+      for(const st of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ // V18j: auch schraeg
+        const nx=s2.x+st[0], ny=s2.y+st[1];
+        if(!cPass(nx,ny)) continue;
+        const od=carDivAt(nx,ny);
+        if(od&&od.side==='e'){ c.strokeStyle='rgba(220,80,60,0.95)'; c.lineWidth=3; }
+        else if(!od){ c.strokeStyle='rgba(232,180,106,0.85)'; c.lineWidth=2; }
+        else continue;
+        c.setLineDash([7,5]); c.strokeRect(nx*cs+4,ny*cs+4,cs-11,cs-11); c.setLineDash([]);
+      }
+    }
+  }
+  // Divisionen: runde Schilde mit Schatten, Seitenstreifen, Sternen und Staerke
+  for(const d of CAR.divs){
+    const ap=carAnimPos(d), px=ap.x*cs, py=ap.y*cs; // V20: waehrend des Wehrmacht-Zugs sieht man den Weg
+    c.save();
+    if(d.side==='p'&&d.moved) c.globalAlpha=0.5;
+    c.fillStyle='rgba(10,12,8,0.35)';
+    cRoundRect(c,px+8,py+9,cs-15,24,5); c.fill();
+    c.fillStyle=(d.side==='p')?'#41628c':'#7d3428';
+    cRoundRect(c,px+6,py+7,cs-15,24,5); c.fill();
+    c.strokeStyle=(d.side==='p')?'rgba(232,180,106,0.9)':'rgba(255,255,255,0.25)';
+    c.lineWidth=1.5; cRoundRect(c,px+6,py+7,cs-15,24,5); c.stroke();
+    c.fillStyle=(d.side==='p')?'#8fb2d9':'#c98577';
+    c.fillRect(px+9,py+9,3,20);
+    c.fillStyle='#f4ead5'; c.font='bold 9px system-ui'; c.textAlign='center';
+    c.fillText(d.name.slice(0,10),px+cs/2+1,py+28); c.textAlign='left';
+    if(d.wins>0){
+      c.font='bold 10px system-ui'; c.fillStyle='#ffd66e';
+      for(let s=0;s<Math.min(3,d.wins);s++) c.fillText('★',px+cs/2-9+s*8,py+18);
+    }
+    c.fillStyle='rgba(0,0,0,0.5)'; c.fillRect(px+7,py+35,cs-17,6);
+    c.fillStyle=d.str>=60?'#7fbf7f':(d.str>=30?'#d9a441':'#c4574a');
+    c.fillRect(px+7,py+36,(cs-17)*d.str/100,4);
+    if(CAR.sel===d.id){ c.strokeStyle='#e8b46a'; c.lineWidth=2.5; c.strokeRect(px+3,py+4,cs-10,cs-10); }
+    c.restore();
+  }
+  c.setTransform(sf21e,0,0,sf21e,0,0); // V21e: Rand-Vignette und Schilder fuellen die ganze Karte aus
+  // Rand-Vignette der ganzen Karte
+  const vg=c.createRadialGradient(CSW/2,CSH/2,CSH*0.55,CSW/2,CSH/2,CSW*0.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(5,8,12,0.30)');
+  c.fillStyle=vg; c.fillRect(0,0,CSW,CSH);
+  if(THEATER.seaLabel){ c.fillStyle='#cfd8e3'; c.font='bold 13px system-ui'; c.textAlign='center';
+    c.save(); c.shadowColor='rgba(0,0,0,0.6)'; c.shadowBlur=3;
+    c.fillText(THEATER.seaLabel,CW*cs/2,20); c.restore(); c.textAlign='left'; }
+  c.fillStyle='#efe8d8'; c.font='bold 13px system-ui';
+  c.save(); c.shadowColor='rgba(0,0,0,0.6)'; c.shadowBlur=3;
+  c.fillText(THEATER.name+' '+THEATER.tlabel,12,cs*CH-10); c.restore();
+  const pD=CAR.divs.filter(function(d){ return d.side==='p'; }).length;
+  const eD=CAR.divs.filter(function(d){ return d.side==='e'; }).length;
+  const gp=THEATER.cities.filter(function(q){ return CAR.own[q.x+','+q.y]==='p'; }).length;
+  $('carSub').textContent='Runde '+CAR.round+' · Städte: '+gp+' von '+THEATER.cities.length+
+    (CAR.hard?' · ⚡ SCHWER: Sieg bis Runde '+HARDR+' (Rest '+Math.max(0,HARDR-CAR.round+1)+')':'')+ // V18h: Zeitlimit-Anzeige
+    ' · Divisionen: dir '+pD+', Wehrmacht '+eD;}
+const CSW=CW*64, CSH=CH*64;;
+// ==== Eingaben auf der Strategie-Karte: tippen, ziehen (verschieben), kneifen (zoomen) ====
+const carPtrs={};
+function carEventPoint(e){
+  const el=document.getElementById('carCv'), r=el.getBoundingClientRect();
+  const kx=CSW/(r.width||CSW), ky=CSH/(r.height||CSH);
+  return { px:(e.clientX-r.left)*kx, py:(e.clientY-r.top)*ky };
+}
+function carEventCell(e){
+  const p=carEventPoint(e);
+  return { x:Math.floor((p.px-carPanX)/carZoom/64), y:Math.floor((p.py-carPanY)/carZoom/64) };
+}
+function carTap(cx,cy){
+  if(!CAR||CAREER||CAR.final) return;
+  if(cx<0||cy<0||cx>=CW||cy>=CH) return;
+  const d=carDivAt(cx,cy);
+  if(d&&d.side==='p'){
+    if(d.moved){ carCInfo(d.name+' ist diese Runde schon bewegt. Runde beenden, dann geht es weiter.'); CAR.sel=null; drawCareer(); return; }
+    CAR.sel=(CAR.sel===d.id)?null:d.id;
+    if(CAR.sel) carCInfo(d.name+' gewählt: Nachbarfeld antippen (gerade oder schräg). Rot = Angriff.');
+    drawCareer(); return;
+  }
+  const sel=CAR.sel?carDivById(CAR.sel):null;
+  if(sel&&!sel.moved){
+    const dist=Math.max(Math.abs(sel.x-cx),Math.abs(sel.y-cy)); // V18j: schraeger Zug erlaubt (gerade oder diagonal)
+    if(dist===1&&cPass(cx,cy)){
+      if(d&&d.side==='e'){ carBattle(sel,d,false); return; }
+      if(!d){
+        sel.x=cx; sel.y=cy; sel.moved=true; CAR.sel=null;
+        const wasNew=CAR.own[cx+','+cy]!=='p'; // V18h: nur eine NEU genommene Stadt zaehlt fuer den Sturm-Orden
+        CAR.own[cx+','+cy]='p';
+        carCInfo(cityBonus(sel,sel.name+' rückt vor.',wasNew)); // V18g: Stadt-Bonus beim Vorruecken
+        carSave(); drawCareer(); return;
+      }
+    }
+  }
+  CAR.sel=null; drawCareer();
+}
+// ==== Eingaben auf der Strategie-Karte: tippen, ziehen, kneifen (V16: kein Haken mehr nach dem Zoom) ====
+// Alle Finger-Zustaende liegen offen auf Modul-Ebene, damit verlorene Events aufgeraeumt werden koennen.
+let carDown=null, carPanning=false, carPinch=null; // niederer Finger / zieht gerade / Kneif-Gestik
+function carDropPtr(pid){ // Finger sauber entfernen, Pinch endet, wenn weniger als zwei uebrig sind
+  delete carPtrs[pid];
+  if(Object.keys(carPtrs).length<2) carPinch=null;
+}
+function carPtrSweep(){ // Geist-Finger: liegen gebliebene Pointer nach verschlucktem Aufheben entfernen
+  const cut=Date.now()-3000; // echter Kneif-Griff schickt laufend Events, still seit 3 s = Geist
+  for(const k in carPtrs){ if(!carPtrs[k].t||carPtrs[k].t<cut) delete carPtrs[k]; }
+  if(Object.keys(carPtrs).length<2) carPinch=null;
+}
+function carRearm(pid){ // nach dem Zoomen/Kneifen: der Finger, der liegen blieb, schiebt die Karte weiter
+  const p=carPtrs[pid];
+  if(!p){ carDown=null; return; }
+  carDown={p:{px:p.px,py:p.py}, t:Date.now(), noTap:true}; // noTap: kein versehentlicher Tipp nach dem Zoom
+  carPanning=false; carPinch=null;
+}
+(function(){
+  const el=document.getElementById('carCv');
+  el.addEventListener('pointerdown',function(e){
+    if(!CAR||CAREER||CAR.final) return;
+    carPtrSweep(); // alte Geist-Finger entfernen, sonst wird ein einzelner Finger als Kneifen missverstanden
+    try{ el.setPointerCapture(e.pointerId); }catch(x){}
+    const pt=carEventPoint(e); pt.t=Date.now();
+    carPtrs[e.pointerId]=pt;
+    const ids=Object.keys(carPtrs);
+    if(ids.length===1){ carDown={p:{px:pt.px,py:pt.py}, t:Date.now()}; carPanning=false; carPinch=null; }
+    else if(ids.length===2){
+      const a=carPtrs[ids[0]], b=carPtrs[ids[1]];
+      carPinch={ d:Math.hypot(a.px-b.px,a.py-b.py)||1, z:carZoom,
+               mx:(a.px+b.px)/2, my:(a.py+b.py)/2, px:carPanX, py:carPanY };
+      carDown=null;
+    }
+  });
+  el.addEventListener('pointermove',function(e){
+    if(!(e.pointerId in carPtrs)) return;
+    const pt=carEventPoint(e); pt.t=Date.now();
+    carPtrs[e.pointerId]=pt;
+    const ids=Object.keys(carPtrs);
+    if(carPinch&&ids.length>=2){
+      const a=carPtrs[ids[0]], b=carPtrs[ids[1]];
+      // Kneif-Partner seit 4 Sekunden stumm: das ist ein Geist-Finger, kein echter Mit-Finger
+      if(Date.now()-a.t>4000){ carDropPtr(ids[0]); carRearm(ids[1]); return; }
+      if(Date.now()-b.t>4000){ carDropPtr(ids[1]); carRearm(ids[0]); return; }
+      const d=Math.hypot(a.px-b.px,a.py-b.py)||1;
+      const nz=Math.min(3.2,Math.max(1,carPinch.z*(d/carPinch.d)));
+      carPanX=carPinch.mx-(carPinch.mx-carPinch.px)*(nz/carPinch.z);
+      carPanY=carPinch.my-(carPinch.my-carPinch.py)*(nz/carPinch.z);
+      carZoom=nz; carClampPan(); drawCareer();
+    } else if(carDown){
+      const p=carPtrs[e.pointerId];
+      const md=Math.hypot(p.px-carDown.p.px,p.py-carDown.p.py);
+      if(md>10){ carPanning=true; }
+      if(carPanning){
+        carPanX+=p.px-carDown.p.px; carPanY+=p.py-carDown.p.py;
+        carDown.p=p; carClampPan(); drawCareer();
+      }
+    }
+  });
+  const endPtr=function(e){
+    if(!(e.pointerId in carPtrs)){ return; }
+    const p=carPtrs[e.pointerId];
+    carDropPtr(e.pointerId);
+    const ids=Object.keys(carPtrs);
+    if(ids.length===1){ carRearm(ids[0]); return; } // beim Kneifen einen Finger abgehoben: Rest-Finger schiebt sofort weiter
+    if(carDown&&!carPanning&&carDown.noTap!==true&&Date.now()-carDown.t<900){
+      const cx=Math.floor((p.px-carPanX)/carZoom/64), cy=Math.floor((p.py-carPanY)/carZoom/64);
+      carTap(cx,cy);
+    }
+    carDown=null; carPanning=false;
+  };
+  el.addEventListener('pointerup',endPtr);
+  el.addEventListener('pointercancel',endPtr);
+})();
+// Geist-Finger-Schutz auf Fenster-Ebene: verschluckte Aufhebe-Events nirgendwo hängen lassen
+window.addEventListener('pointerup',function(e){ if(e.pointerId in carPtrs) carDropPtr(e.pointerId); });
+window.addEventListener('pointercancel',function(e){ if(e.pointerId in carPtrs) carDropPtr(e.pointerId); });
+window.addEventListener('blur',function(){ for(const k in carPtrs) delete carPtrs[k]; carPinch=null; carDown=null; carPanning=false; });
+$('carZin').onclick=function(){ if(!CAR) return; carZoomAt(CSW/2,CSH/2,1.35); drawCareer(); };
+$('carZout').onclick=function(){ if(!CAR) return; carZoomAt(CSW/2,CSH/2,1/1.35); drawCareer(); };
+$('carEnd').onclick=function(){
+  if(!CAR||CAREER||CAR.final||CAR.pending) return; // V20: keine zweite Runde waehrend die Wehrmacht zieht
+  CAR.sel=null;
+  carCInfo('Die Wehrmacht zieht …');
+  carEnemyPhase();
+};
+$('carNew').onclick=function(){
+  if(CAREER) return;
+  carNew(); carCInfo('Neuer Karriere-Feldzug: frisch gelandet an den Stränden.');
+  drawCareer(); updateBtnCareerTxt();
+};
+$('carHard').onclick=function(){ // V18h: schwere Variante mit Zeitlimit
+  if(CAREER) return;
+  carNew(); CAR.hard=true; carSave();
+  carCInfo('Schwere Variante: Sieg in höchstens '+HARDR+' Runden, sonst Niederlage. Gewinn bringt den ⏱ Härte-Orden.');
+  drawCareer(); updateBtnCareerTxt();
+};
+$('carMenu').onclick=function(){ goHomeMenu(); };
+$('btnCarBack').onclick=function(){ carApplyResult(); };
+$('btnCareer').onclick=function(){
+  showTheater();
+};
+// Hauptmenü aufbauen
+const memStore={};
+function storeGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ try{ return (k in memStore)?memStore[k]:null; }catch(e2){ return null; } } } // V21d: gesperrter Speicher darf niemals werfen
+function storeSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){ try{ memStore[k]=String(v); }catch(e2){} } } // V21d
+(function(){ // gemerkten Kartentyp laden (mit Ersatz-Speicher)
+  const t=storeGet('k1944-maptype'), s=storeGet('k1944-mapseed');
+  const type=(t&&MAPKEYS.indexOf(t)>=0)?t:'fluss';
+  const seed=parseInt(s,10);
+  curMap={ type:type, seed:(seed>0)?seed:11 };
+})();
+function buildMenu(){
+  const row=$('armyRow');
+  row.innerHTML='';
+  $('heroInp').value=storeGet('kriegskunst1944-held')||'';
+  const mt=MAPTYPES.find(function(t){ return t.key===curMap.type; })||MAPTYPES[0];
+  const dt=WORLDDIRS.find(function(t){ return t.key===curDir; })||WORLDDIRS[0];
+  const best=Number(storeGet('k1944-best-'+curMap.type))||0; // V18f: beste Stern-Zahl dieses Kartentyps
+  $('mapName').textContent=mt.name+' · Zufallskarte Nr. '+curMap.seed+' · Richtung: '+dt.name+(best>0?' · Bestleistung: '+'⭐'.repeat(best):''); // V18d/V18f
+  const mc=$('mapChips');
+  if(mc){
+    mc.innerHTML='';
+    for(const t of MAPTYPES){
+      const b=document.createElement('button');
+      b.className='btn chip'+(t.key===curMap.type?' on':'');
+      b.textContent=t.name;
+      b.onclick=function(){ curMap.type=t.key; storeSet('k1944-maptype',t.key); buildMenu(); };
+      mc.appendChild(b);
+    }
+  }
+  const dc=$('dirChips'); // V18c: Angriffsrichtung als Chips im Karten-Generator
+  if(dc){
+    const storedDir=storeGet('k1944-dir');
+    if(storedDir&&WORLDDIRS.some(function(d){ return d.key===storedDir; })) curDir=storedDir;
+    dc.innerHTML='';
+    for(const d of WORLDDIRS){
+      const b=document.createElement('button');
+      b.className='btn chip'+(d.key===curDir?' on':'');
+      b.textContent=d.name;
+      b.onclick=function(){ curDir=d.key; storeSet('k1944-dir',d.key); buildMenu(); };
+      dc.appendChild(b);
+    }
+  }
+  const stored=storeGet('kriegskunst1944-army');
+  if(FACTIONS[stored]) curFac=stored;
+  for(const key of Object.keys(FACTIONS)){
+    const f=FACTIONS[key];
+    const d=document.createElement('div');
+    d.className='acard'+(key===curFac?' sel':'');
+    d.innerHTML='<div class="flag">'+flagSvg22an(key)+'</div><div class="nm">'+f.land+' · '+f.name+'</div><div class="ds">'+f.desc+'</div>'; // V22an: die echt gezeichnete Fahne statt des Emojis
+    d.onclick=function(){ curFac=key; storeSet('kriegskunst1944-army',key); buildMenu(); };
+    row.appendChild(d);
+  }
+  const dr=$('diffRow');
+  dr.innerHTML='';
+  const names={rekrut:'🟢 Rekrut', veteran:'🟡 Veteran', elite:'🔴 Elite'};
+  const storedD=storeGet('kriegskunst1944-diff');
+  if(DIFFS[storedD]) curDiff=storedD;
+  for(const key of Object.keys(DIFFS)){
+    const d=document.createElement('button');
+    d.className='btn'+(key===curDiff?' on':'');
+    d.textContent=names[key];
+    d.onclick=function(){ curDiff=key; storeSet('kriegskunst1944-diff',key); buildMenu(); };
+    dr.appendChild(d);
+  }
+}
+// V18c: Spielfeld um 90 Grad drehen. 'sued' = Spieler unten, greift nach Norden (oben) an.
+// 'nord' = Spieler oben, greift nach Sueden (unten) an. Karte, Orte, Truppen und
+// Gebaeude wandern alle mit, damit bleibt alles begehbar und spielbar.
+function rotateWorld(S,dir){
+  const oW=MW, oH=MH, oWW=WW, oWH=WH;
+  const rotT=function(x,y){ return (dir==='sued')?[y,oW-1-x]:[oH-1-y,x]; };
+  const rotP=function(px,py){ return (dir==='sued')?{x:py,y:oWW-px}:{x:oWH-py,y:px}; };
+  const fdA=(dir==='sued')?-Math.PI/2:Math.PI/2; // Blickrichtung mitdrehen
+  const nm=new Array(oW*oH);
+  for(let y=0;y<oH;y++) for(let x=0;x<oW;x++){ const r=rotT(x,y); nm[r[1]*oH+r[0]]=S.map[y*oW+x]; }
+  MW=oH; MH=oW; WW=MW*TILE; WH=MH*TILE;
+  S.map=nm;
+  for(const t of S.towns){ const r=rotT(t.x,t.y); t.x=r[0]; t.y=r[1]; }
+  if(S.towns[0]&&S.towns[0].name==='Brückenkopf West'){ S.towns[0].name=(dir==='sued')?'Brückenkopf Süd':'Brückenkopf Nord'; }
+  for(const q of S.squads){ const p=rotP(q.x,q.y); q.x=p.x; q.y=p.y; q.tx=p.x; q.ty=p.y; q.face+=fdA; if(q.path){ q.path=null; } }
+  for(const b of S.bunkers){ const p=rotP(b.x,b.y); b.x=p.x; b.y=p.y; }
+  for(const w of S.werks){ const p=rotP(w.x,w.y); w.x=p.x; w.y=p.y; }
+  for(const h of S.houses){ const p=rotP(h.x,h.y); h.x=p.x; h.y=p.y; }
+  for(const k of S.kasernes){ const p=rotP(k.x,k.y); k.x=p.x; k.y=p.y; }
+}
+// ==== V18f: Einsatz-Bewertung (Sterne) und Bonus-Ziele je Gefecht ====
+const BONUSGOALS=[ // V18f: 4 Kandidaten, je Gefecht zaehlen 3 davon (fest je Karten-Nummer)
+  {key:'veh',  label:'EISERNE TRUPPE', txt:'Verliere im Gefecht kein Fahrzeug.'},
+  {key:'zeit', label:'SCHNELLE HAND', txt:'Stehe siegreich, bevor 10 Minuten um sind.'},
+  {key:'ruhe', label:'KEINE PANIK',    txt:'Bis zum Ende flieht keine deiner Trupps.'},
+  {key:'auf',  label:'AUFKLÄRER',      txt:'Kläre mindestens 40 % der Karte auf.'}
+];
+function bonusPick(seed){
+  const skip=(((seed||1)%4)+4)%4; // V18f: genau 1 Ziel faellt weg, deterministisch
+  return BONUSGOALS.filter(function(g,i){ return i!==skip; });
+}
+function deadVeh(S){ // V18f: eigene verlorene Fahrzeuge
+  return S.squads.filter(function(q){ return q.side==='p'&&(q.dead||q.gone)&&q.k.veh; }).length;
+}
+function starCount(S){ // V18f: 1 Stern=Sieg, 2=max. 25 % Verluste, 3=ohne Fahrzeug-Verlust und unter 10 Minuten
+  if(!S||S.over!=='win') return 0;
+  const st=S.stat||{}, surv=fighting(S,'p').length, p0=st.p0||surv||1;
+  if(surv/p0<0.75) return 1;
+  if(S.time>=600) return 2;
+  if(deadVeh(S)>0) return 2;
+  return 3;
+}
+function bonusOK(S,g){ // V18f: Bonus-Ziel erfuellt? (nur bei Sieg)
+  if(!S||!g||S.over!=='win') return false;
+  if(g.key==='veh') return deadVeh(S)===0;
+  if(g.key==='zeit') return S.time<600;
+  if(g.key==='ruhe') return !!(S.routed&&S.routed.p===0);
+  if(g.key==='auf'){
+    let ex=0; for(let i=0;i<S.fog.length;i++){ if(S.fog[i]&1) ex++; }
+    return ex>=S.fog.length*0.4;
+  }
+  return false;
+}
+function newBattle(facKey,diffKey,dirKey){
+  if(PIOBUILD&&S){ pioRefund(S); } else PIOBUILD=null; // V18: alten Pionier-Auftrag sauber beenden
+  MW=88; MH=50; WW=MW*TILE; WH=MH*TILE; // V18c: Standard-Masse (eine gedrehte Schlacht vorher kann sie vertauscht haben)
+  S=stateFromSeed(curMap.seed,curMap.type);
+  S.biome=(curMap.type==='stadt')?'stadt':((curMap.type==='winter')?'winter':((curMap.type==='moor')?'moor':'gruen')); // V22ai: die Landschaft praegt den Look: Ruinenstadt grau, Winterland weiss // V22bh: das Hochmoor bekommt seinen eigenen dunklen Look
+  S.fac=facKey||'british';
+  S.diff=DIFFS[diffKey||'veteran'];
+  S.hero=heroNameF(storeGet('kriegskunst1944-held'));
+  setupArmies(S);
+  if(dirKey==='sued'||dirKey==='nord'){ rotateWorld(S,dirKey); } // V18c: Angriffsrichtung drehen
+  S.stat={p0:fighting(S,'p').length}; // V18f: Startbestand vor jeder Produktion (fuer Sterne-Bewertung)
+  S.bonus=bonusPick(curMap.seed);    // V18f: 3 Bonus-Ziele je Gefecht
+  SEL=[]; zoom=(vwpx()>=768?0.78:0.62); // V21e/V21f: iPad (auch hochkant) startet naeher dran
+  buildBuildBtns(); // Kniffe zeigen die Modellnamen der gewaehlten Armee
+  const t=S.towns[0];
+  cam.x=t.x*TILE-vwpx()/zoom/2; cam.y=t.y*TILE-vhpx()/zoom/2;
+  buildTerrain();
+  $('top').style.display=TOPMIN?'none':'flex'; $('btnTopOpen').style.display=TOPMIN?'block':'none'; // V18d: verkleinerte Uebersicht bleibt verkleinert
+  $('bottom').style.display='flex';
+  $('miniwrap').style.display='block'; $('zoomcol').style.display='flex';
+  $('armyChip').innerHTML=flagSvg22an(S.fac)+' '+FACTIONS[S.fac].land; // V22an: auch im Chip oben die echte Fahne statt des Emojis
+  $('btnPause').textContent='⏸'; $('btnSpeed').textContent='1×';
+  started=true;
+  KG3D.battleSync(); // V21k: 3D-Landschaft fuer die neue Schlacht aufbauen (falls 3D an ist)
+  pushMsg(S,'Karte: '+mapNameF(S.mapType)+'. Viel Erfolg, '+S.hero+'!');
+  pushMsg(S,'Sterne: 1 für den Sieg, 2 bei höchstens 25 % Verlusten, 3 ohne Fahrzeug-Verlust und unter 10 Minuten.'); // V18f
+  pushMsg(S,'Bonus-Ziele: '+S.bonus.map(function(g){ return g.label+': '+g.txt; }).join(' · ')); // V18f
+}
+let gameLoopPrev=0;
+function gameLoopCore(t){
+  requestAnimationFrame(gameLoop);
+  const now=(t||0);
+  const dtReal=Math.min(Math.max((now-gameLoopPrev)/1000,0),0.06);
+  gameLoopPrev=now;
+  const menuOpen=!document.getElementById('scrHome').classList.contains('hide');
+  const helpOpen=!document.getElementById('ovHelp').classList.contains('hide');
+  const endOpen=!document.getElementById('ovEnd').classList.contains('hide');
+  if(started&&S){
+    const pan=620*dtReal;
+    if(keys['ArrowLeft']) cam.x-=pan;
+    if(keys['ArrowRight']) cam.x+=pan;
+    if(keys['ArrowUp']) cam.y-=pan;
+    if(keys['ArrowDown']) cam.y+=pan;
+    const active=!S.pause&&!S.over&&!menuOpen&&!helpOpen&&!endOpen;
+    if(active&&dtReal>0){
+      let d=dtReal*S.speed;
+      while(d>0){ const step=Math.min(d,0.05); tick(S,step); d-=step; }
+    }
+    if(S.over&&!endOpen&&S.over!==gameLoopOverShown){
+      gameLoopOverShown=S.over; showEnd();
+    }
+  }
+  carClock=Math.max(carClock,now); // V20: Uhr der Strategie-Karte
+  carAnimTick(); // V20: sichtbare Wehrmacht-Zuege weiterschalten
+  pioTick(); // V18: Pionier an der Baustelle angelangt?
+  updateHUD();
+}
+let gameLoopOverShown=null;
+
+// ============ V21k: KG3D, echte 3D-Landschaft (WebGL1, ohne Bibliothek, offline) ============
+// Fallback-Leiter: WebGL -> (Chip nennt den Grund) -> 2D wie bisher.
+// Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
+const KG3D=(function(){
+  const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')!=='0'), // V21x: die 3D-Ansicht ist der Standard, gespeichert wird nur das Aus gl:null, cvG:null,
+    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
+    progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
+    buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, unitBN:0, ringN:0, cIdx:null, fogS:null, fogE:null, fogDirty:false, cc:null, unitTex:{}, townSt:'' };
+  function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
+  function th(t){ return t===TC.WATER?-10:(t===TC.BRIDGE?1.5:(t===TC.FOREST?8:(t===TC.HILL?46:0))); } // V21o: Hügel ragen deutlich heraus; V21t: Höhe 34; V21u: Hügel 46, Wald 8, Wasser -10, das Relief trägt die Tiefe; V21y: Bruecken-Deck steht ueber dem Wasser
+  function hAt(wx,wy){
+    const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
+    if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
+    return th(S.map[ty*MW+tx]);
+  }
+  function meshH(wx,wy){ // V22r: die geglaettete Flaechen-Hoehe genau wie im Landschafts-Netz, Truppen laufen den Hang hinauf statt im Huegel zu verschwinden
+    const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
+    if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
+    const fx=Math.max(0,Math.min(1,(wx-tx*TILE)/TILE)), fy=Math.max(0,Math.min(1,(wy-ty*TILE)/TILE));
+    const a=cornerH(tx,ty), b=cornerH(tx+1,ty), c=cornerH(tx,ty+1), d=cornerH(tx+1,ty+1);
+    return a+(b-a)*fx+(c-a)*fy+(d-b-c+a)*fx*fy;
+  }
+  function cornerH(gx,gy){
+    let s=0,n=0,br=false;
+    for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
+      const x=gx+dx,y=gy+dy;
+      if(x>=0&&y>=0&&x<MW&&y<MH){ const tt=S.map[y*MW+x]; if(tt===TC.BRIDGE) br=true; s+=th(tt); n++; }
+    }
+    if(br) return th(TC.BRIDGE); // V21y: Bruecken-Deck bleibt eben, die Ecken werden nicht ans Wasser gezogen
+    return n? s/n : 0;
+  }
+  function fogF(tx,ty){
+    if(tx<0||ty<0||tx>=MW||ty>=MH) return 1;
+    const f=S.fog[ty*MW+tx];
+    if(f&2) return 1;
+    if(f&1) return 0.72;
+    return 0.42; // unerforscht bleibt dunkel, ragt aber als Landschaft durch
+  }
+  function hx(h){ return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]; }
+  // ---- Mathe (rein, ohne GL testbar) ----
+  function m4persp(fov,asp,n,fa){
+    const f=1/Math.tan(fov/2), m=new Float32Array(16);
+    m[0]=f/asp; m[5]=f; m[10]=(fa+n)/(n-fa); m[11]=-1; m[14]=2*fa*n/(n-fa);
+    return m;
+  }
+  function m4view(e,r,u,f){
+    return new Float32Array([ r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0,
+      -(r[0]*e[0]+r[1]*e[1]+r[2]*e[2]), -(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]), f[0]*e[0]+f[1]*e[1]+f[2]*e[2], 1 ]);
+  }
+  function m4mul(a,b){
+    const o=new Float32Array(16);
+    for(let c=0;c<4;c++) for(let r0=0;r0<4;r0++){
+      o[c*4+r0]=a[r0]*b[c*4]+a[4+r0]*b[c*4+1]+a[8+r0]*b[c*4+2]+a[12+r0]*b[c*4+3];
+    }
+    return o;
+  }
+  function camCalc(vw,vh){
+    const dist=Math.max(WH*0.85,WW*0.40)/st.zf;
+    const ce=Math.cos(st.el), se=Math.sin(st.el);
+    const eye=[st.cx,dist*se,st.cy+dist*ce];
+    const f=[0,-se,-ce], r=[1,0,0], u=[0,ce,-se];
+    const asp=Math.max(0.3,vw/Math.max(1,vh));
+    const P=m4persp(st.fov,asp,10,dist*3+2600);
+    return { eye:eye, r:r, u:u, f:f, tanF:Math.tan(st.fov/2), asp:asp, dist:dist, m:m4mul(P,m4view(eye,r,u,f)) };
+  }
+  function project(x,y){
+    const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
+    const gy=meshH(x,y)+1;
+    const vx=x-cc.eye[0], vy=gy-cc.eye[1], vz2=y-cc.eye[2];
+    const d=vx*cc.f[0]+vy*cc.f[1]+vz2*cc.f[2];
+    if(d<12) return {x:-9999,y:-9999};
+    const sx=(vx*cc.r[0]+vy*cc.r[1]+vz2*cc.r[2])/d;
+    const sy=(vx*cc.u[0]+vy*cc.u[1]+vz2*cc.u[2])/d;
+    return { x:(sx/(cc.tanF*cc.asp)*0.5+0.5)*vw, y:(0.5-sy/cc.tanF*0.5)*vh };
+  }
+  function pick(px,py){
+    const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
+    const nx=(px/Math.max(1,vw))*2-1, ny=1-(py/Math.max(1,vh))*2;
+    const dx=cc.r[0]*nx*cc.tanF*cc.asp+cc.u[0]*ny*cc.tanF+cc.f[0];
+    const dy=cc.r[1]*nx*cc.tanF*cc.asp+cc.u[1]*ny*cc.tanF+cc.f[1];
+    const dz=cc.r[2]*nx*cc.tanF*cc.asp+cc.u[2]*ny*cc.tanF+cc.f[2];
+    let hh=0, gx=st.cx, gy=st.cy;
+    for(let i=0;i<3;i++){ // V21k: Strahl schneidet das Gelände, Huegel-Hoehe nachziehen
+      const t2=(hh-cc.eye[1])/dy;
+      gx=cc.eye[0]+dx*t2; gy=cc.eye[2]+dz*t2;
+      hh=hAt(Math.max(0,Math.min(WW-1,gx)),Math.max(0,Math.min(WH-1,gy)));
+    }
+    return { x:Math.max(0,Math.min(WW-1,gx)), y:Math.max(0,Math.min(WH-1,gy)) };
+  }
+  function panBy(dpx,dpy){
+    const vh=vhpx(), cc=st.cc||camCalc(vwpx(),vh);
+    const wpp=2*cc.dist*cc.tanF/Math.max(1,vh);
+    st.cx=Math.max(0,Math.min(WW,st.cx+dpx*wpp));
+    st.cy=Math.max(0,Math.min(WH,st.cy+dpy*wpp));
+  }
+  function zoomBy(f){ st.zf=Math.max(0.55,Math.min(8,
