@@ -1,4 +1,4 @@
-# Runde V22bg: Klang-Varianten im Spiel
+# Runde V22bh: vier neue Landschaften (Hafen, Bahnhof, Delta, Hochmoor)
 name: Stuecke-Zusammenbau
 on:
   push:
@@ -33,5 +33,5 @@ jobs:
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
           git add -A
-          git commit -m "V22bg: Klang-Varianten im Spiel (Suite 1242 PASS, 94 Sektionen)"
+          git commit -m "V22bh: vier neue Landschaften (Suite 1275 PASS, 95 Sektionen)"
           git push
