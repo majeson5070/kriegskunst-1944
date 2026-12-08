@@ -1,0 +1,138 @@
+ Fahne im selben Frame
+      updHaze(cc,sk); // V21u: Nebel-Kanal jedes Frame mit der Kamera mitziehen
+      const uk22m=unitStamp22m(); if(uk22m!==st.unitKey){ st.unitKey=uk22m; buildUnits(cc); } // V22m: Truppen nur neu sammeln, wenn Stellung, Blick oder Staerke sich aendern
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
+      att(gl,st.progT,'aP',3,20,0); att(gl,st.progT,'aT',2,20,12);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
+      att(gl,st.progT,'aS',1,4,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrZ);
+      att(gl,st.progT,'aZ',1,4,0);
+      gl.drawArrays(gl.TRIANGLES,0,st.terrN);
+      if(gl.disableVertexAttribArray){ const azL=gl.getAttribLocation(st.progT,'aZ'); if(azL>=0) gl.disableVertexAttribArray(azL); } // V21u: Ringe und Truppen bleiben ohne Nebel-Attribut, vZ faellt auf 0
+      // 2) Baeume und Gebaeude in Flachfarben mit eingebackenem Licht
+      gl.useProgram(st.progF);
+      gl.uniformMatrix4fv(st.uF,false,cc.m);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.trees);
+      att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
+      if(st.treeN) gl.drawArrays(gl.TRIANGLES,0,st.treeN);
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.bldg);
+      att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
+      if(st.bldgN) gl.drawArrays(gl.TRIANGLES,0,st.bldgN);
+      // V22h: MG-Trupps als echte Koerper im selben Flachfarben-Gang wie die Haeuser
+      if(st.unitBN){
+        gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unitB);
+        if(st.unitDirty){ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.unitBV),gl.DYNAMIC_DRAW); st.unitDirty=false; } // V22m: nur hochladen, wenn sich der Trupp-Stempel geaendert hat
+        att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12); // V22i: Zeiger auf den eigenen Puffer stellen, sonst liest die Karte Gebaeude-Daten und der Trupp bleibt unsichtbar
+        gl.drawArrays(gl.TRIANGLES,0,st.unitBN);
+      }
+      // 3) Auswahl-Ringe flach auf dem Boden (ohne Tiefen-Schreiben)
+      gl.useProgram(st.progT);
+      gl.uniformMatrix4fv(st.uT,false,cc.m);
+      gl.bindTexture(gl.TEXTURE_2D,texFor(ringTex()));
+      buildRings();
+      if(st.ringN){
+        gl.depthMask(false);
+        gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.ring);
+        att(gl,st.progT,'aP',3,24,0); att(gl,st.progT,'aT',2,24,12); att(gl,st.progT,'aS',1,24,20);
+        gl.drawArrays(gl.TRIANGLES,0,st.ringN);
+        gl.depthMask(true);
+      }
+      // 4) Truppen als Billboards zur Kamera, je Klang-Textur eine Runde
+      gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.unit);
+      att(gl,st.progT,'aP',3,24,0); att(gl,st.progT,'aT',2,24,12); att(gl,st.progT,'aS',1,24,20);
+      for(const k2 in st.unitG){
+        const g=st.unitG[k2];
+        if(!g.verts.length) continue;
+        gl.bindTexture(gl.TEXTURE_2D,texFor(g.img));
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.verts),gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.TRIANGLES,0,g.verts.length/6);
+      }
+      // V22n: Explosionen und Feuerstrahlen als leichter Effekt-Layer ueber dem Feld
+      buildFx(cc);
+      if(st.fxBN){
+        gl.useProgram(st.progF);
+        gl.uniformMatrix4fv(st.uF,false,cc.m);
+        gl.depthMask(false);
+        gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.fx);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.fxBV),gl.DYNAMIC_DRAW);
+        att(gl,st.progF,'aP',3,28,0); att(gl,st.progF,'aC',4,28,12);
+        gl.drawArrays(gl.TRIANGLES,0,st.fxBN);
+        gl.depthMask(true);
+      }
+      if(st.chipTxt!==chipTxt()){ st.chipTxt=chipTxt(); if(st.chip) st.chip.textContent=st.chipTxt; }
+    }catch(e){
+      st.ok=false; st.why=('Fehler: '+String(e&&e.message||e)).slice(0,60);
+      if(st.chip&&st.chip.textContent!==st.why) st.chip.textContent='3D AUS: '+st.why;
+    }
+  }
+  function chipTxt(){
+    if(!S||!started) return '';
+    if(!st.on) return '';
+    if(!st.tried&&!st.ok) return '3D wird beim Start geprueft';
+    if(!st.ok) return '3D AUS: '+st.why;
+    return (S.time-st.showT<6)?'3D aktiv · Stand 03.12.':''; // V21t: der Status-Chip verschwindet nach 6 Sekunden, Fehler-Meldungen bleiben sichtbar
+  }
+  function syncBtn(){
+    const t=chipTxt();
+    if(t!==st.chipTxt){ st.chipTxt=t; if(st.chip) st.chip.textContent=t; }
+    if(st.btn){ st.btn.textContent=(st.on&&st.ok)?'2D':'3D'; st.btn.className=(st.on&&st.ok)?'btn on':'btn'; } // V21x: solange 3D laeuft, zeigt der Knopf 2D (antippen fuer die flache Karte), sonst 3D
+  }
+  function toggle(){
+    st.on=!st.on;
+    storeSet('k1944-view3d',st.on?'1':'0');
+    st.showT=S?S.time:0; // V21t: nach jedem Umschalten den Status-Chip kurz wieder zeigen
+    if(st.on) init();
+    syncBtn();
+  }
+  function battleSync(){
+    st.terKey=''; st.unitTex={}; st.fogS=null; st.unitKey=''; // V22m: Stempel mit zuruecksetzen, jede neue Schlacht baut die Koerper einmal frisch
+    st.showT=S?S.time:0; // V21t: Status-Chip nach Schlachtbeginn kurz zeigen, dann ausblenden
+    resetCam(); // V22b: jede neue Schlacht startet mit der Kamera ueber dem eigenen Hauptquartier
+    if(st.on) init();
+    syncBtn();
+  }
+  return { active:active, toggle:toggle, init:init, frame:frame, project:project, pick:pick,
+    panBy:panBy, zoomBy:zoomBy, centerAt:centerAt, battleSync:battleSync, syncBtn:syncBtn,
+    camCalc:camCalc, hAt:hAt, meshH:meshH, setBtn:function(b){ st.btn=b; syncBtn(); }, setChip:function(c){ st.chip=c; syncBtn(); }, _st:st };
+})();
+
+// V21k: Knopf und Status-Chip fuer die 3D-Ansicht
+(function(){
+  try{
+    const b3=document.createElement('button');
+    b3.id='btn3d'; b3.className='btn'; b3.title='Ansicht umschalten: 3D-Landschaft oder flache 2D-Karte';
+    b3.textContent='3D'; b3.style.fontWeight='700'; // V21n: Klartext statt Eis-Wuerfel, damit jeder den Knopf sofort findet
+    const ref=$('btnSnd');
+    if(ref&&ref.parentNode&&ref.parentNode.appendChild) ref.parentNode.appendChild(b3);
+    b3.onclick=function(){ KG3D.toggle(); };
+    KG3D.setBtn(b3);
+    const chip=document.createElement('div');
+    chip.id='k3dchip';
+    chip.style.cssText='position:absolute;top:54px;right:8px;z-index:60;background:rgba(12,16,10,0.72);color:#dfe8d8;font:600 10px system-ui,sans-serif;padding:3px 7px;border-radius:8px;pointer-events:none;max-width:52vw';
+    if(document.body&&document.body.appendChild) document.body.appendChild(chip);
+    KG3D.setChip(chip);
+    const bL=document.createElement('button'); // V21u: Beschriftung an/aus, weil Schrift im Spielfeld stören kann
+    bL.id='btnLbl'; bL.className='btn'+(LABELS?' on':''); bL.title='Beschriftung an/aus';
+    bL.textContent='Aa'; bL.style.fontWeight='700';
+    if(b3.parentNode&&b3.parentNode.appendChild) b3.parentNode.appendChild(bL);
+    bL.onclick=function(){ LABELS=!LABELS; storeSet('k1944-labels',LABELS?'1':'0'); bL.className='btn'+(LABELS?' on':''); };
+  }catch(e){}
+})();
+try{
+buildMenu();
+buildBuildBtns();
+updateBtnCareerTxt();
+updateBtnStartTxt(); // V18i: Einsatz-Rang am Einzelschlacht-Knopf
+newBattle('british','veteran');
+goHomeMenu();
+gameLoop(0);
+render();
+}catch(err){ if(typeof errShow==='function'){ errShow(err); } else { throw err; } } // V21c: Start-Fehler zeigen, nicht verstecken
+// ==== V21c: Fehler-Selbstfang. Safari zeigt bei window.onerror nur "Script error.", die eigenen Faenge zeigen die echte Meldung ====
+function render(){ try{ renderCore(); }catch(err){ if(typeof errShow==='function'){ errShow(err); requestAnimationFrame(render); } else { throw err; } } }
+function gameLoop(t){ try{ gameLoopCore(t); }catch(err){ if(typeof errShow==='function'){ errShow(err); } else { throw err; } } }
+
+
+</script>
+</body>
+</html>
