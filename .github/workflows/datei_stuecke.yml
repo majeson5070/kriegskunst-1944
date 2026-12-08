@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 4cfd5d2c7a5eb44ede004c0f7bb23ea69f9a84dc)# Abruf-Runde V22bj: alle Stuecke neu bereitstellen
+# Abruf-Runde V22bi: alle Stuecke neu bereitstellen
 name: Datei-Stuecke fuer Abruf
 on:
   push:
