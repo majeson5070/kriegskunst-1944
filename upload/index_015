@@ -1,0 +1,1013 @@
+ stationary=(sq.state==='ready'||sq.state==='fight');
+    let cover=false;
+    if(stationary&&!sq.inBun){
+      for(const b of S.bunkers){ if(b.side===sq.side&&Math.hypot(b.x-sq.x,b.y-sq.y)<=110){ cover=true; break; } }
+      if(!cover) for(const tw of (S.towers||[])){ if(tw.side===sq.side&&Math.hypot(tw.x-sq.x,tw.y-sq.y)<=90){ cover=true; break; } }
+      if(!cover) for(const t of S.towns){ if(t.owner===sq.side&&Math.hypot(t.x*TILE+16-sq.x,t.y*TILE+16-sq.y)<=CAPTURE_R){ cover=true; break; } }
+    }
+    if(cover){ sq.dugT+=dt; if(sq.dugT>=3.5) sq.dug=true; }
+    else { sq.dugT=0; sq.dug=false; }
+    if(sq.morale<12&&sq.state!=='flee') breakSquad(S,sq);
+  }
+  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
+    const a=list[i], b=list[j];
+    if(a.dead||a.gone||b.dead||b.gone) continue;
+    if(a.inBun||b.inBun) continue; // Bunker-Besatzung wird nicht weggeschoben
+    const dxx=a.x-b.x, dyy=a.y-b.y, d=Math.hypot(dxx,dyy);
+    if(d>0.01&&d<28){
+      const push=(28-d)*2.4*dt;
+      a.x+=dxx/d*push; a.y+=dyy/d*push; b.x-=dxx/d*push; b.y-=dyy/d*push;
+    }
+  }
+  for(let i=S.arrows.length-1;i>=0;i--){ S.arrows[i].t+=dt; if(S.arrows[i].t>S.arrows[i].dur) S.arrows.splice(i,1); }
+  for(let i=S.sparks.length-1;i>=0;i--){ S.sparks[i].t+=dt; if(S.sparks[i].t>S.sparks[i].dur) S.sparks.splice(i,1); }
+  tickTowns(S,dt);
+  tickAI(S,dt);
+  if(!S.over){
+    const o=outcome(S);
+    if(o){
+      S.over=o;
+      pushMsg(S,o==='win'?'Sieg! Alle Orte sind in alliierter Hand.':(o==='lose'?'Niederlage. Der Verband ist aufgerieben und der Brückenkopf gefallen.':'Unentschieden.'));
+    }
+  }
+}
+// V22af: Gruppenangriff. Die Wehrmacht sammelt freie Trupps und stoesst mit
+// ihnen gemeinsam auf den duennst bewachten Ort des Spielers vor. Offizier,
+// Sanitaeter und Haubitzen bleiben draussen, Trupps im Gefecht auch.
+function aiAssault(S,own,foes){
+  if(own.length<6) return;
+  const cand=[];
+  for(const sq of own){
+    if(sq.key==='cmd'||sq.key==='medi') continue;
+    if(sq.k.hold||sq.foeId) continue;
+    if(sq.state==='flee') continue;
+    cand.push(sq);
+  }
+  if(cand.length<2) return;
+  const pT=S.towns.filter(function(t){ return t.owner==='p'; });
+  if(!pT.length) return;
+  const hq=S.towns[10];
+  let tg=null, best=1e9;
+  for(const t of pT){ // V22af: der Ort mit den wenigsten Verteidigern im Umkreis 300 gewinnt
+    const tx=t.x*TILE+16, ty=t.y*TILE+16;
+    let def=0;
+    for(const f of foes){ if(Math.hypot(f.x-tx,f.y-ty)<300&&sideSees(S,'e',f.x,f.y)) def++; } // V22ag: Verteidiger zaehlen nur, wenn die Wehrmacht sie wirklich sieht
+    const dHome=hq&&hq.owner==='e'?Math.hypot(tx-(hq.x*TILE+16),ty-(hq.y*TILE+16)):0;
+    const score=def*100+dHome*0.02;
+    if(score<best){ best=score; tg={x:tx,y:ty,name:t.name}; }
+  }
+  if(!tg) return;
+  cand.sort(function(a,b){ return Math.hypot(a.x-tg.x,a.y-tg.y)-Math.hypot(b.x-tg.x,b.y-tg.y); });
+  const grp=cand.slice(0,4);
+  commandMove(S,grp.map(function(q){ return q.id; }),tg.x,tg.y,'e');
+  const moved=grp.filter(function(q){ return q.path; });
+  if(!moved.length) return;
+  for(const q of moved){ q.assT=S.time+45; } // V22af: waehrend des Vorstosses gilt die Wach-Leine nicht
+  pushMsg(S,'Wehrmacht: Vorstoß auf '+tg.name+' mit '+moved.length+' Trupps!');
+}
+function tickAI(S,dt){
+  S.aiT-=dt; S.aiWav=((typeof S.aiWav==='number')?S.aiWav:26)-dt; // V22af: eigener Timer fuer die Gruppen-Vorstoesse
+  if(S.aiT>0) return; S.aiT=0.7;
+  const foes=fighting(S,'p'); const own=fighting(S,'e');
+  // Wehrmacht baut eigene Truppen im Hauptquartier (Ort 10)
+  const hq=S.towns[10];
+  if(S.eprod){
+    const c=PROD[S.eprod.key];
+    if(!hq||hq.owner!=='e'){ S.emun+=c.mun; S.efuel+=c.fuel; S.eprod=null; }
+    else{
+      S.eprod.t+=0.7;
+      if(S.eprod.t*Math.max(0.4,S.diff||1)>=c.t){
+        const sq=makeSquad(S,'e',S.eprod.key,hq.x*TILE+16,hq.y*TILE+16); sq.home=10;
+        const pT=S.towns.filter(function(t){ return t.owner==='p'; });
+        if(pT.length){ // Vorstoß auf den nächsten Ort des Spielers
+          let tg=pT[0], bd=1e9;
+          for(const t of pT){ const d=Math.hypot(t.x*TILE+16-sq.x,t.y*TILE+16-sq.y); if(d<bd){bd=d;tg=t;} }
+          commandMove(S,[sq.id],tg.x*TILE+16,tg.y*TILE+16,'e');
+        }
+        pushMsg(S,'Wehrmacht: '+WMODS[S.eprod.key]+' rückt aus dem Hauptquartier aus.');
+        S.eprod=null;
+      }
+    }
+  }else if(hq&&hq.owner==='e'&&own.length<18){
+    const kinds=['inf','mg','smg','at','inf','art','inf','medi']; // die Gegner bauen nur Fuss-Truppen und Haubitzen, die Panzer sind raus, V22aw: der MP40-Trupp kommt in die Liste
+    const key=kinds[S.eReinf%kinds.length], c=PROD[key];
+    if(S.emun>=c.mun&&S.efuel>=c.fuel){
+      S.emun-=c.mun; S.efuel-=c.fuel;
+      S.eprod={key:key, t:0};
+      S.eReinf++;
+    }
+  }
+  if(!foes.length) return;
+  if(S.aiWav<=0){ S.aiWav=Math.max(18,Math.round(40-(S.diff||1)*10)); aiAssault(S,own,foes); } // V22af: Rekrut alle 34 Sekunden, Elite alle 26
+  const sight=340*(0.75+0.35*S.diff);
+  for(const sq of own){
+    if(sq.key==='cmd'){
+      const hq=S.towns[10], hx=hq.x*TILE+16, hy=hq.y*TILE+16;
+      const nf=nearestFoe(S,sq,1e9);
+      if(nf&&Math.hypot(nf.x-sq.x,nf.y-sq.y)<300&&sideSees(S,'e',nf.x,nf.y)){ // V22ag: unter dem Nebel sieht der Offizier keine Zuege
+        const d=Math.hypot(sq.x-nf.x,sq.y-nf.y)||1;
+        commandMove(S,[sq.id],clamp(sq.x+(sq.x-nf.x)/d*140,10,WW-10),clamp(sq.y+(sq.y-nf.y)/d*140,10,WH-10),'e');
+      } else if(Math.hypot(sq.x-hx,sq.y-hy)>140&&hq.owner==='e'){
+        commandMove(S,[sq.id],hx,hy,'e');
+      }
+      continue;
+    }
+    if(sq.home>=0){
+      if(sq.assT&&S.time<sq.assT) continue; // V22af: Trupps im Vorstoß schickt die Wach-Leine nicht nach Hause
+      const homeT=S.towns[sq.home], hx=homeT.x*TILE+16, hy=homeT.y*TILE+16;
+      const nf=nearestFoe(S,sq,1e9);
+      if(sq.foeId){
+        const f=byId(S,sq.foeId);
+        if(f&&!f.dead&&!f.gone&&Math.hypot(f.x-hx,f.y-hy)>520) sq.foeId=0; // Leine: nicht ewig jagen
+        else continue;
+      }
+      if(!sq.k.noAggro&&nf&&Math.hypot(nf.x-sq.x,nf.y-sq.y)<sight&&sideSees(S,'e',nf.x,nf.y)){ sq.foeId=nf.id; sq.chaseT=0; continue; }
+      const dh=Math.hypot(sq.x-hx,sq.y-hy);
+      if(homeT.owner!=='e'){ // Ort verloren: zurückerobern
+        if(dh>90) commandMove(S,[sq.id],hx+(sq.id*17)%40-20,hy+(sq.id*29)%40-20,'e');
+      } else if(dh>170){
+        commandMove(S,[sq.id],hx+(sq.id*17)%50-25,hy+(sq.id*29)%50-25,'e');
+      }
+    }
+  }
+}
+function outcome(S){
+  const p=fighting(S,'p').length, e=fighting(S,'e').length;
+  if(p===0&&S.towns[0].owner!=='p') return e===0?'draw':'lose';
+  const tc=townCounts(S);
+  if(tc.p===S.towns.length) return 'win';
+  return null;
+}
+
+// Kamera-Mathematik (rein, wird getestet)
+function clampCamF(cx,cy,z,vw,vh){
+  const mx=WW-vw/z, my=WH-vh/z;
+  return { x:(mx<=0)?mx/2:clamp(cx,0,mx), y:(my<=0)?my/2:clamp(cy,0,my) };
+}
+function zoomAtF(cx,cy,z,factor,px,py,minZ,maxZ){
+  const nz=clamp(z*factor,minZ,maxZ);
+  const wx=cx+px/z, wy=cy+py/z;
+  return { x:wx-px/Math.max(nz,0.02), y:wy-py/Math.max(nz,0.02), z:nz };
+}
+// Terrain-Bildausschnitt: Terrain-Bitmap ist 1:1 in Welt-Pixeln (ts Faktor).
+// Ein Weltpunkt w erscheint daraus exakt bei (w-cam)*zoom auf dem Schirm.
+function terrainRectF(cx,cy,z,vw,vh,ts){
+  return { sx:cx*ts, sy:cy*ts, sw:vw/z*ts, sh:vh/z*ts };
+}
+// Sichtnebel: 0 = unerforscht, Bit 1 = erkundet, Bit 2 = aktuell sichtbar
+function tileFog(S,tx,ty){
+  if(tx<0||ty<0||tx>=MW||ty>=MH) return 0;
+  return S.fog[ty*MW+tx];
+}
+function squadVisibleF(S,sq){
+  if(sq.side==='p') return true;
+  const f=tileFog(S,Math.floor(sq.x/TILE),Math.floor(sq.y/TILE));
+  return (f&2)!==0;
+}
+// V17: Gemeinsame Zielsicht. Eine Seite sieht ein Ziel, wenn irgendeine eigene
+// Einheit es sieht (Sicht in Kacheln je Typ). Wachturm sieht 6, Bunker 3 Felder.
+function sideSees(S,side,x,y){
+  const dx=x, dy=y;
+  for(const sq of S.squads){
+    if(sq.side!==side||sq.dead||sq.gone||sq.state==='flee') continue;
+    const r=sightOf(S,sq)*TILE;
+    const ax=sq.x-dx, ay=sq.y-dy;
+    if(ax*ax+ay*ay<=r*r) return true;
+  }
+  for(const t of S.towers){
+    if(t.side!==side) continue;
+    const r=6*TILE, ax=t.x-dx, ay=t.y-dy;
+    if(ax*ax+ay*ay<=r*r) return true;
+  }
+  for(const b of S.bunkers){
+    if(b.side!==side) continue;
+    const r=3*TILE, ax=b.x-dx, ay=b.y-dy;
+    if(ax*ax+ay*ay<=r*r) return true;
+  }
+  return false;
+}
+function updateFog(S){
+  const f=S.fog;
+  for(let i=0;i<f.length;i++) f[i]&=1;
+  const clearAt=function(cx,cy,r){
+    const RR=r*r;
+    for(let dy=-r;dy<=r;dy++){
+      const ty=cy+dy; if(ty<0||ty>=MH) continue;
+      const w2=Math.floor(Math.sqrt(Math.max(0,RR-dy*dy))+0.001);
+      for(let tx=cx-w2;tx<=cx+w2;tx++){
+        if(tx<0||tx>=MW) continue;
+        f[ty*MW+tx]=3;
+      }
+    }
+  };
+  for(const sq of S.squads){
+    if(sq.side!=='p'||sq.dead||sq.gone||sq.state==='flee') continue;
+    const cx=Math.floor(sq.x/TILE), cy=Math.floor(sq.y/TILE);
+    clearAt(cx,cy,sightOf(S,sq));
+  }
+  // Eigene Orte und eigene Bunker: die Umgebung bleibt immer klar (kein Nebel)
+  for(const t of S.towns){ if(t.owner==='p') clearAt(t.x,t.y,4); }
+  for(const b of S.bunkers){ if(b.side==='p') clearAt(Math.floor(b.x/TILE),Math.floor(b.y/TILE),3); }
+  for(const w of S.werks){ if(w.side==='p') clearAt(Math.floor(w.x/TILE),Math.floor(w.y/TILE),3); }
+  for(const h of S.houses){ if(h.side==='p') clearAt(Math.floor(h.x/TILE),Math.floor(h.y/TILE),3); }
+  for(const k of S.kasernes){ if(k.side==='p') clearAt(Math.floor(k.x/TILE),Math.floor(k.y/TILE),3); }
+  for(const nb of (S.nebens||[])){ if(nb.side==='p') clearAt(Math.floor(nb.x/TILE),Math.floor(nb.y/TILE),2); } // V22ak: um das Nebengebaeude bleibt der Nebel draussen
+  for(const t2 of S.towers){ if(t2.side==='p') clearAt(Math.floor(t2.x/TILE),Math.floor(t2.y/TILE),6); }
+}
+// Offizier (Held): Namensbereinigung + Bonus-Aura
+function heroNameF(raw){
+  const s=String(raw||'').replace(/[^A-Za-zÄÖÜäöüß .-]/g,'').trim().slice(0,14);
+  return s||'Montgomery';
+}
+function heroOf(S){
+  for(const q of S.squads){ if(q.side==='p'&&q.key==='cmd'&&!q.dead&&!q.gone) return q; }
+  return null;
+}
+// V22p: Offiziers-Naehe: 230 px wie der Schadens-Bonus, solche Truppen tragen die goldene Raute
+function cmdNear(S,sq){
+  if(!sq||sq.key==='cmd'||sq.dead||sq.gone) return false;
+  for(const q of S.squads){ if(q.side===sq.side&&q.key==='cmd'&&!q.dead&&!q.gone){ return Math.hypot(sq.x-q.x,sq.y-q.y)<=230; } }
+  return false;
+}
+// Begehbares Ziel suchen: obstruction-Freie Ecke, nie im Fluss
+function safeGoal(S,x,y,veh,swim){
+  const tx=Math.floor(x/TILE), ty=Math.floor(y/TILE);
+  if(walk(S,tx,ty,veh,swim)) return {x:x,y:y};
+  const n=nearestWalk(S,tx,ty,5,veh,swim);
+  return n? {x:n.x*TILE+16, y:n.y*TILE+16} : null;
+}
+// Bunker
+const BP={mun:120, fuel:40};
+const BLDHP22be={bunker:500, flak:400, turm:300, kaserne:700, werk:800}; // V22be: jedes Bauwerk haelt Beschuss aus, dann faellt es und die Ruine bleibt
+const BLDNAMES22be={bunker:'Bunker', flak:'Flak-Stellung', turm:'Wachturm', kaserne:'Kaserne', werk:'Werkstatt'}; // V22be: der Name fuer die Meldungen
+function makeBunker(S,side,x,y){
+  const b={x:x, y:y, side:side, occ:null, btyp:'bunker', hp:BLDHP22be.bunker, maxhp:BLDHP22be.bunker}; // occ: id der Besatzung
+  S.bunkers.push(b); return b;
+}
+function makeFlak(S,side,x,y){ // V22ax: die Flak-Stellung aus dem 3D-Betrachter lebt im Bunker-Array: Besetzung, Nebel und Deckung laufen automatisch mit
+  const b={x:x, y:y, side:side, occ:null, flak:true, btyp:'flak', hp:BLDHP22be.flak, maxhp:BLDHP22be.flak}; // V22be: auch die Flak-Stellung kann fallen
+  S.bunkers.push(b); return b;
+}
+
+// Werkstatt
+const WP={mun:100, fuel:30}, WP_R=110, WP_REP=8; // Kosten, Reparatur-Radius, HP pro Sekunde
+function makeWerk(S,side,x,y){
+  const w={x:x, y:y, side:side, repF:0, btyp:'werk', hp:BLDHP22be.werk, maxhp:BLDHP22be.werk}; // V22be: die Werkstatt kann fallen, dann repariert sie nichts mehr
+  S.werks.push(w); return w;
+}
+// Nachschubhaus (Einkommen), Kaserne (Fuss-Truppen), Wachturm (Aussicht, Pionier-Bauwerk)
+const HP_={mun:120, fuel:40}; // Nachschubhaus
+const KP={mun:150, fuel:50};  // Kaserne
+const TP={mun:90, fuel:25};   // Wachturm
+const FP={mun:140, fuel:35};  // V22ax: Flak-Stellung (8,8-cm-Geschuetz aus dem 3D-Betrachter)
+const NP={mun:60, fuel:15};   // V22ak: Nebengebaeude (Deckungs-Schuppen)
+const NP_R=70;                // V22ak: Deckungs-Radius des Nebengebaeudes in Welt-Einheiten
+function makeHouse(S,side,x,y){ const h={x:x,y:y,side:side}; S.houses.push(h); return h; }
+function makeKaserne(S,side,x,y){ const k={x:x,y:y,side:side, btyp:'kaserne', hp:BLDHP22be.kaserne, maxhp:BLDHP22be.kaserne}; S.kasernes.push(k); return k; } // V22be: die Kaserne kann fallen
+function makeTower(S,side,x,y){ const t={x:x,y:y,side:side,occ:null,tower:true, btyp:'turm', hp:BLDHP22be.turm, maxhp:BLDHP22be.turm}; S.towers.push(t); return t; } // V22be: der Wachturm kann fallen
+function makeNeben(S,side,x,y){ const nb={x:x,y:y,side:side}; S.nebens.push(nb); return nb; } // V22ak: der Schuppen entsteht und gibt nebenan 20 % Deckung
+function nearNeben(S,sq){ // V22ak: deckt nur die eigene Seite, nur im Deckungs-Radius
+  for(const nb of (S.nebens||[])){ if(nb.side===sq.side&&!sq.dead&&!sq.gone&&Math.hypot(nb.x-sq.x,nb.y-sq.y)<=NP_R) return nb; }
+  return null;
+}
+function nearestBld22be(S,sq,maxD){ // V22be: das naechste feindliche Bauwerk in Schussweite, Truppen haben immer Vorrang
+  let best=null, bd=maxD;
+  const pools=[S.bunkers, S.werks, S.kasernes, S.towers];
+  for(const arr of pools){
+    for(const b of arr){
+      if(b.side===sq.side) continue;
+      const d=Math.hypot(b.x-sq.x,b.y-sq.y);
+      if(d<bd){ bd=d; best=b; }
+    }
+  }
+  return best;
+}
+function dealBldDamage22be(S,att,b){ // V22be: Beschuss auf Bauwerke: keine Deckung, kein Gelaende-Bonus, Handwaffen kratzen nur
+  if(!b||b.hp<=0) return;
+  let dmg=att.k.dmg*(1+0.08*Math.min(3,att.lvl||0))*FORMS[S.form[att.side]].atk;
+  if(att.side==='e') dmg*=(0.25+0.75*S.diff);
+  if(!att.k.veh&&att.key!=='at'&&att.key!=='art') dmg*=0.35; // V22be: Gewehre und MGs machen an Mauern nur einen Kratzer
+  if(att.inBun&&att.inBun.flak) dmg*=2; // V22be: die 8,8-cm-Flak schlaegt auch Beton
+  b.hp-=dmg;
+  sndBattle(att);
+  if(att.k.rng) S.arrows.push({x0:att.x,y0:att.y,x1:b.x,y1:b.y,t:0,dur:0.4});
+  else S.sparks.push({x:(att.x+b.x)/2,y:(att.y+b.y)/2,t:0,dur:0.28,col:'hit',x0:att.x,y0:att.y,x1:b.x,y1:b.y});
+  S.sparks.push({x:att.x,y:att.y,t:0,dur:(att.key==='tank')?0.34:0.22,col:'muzzle',x1:b.x,y1:b.y,ak:att.key}); // V22be: das Muendungsfeuer zeigt auch auf Bauwerke
+  if(b.hp<=0) destroyBld22be(S,att,b);
+}
+function destroyBld22be(S,att,b){ // V22be: das Bauwerk faellt: raus aus dem Array, die Ruine bleibt am Platz
+  const typ=b.btyp||'bunker', nm=BLDNAMES22be[typ]||'Bauwerk';
+  if(b.occ!=null){ // V22be: die Besatzung fliegt heraus und verliert die Haelfte ihrer Kraft
+    const o=byId(S,b.occ);
+    if(o&&!o.dead&&!o.gone){ o.inBun=null; o.hp=Math.max(1,Math.round(o.hp*0.5)); o.morale=Math.max(0,(o.morale||100)-25);
+      pushMsg(S,(b.side==='p'?'Alliierte':'Wehrmacht')+': Die Besatzung flieht aus dem '+nm+', halbe Kraft.'); }
+  }
+  const arr=(typ==='turm')?S.towers:((typ==='werk')?S.werks:((typ==='kaserne')?S.kasernes:S.bunkers));
+  const ix=arr.indexOf(b); if(ix>=0) arr.splice(ix,1);
+  S.ruins.push({x:b.x, y:b.y, typ:typ, side:b.side, born:S.time}); // V22be: die Ruine bleibt bis zum Gefechts-Ende stehen
+  S.sparks.push({x:b.x,y:b.y,t:0,dur:1.1,col:'death'});
+  pushCrater22bi(b.x,b.y,true); // V22bi: ein gefallenes Bauwerk hinterlaesst einen grossen Krater
+  sndFire('boom');
+  pushMsg(S,(att.side==='p'?'Alliierte':'Wehrmacht')+': '+nm+' zerstoert! Zurueck bleibt nur die Ruine.');
+  if(typeof BUIBLD!=='undefined'&&BUIBLD&&Math.hypot(BUIBLD.x-b.x,BUIBLD.y-b.y)<10&&typeof closeBuildPop==='function'){ BUIBLD=null; closeBuildPop(); } // V22be: das offene Bau-Menue schliesst, das Bauwerk gibt es nicht mehr
+}
+function BNAM(S,b){ return (b&&b.tower)?'Wachturm':((b&&b.flak)?'Flak-Stellung':'Bunker'); } // V22ax: die Flak-Stellung mit eigenem Namen
+// Bunker besetzen / verlassen (reine Logik, testbar)
+function enterBunkerIds(S,ids,b){
+  for(const id of ids){
+    const sq=byId(S,id);
+    if(!sq||sq.side!=='p'||sq.dead||sq.gone||sq.state==='flee'||(sq.inBun&&sq.inBun===b)) continue;
+    if(b.occ) return false; // schon besetzt
+    if((b.tower||b.flak)&&sq.k.veh) continue; // V22ax: auf Wachturm und Flak-Stellung darf keine Fahrzeug-Truppe
+    const r=commandMove(S,[sq.id],b.x+12,b.y+12,'p');
+    if(!r.ok) return false;
+    sq.gBun=b;
+    return true;
+  }
+  return false;
+}
+function exitBunker(S,sq){
+  const b=sq.inBun; if(!b) return;
+  if(b.occ===sq.id) b.occ=null;
+  sq.inBun=null; sq.dug=false; sq.dugT=0;
+  sq.x=b.x+20; sq.y=b.y+12;
+}
+function ownBunkerAt(S,x,y){
+  for(const b of S.bunkers){ if(b.side==='p'&&Math.hypot(b.x-x,b.y-y)<=28) return b; }
+  return null;
+}
+function canPlaceF(S,x,y){
+  if(x<36||y<36||x>WW-36||y>WH-36) return false;
+  if(!walk(S,Math.floor(x/TILE),Math.floor(y/TILE),true)) return false;
+  for(const q of fighting(S,'p')){ if(Math.hypot(q.x-x,q.y-y)<=220) return true; }
+  for(const t of S.towns){ if(t.owner==='p'&&Math.hypot(t.x*TILE+16-x,t.y*TILE+16-y)<=220) return true; }
+  return false;
+}
+// LOGIC-END
+
+// ============ Darstellung (DOM, Canvas, Eingabe) ============
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const mini=document.getElementById('mini'), mctx=mini.getContext('2d');
+const DPR=Math.min(window.devicePixelRatio||1,2);
+let S=null, SEL=[], cam={x:0,y:0}, zoom=0.62, terrC=null, terrMini=null, terrC3=null;
+let LABELS=(storeGet('k1944-labels')!=='0'); // V21u: Beschriftung an/aus, Knopf Aa neben Ton und 3D
+let started=false, curFac='british', curDiff='veteran';
+const MAPKEYS=MAPTYPES.map(function(t){ return t.key; });
+let curMap={ type:'fluss', seed:11 };
+// V18c: Angriffsrichtung (wird im Karten-Generator gewaehlt)
+const WORLDDIRS=[ {key:'west', name:'West nach Ost (Standard)' },
+                 {key:'sued', name:'Süden nach Norden (du unten)'},
+                 {key:'nord', name:'Norden nach Süden (du oben)'} ];
+let curDir='west';
+const pointers={}; let pinchPrev=null, downInfo=null;
+const MINIZ=0.28, MAXIZ=4; // V21l: Gefechtskarte bis 400 % heranzoomen (vorher 240 %)
+
+const PAL={
+  p:{cloth:'#55603f', cloth2:'#74805a', helm:'#8a8f6a', weapon:'#d8d2be', skin:'#e0c9a8'},
+  e:{cloth:'#595c52', cloth2:'#75786c', helm:'#4c4f46', weapon:'#d8d2be', skin:'#e0c9a8'}
+};
+// Farbsaetze je Armee: Briten wuestenbraun, Kanada graugruen, USA oliv; Wehrmacht dunkles Feldgrau
+const FPAL={
+  british:{cloth:'#7a6543', cloth2:'#937a50', helm:'#7d6a45', weapon:'#d8d2be', skin:'#e0c9a8'},
+  canada: {cloth:'#4c5c4a', cloth2:'#67785f', helm:'#59685a', weapon:'#d8d2be', skin:'#e0c9a8'},
+  usa:    {cloth:'#5c6a3e', cloth2:'#7d8a55', helm:'#68733f', weapon:'#d8d2be', skin:'#e0c9a8'}
+};
+const EPAL={cloth:'#4a5348', cloth2:'#636e5d', helm:'#414a41', weapon:'#cfc9b5', skin:'#e0c9a8'};
+function squadPal(S,sq){ return (sq.side==='p') ? (FPAL[S.fac]||PAL.p) : EPAL; }
+// Waffenfarben der Truppengattung: zeigen sich am Kragen und Helm der Truppe
+const HKIND={inf:null, mg:'#54596b', at:'#6e4a3c', art:'#3f566b', cmd:'#caa969', car:'#54604b', lvt:'#3e6478'}; // die Fahrzeug-Farben ohne Panzer, der kleine Drehturm des Spähwagens bleibt, V22aw: der Buffalo in Blaugrau
+// Modellnamen je Armee: zeigen sich im Auswahlfenster, im Bau-Menue und in Meldungen
+const FMODS={
+  british:{inf:'Schützentrupp', smg:'Sten-Trupp', mg:'Vickers-MG', at:'PIAT-Trupp', art:'25-Pfünder-Haubitze', medi:'Feldsanitäter (RAMC)', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Jeep', tank:'Cromwell-Panzer', car:'Daimler-Spähwagen', lvt:'Buffalo-LVT'}, // V22at: je Armee der echte Panzer-Name, V22aw: MP-Trupp und Buffalo dazu
+  canada: {inf:'Schützentrupp', smg:'Sten-Trupp', mg:'Vickers-MG', at:'PIAT-Trupp', art:'25-Pfünder-Haubitze', medi:'Feldsanitäter', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Jeep', tank:'Grizzly-Panzer', car:'Fox-Spähwagen', lvt:'Buffalo-LVT'}, // V22aw: MP-Trupp und Buffalo dazu
+  usa:    {inf:'Schützentrupp', smg:'Thompson-Trupp', mg:'Browning-MG', at:'Bazooka-Trupp', art:'105-mm-Haubitze', medi:'Medic-Trupp', pionier:'Pioniertrupp', cmd:'Kommandant', jeep:'Willys Jeep', tank:'M4A3 Sherman', car:'M8 Greyhound', lvt:'Buffalo-LVT'} // V22aw: MP-Trupp und Buffalo dazu
+};
+const WMODS={inf:'Schützentrupp', smg:'MP40-Trupp', mg:'MG 42', at:'Panzerschreck', art:'10,5-cm-leFH', medi:'Krankenträger', pionier:'Piopatrulle', cmd:'Kommandant', jeep:'Kübelwagen', car:'Sd.Kfz. 250'}; // die Modellnamen ohne Panzer, V22aw: die Wehrmacht bekommt den MP40-Trupp, aber keinen Buffalo
+function kindLabel(S,sq){
+  if(!sq) return '';
+  if(sq.side==='e') return WMODS[sq.key]||KINDS[sq.key].name;
+  return (FMODS[S.fac]&&FMODS[S.fac][sq.key])||KINDS[sq.key].name;
+}
+
+function resize(){
+  const w=Math.max(1,Math.floor((cv.clientWidth||window.innerWidth)*DPR));
+  const h=Math.max(1,Math.floor((cv.clientHeight||window.innerHeight)*DPR));
+  if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){ resize(); requestAnimationFrame(resize); });
+resize(); requestAnimationFrame(resize); requestAnimationFrame(function(){ resize(); });
+
+function sz(v){ return v.length/DPR; }
+function vwpx(){ return cv.clientWidth||window.innerWidth; }
+function vhpx(){ return cv.clientHeight||window.innerHeight; }
+// Die Vorschau darf das Canvas gestaucht zeigen. Finger- und Mauszeiger-Koordinaten
+// deshalb immer in echte Canvas-Pixel übersetzen, sonst verrutscht der Zoom-Anker.
+function canK(){
+  const r=cv.getBoundingClientRect(), w=cv.clientWidth||0, h=cv.clientHeight||0;
+  return { x:(r.width>0.5&&w>0? w/r.width : 1), y:(r.height>0.5&&h>0? h/r.height : 1) };
+}
+function canPt(e){
+  const r=cv.getBoundingClientRect(), k=canK();
+  return { x:(e.clientX-r.left)*k.x, y:(e.clientY-r.top)*k.y };
+}
+
+// Landschafts-Paletten je Kriegsschauplatz (Gefechtskarten)
+const BIO={
+  gruen:{ g:['#93a168','#8a9a60','#7e8f58'], fsh:'rgba(20,30,14,0.30)', trunk:'#3a3325', tree:'#4d6b3f', treeHi:'#6d8a52',
+    hA:'rgba(255,240,200,0.28)', hB:'rgba(180,170,120,0.16)', hE:'rgba(50,60,30,0.35)',
+    water:'#33566b', foam:'rgba(210,235,245,0.16)', road:'#b39c72', rN:'rgba(60,50,30,0.14)',
+    pA:'rgba(255,250,220,0.05)', pB:'rgba(20,30,10,0.05)', snow:false },
+  wueste:{ g:['#c8b07c','#bfa66f','#b39a63'], fsh:'rgba(60,45,20,0.28)', trunk:'#4a3d28', tree:'#5c7a3a', treeHi:'#7d9a54',
+    hA:'rgba(255,236,180,0.30)', hB:'rgba(200,170,100,0.18)', hE:'rgba(120,95,45,0.35)',
+    water:'#2e5a72', foam:'rgba(225,240,240,0.18)', road:'#c9b58a', rN:'rgba(90,70,40,0.12)',
+    pA:'rgba(255,245,210,0.06)', pB:'rgba(120,90,40,0.06)', snow:false },
+  winter:{ g:['#cdd3d0','#c2c9c6','#b7c0c0'], fsh:'rgba(35,45,40,0.25)', trunk:'#33301f', tree:'#33503a', treeHi:'#88a08e',
+    hA:'rgba(255,255,255,0.34)', hB:'rgba(200,210,215,0.20)', hE:'rgba(90,105,110,0.40)',
+    water:'#4d7288', foam:'rgba(235,245,250,0.30)', road:'#9aa09b', rN:'rgba(70,75,72,0.14)',
+    pA:'rgba(255,255,255,0.07)', pB:'rgba(150,165,168,0.06)', snow:true },
+  stadt:{ g:['#6e6a5e','#646154','#575447'], fsh:'rgba(25,25,20,0.32)', trunk:'#3c382e', tree:'#4a5238', treeHi:'#6b7555',
+    hA:'rgba(230,225,210,0.20)', hB:'rgba(120,115,100,0.18)', hE:'rgba(35,35,30,0.45)',
+    water:'#41586e', foam:'rgba(210,225,230,0.20)', road:'#8f8a78', rN:'rgba(45,42,36,0.16)',
+    pA:'rgba(235,230,215,0.05)', pB:'rgba(20,20,16,0.07)', snow:false },
+  moor:{ g:['#5d5a3f','#565238','#4c4932'], fsh:'rgba(28,26,16,0.30)', trunk:'#33291b', tree:'#41502f', treeHi:'#5d6b42',
+    hA:'rgba(214,206,168,0.22)', hB:'rgba(150,140,100,0.14)', hE:'rgba(42,40,26,0.42)',
+    water:'#2a3230', foam:'rgba(180,200,190,0.14)', road:'#a08a5e', rN:'rgba(52,44,28,0.16)',
+    pA:'rgba(210,204,160,0.05)', pB:'rgba(24,24,14,0.07)', snow:false } // V22bh: das Hochmoor: dunkle Torfboeden, schwarzes Wasser, fahle Heidegräser
+};
+function drawForestStatic(c){ // V21x: gemalte 2D-Baeume nur fuer die flache Karte, die 3D-Ansicht zeigt echte Kegel-Baeume
+  const P=BIO[S.biome]||BIO.gruen;
+  const rnd=mulberry32(99);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(S.map[y*MW+x]!==TC.FOREST) continue;
+    const wx=x*TILE, wy=y*TILE;
+
+    for(let i=0;i<3;i++){
+      const ox=wx+6+rnd()*(TILE-14), oy=wy+8+rnd()*(TILE-16);
+      if(P.snow){ // V17: Schneetanne, drei gestapelte Etagen mit Schneelast
+        c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3,oy+11,8,4,0,0,7); c.fill();
+        c.fillStyle=P.trunk; c.fillRect(ox-1.5,oy+6,3,6);
+        for(let e=0;e<3;e++){
+          const w2=11-e*3.2, yy=oy+4-e*6;
+          c.fillStyle=P.tree; c.beginPath();
+          c.moveTo(ox-w2,yy+6); c.lineTo(ox,yy-4-e*1.5); c.lineTo(ox+w2,yy+6); c.closePath(); c.fill();
+          c.fillStyle='rgba(238,246,248,'+(0.85-e*0.18).toFixed(2)+')'; c.beginPath();
+          c.moveTo(ox-w2*0.8,yy+4); c.lineTo(ox,yy-4-e*1.5); c.lineTo(ox+w2*0.8,yy+4); c.closePath(); c.fill();
+        }
+        c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2,oy-8,2.2,0,7); c.fill();
+      } else {
+        c.fillStyle=P.fsh; c.beginPath(); c.ellipse(ox+3.5,oy+10,8.5,4,0,0,7); c.fill(); // V21j: Schatten noch etwas nach Suedost
+        c.fillStyle=P.trunk; c.fillRect(ox-1,oy+2,2,7);
+        c.fillStyle=P.tree; // V21j: Krone aus drei Kreisen, wie ein echter Laubbaum geformt
+        c.beginPath(); c.arc(ox-3.4,oy+1.6,4.6,0,7); c.fill();
+        c.beginPath(); c.arc(ox+3.6,oy+1.2,4.2,0,7); c.fill();
+        c.beginPath(); c.arc(ox,oy-2.6,5.4,0,7); c.fill();
+        c.fillStyle='rgba(255,246,214,0.16)'; c.beginPath(); c.arc(ox-2.4,oy-4.2,3.4,0,7); c.fill(); // V21j: Lichtflecken von Nordwest
+        c.fillStyle=P.treeHi; c.beginPath(); c.arc(ox-2.2,oy-3.4,2.6,0,7); c.fill();
+        c.fillStyle='rgba(20,26,12,0.18)'; c.beginPath(); c.arc(ox+3,oy+2.2,3,0,7); c.fill(); // V21j: dunkle Unterseite der Krone
+      }
+    }
+  }
+}
+function drawBridgeStatic(c){ // V21z: gemaltes Gelaender nur fuer die flache Karte, die 3D-Ansicht hat echte Pfosten
+  const P=BIO[S.biome]||BIO.gruen;
+  const rnd=mulberry32(77);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(S.map[y*MW+x]!==TC.BRIDGE) continue;
+    const wx=x*TILE, wy=y*TILE;
+    c.fillStyle='#5f4630'; c.fillRect(wx,wy,TILE,3); c.fillRect(wx,wy+TILE-3,TILE,3);
+    c.fillStyle='#7a5c3e'; // V19: Gelaender-Pfosten
+    for(let i=0;i<4;i++){ c.fillRect(wx+3+i*8,wy,2.4,4); c.fillRect(wx+3+i*8,wy+TILE-4,2.4,4); }
+    if(P.snow){ // V17: Eiszapfen unten am Deck
+      c.fillStyle='rgba(198,222,230,0.9)';
+      for(let i=0;i<3;i++){ const ix=wx+5+rnd()*(TILE-10), ln=4+rnd()*7;
+        c.beginPath(); c.moveTo(ix,wy+TILE-3); c.lineTo(ix+1.2,wy+TILE-3+ln); c.lineTo(ix+2.4,wy+TILE-3); c.closePath(); c.fill(); }
+    }
+  }
+}
+function drawWrackStatic(c){ // V21z: Panzer-Wracks nur in die flache Karte, in 3D bleibt der Boden sauber
+  // V20: ausgebrannte Panzer-Wracks aus den Kaempfen der Vorwochen
+  {
+    const wr=mulberry32(((S.seed||11)*57+11)>>>0);
+    const nW=2+Math.floor(wr()*3);
+    for(let i=0;i<nW;i++){
+      let gx=Math.floor(wr()*MW), gy=Math.floor(wr()*MH), guard=0;
+      while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS) break; gx=Math.floor(wr()*MW); gy=Math.floor(wr()*MH); guard++; }
+      const wx=gx*TILE+8+wr()*14, wy=gy*TILE+8+wr()*14, rot=wr()*3.14;
+      c.save(); c.translate(wx,wy); c.rotate(rot);
+      c.fillStyle='rgba(20,18,14,0.30)'; c.beginPath(); c.ellipse(2,5,21,10,0.2,0,7); c.fill(); // Brandschatten
+      c.fillStyle='#3a352c'; c.fillRect(-13,-8,26,16); // verbrannter Rumpf
+      c.fillStyle='rgba(0,0,0,0.35)'; c.fillRect(-13,-2,26,4);
+      c.fillStyle='#464035'; c.fillRect(-6,-11,12,10); // abgewinkelter Turm
+      c.strokeStyle='#2e2a22'; c.lineWidth=2.4; c.beginPath(); c.moveTo(2,-6); c.lineTo(19,-14); c.stroke(); // gebogenes Rohr
+      c.fillStyle='#262219'; c.fillRect(-13,-9,26,2);
+      c.restore();
+      c.fillStyle='rgba(30,26,20,0.22)'; c.beginPath(); c.ellipse(wx+5,wy+3,26,13,0,0,7); c.fill(); // Oelfleck
+    }
+  }
+}
+function hafenKai22bh(m){ // V22bh: die tiefste Kuesten-Stelle, dort steht der Kai; 2D-Malerei und 3D-Koerper rechnen dasselbe
+  const meer=function(t){ return t===TC.WATER||t===TC.BRIDGE; }; // die eigene Pier zaehlt mit, sonst faende der Helfer seine Stelle nach dem Bau nicht wieder
+  let w0=0, wL=0;
+  for(let x=0;x<MW;x++){ if(m[x]===TC.WATER) w0++; if(m[(MH-1)*MW+x]===TC.WATER) wL++; }
+  const oben=w0>wL;
+  let px=1, tief=0;
+  for(let x=0;x<MW;x++){ let d=0; while(d<MH&&meer(m[(oben?d:(MH-1-d))*MW+x])) d++; if(d>tief){ tief=d; px=x; } }
+  return { px:Math.max(1,Math.min(MW-3,px)), tief: tief, oben: oben };
+}
+function railY22bh(){ const r=mulberry32(((S.seed||11)*77+3)>>>0); return 8+Math.floor(r()*(MH-16)); } // V22bh: die Gleis-Reihe, deterministisch aus dem Karten-Seed
+function rangierX22bh(){ const r=mulberry32(((S.seed||11)*77+5)>>>0); return 12+Math.floor(r()*(MW-32)); } // V22bh: wo der Rangierhof liegt
+function schiffe22bh(){ // V22bh: zwei bis drei Frachter im offenen Wasser, fern vom Kai; dieselben Stellen fuer 2D und 3D
+  const hs=mulberry32(((S.seed||11)*91+11)>>>0), hk=hafenKai22bh(S.map), out=[];
+  const nS=2+Math.floor(hs()*2);
+  for(let i=0;i<nS;i++){
+    let gx=Math.floor(hs()*MW), guard=0, gut=false;
+    for(let g5=0;g5<40&&!gut;g5++){ // V22bh: die Ziel-Zeile liegt im Meeresband, damit auch wirklich ein Schiff ins Wasser faellt
+      const bandT=Math.max(1,hk.tief-2), gy=hk.oben?(1+Math.floor(hs()*bandT)):(MH-hk.tief+1+Math.floor(hs()*bandT));
+      let frei=true;
+      for(let d4=0;d4<9;d4++){ const nx=gx+(d4%3)-1, ny=gy+((d4/3)|0)-1;
+        if(nx<0||ny<0||nx>=MW||ny>=MH||S.map[ny*MW+nx]!==TC.WATER){ frei=false; break; } }
+      if(frei&&S.map[gy*MW+gx]===TC.WATER&&(Math.abs(gx-hk.px)>3||Math.abs(gx-hk.px-1)>3)){ gut=true; out.push({x:gx*TILE+16,y:gy*TILE+16,gx:gx,gy:gy}); }
+      gx=Math.floor(hs()*MW);
+    }
+  }
+  return out;
+}
+function bahnhofDeko22bh(){ // V22bh: Waggons, Wasserturm und Dienstgebaeude des Rangierhofs, dieselben Stellen fuer 2D und 3D
+  const out={ wagons:[], turm:null, haus:null };
+  if(S.mapType!=='bahnhof') return out;
+  const wb=mulberry32(((S.seed||11)*91+7)>>>0);
+  const ry=railY22bh(), rx=rangierX22bh();
+  const nW=5+Math.floor(wb()*4);
+  const farben=['#6d5a44','#5d6350','#704a3a','#5a5348'];
+  for(let i=0;i<nW;i++){
+    const yy=ry+(wb()<0.5?-1:1), xx=rx+1+Math.floor(wb()*16);
+    if(yy<0||yy>=MH||xx<1||xx>=MW-1) continue;
+    const t=S.map[yy*MW+xx];
+    if(t===TC.WATER||t===TC.BRIDGE) continue;
+    if(out.wagons.some(function(w2){ return w2.tx===xx; })) continue;
+    out.wagons.push({x:xx*TILE+16,y:yy*TILE+16,tx:xx,f:farben[Math.floor(wb()*farben.length)]});
+  }
+  if(rx+18<MW&&ry+2<MH&&S.map[(ry+2)*MW+(rx+18)]!==TC.WATER&&S.map[(ry+2)*MW+(rx+18)]!==TC.BRIDGE) out.turm={x:(rx+18)*TILE+16,y:(ry+2)*TILE+16};
+  if(rx-2>=0&&ry-2>=0&&S.map[(ry-2)*MW+(rx-2)]!==TC.WATER&&S.map[(ry-2)*MW+(rx-2)]!==TC.BRIDGE) out.haus={x:(rx-2)*TILE+16,y:(ry-2)*TILE+16};
+  return out;
+}
+function torfOrte22bh(){ // V22bh: sieben bis zehn Torfstapel am Rand der Graeben und Moor-Augen
+  const ts=mulberry32(((S.seed||11)*91+13)>>>0), out=[];
+  const nT=7+Math.floor(ts()*4);
+  for(let i=0;i<nT;i++){
+    let gx=Math.floor(ts()*MW), gy=Math.floor(ts()*MH), guard=0, gut=false;
+    while(guard<40){
+      const mitte=S.map[gy*MW+gx]===TC.GRASS;
+      let amWasser=false;
+      for(const d5 of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=gx+d5[0], ny=gy+d5[1];
+        if(nx<0||ny<0||nx>=MW||ny>=MH) continue; if(S.map[ny*MW+nx]===TC.WATER){ amWasser=true; break; } }
+      if(mitte&&amWasser){ gut=true; break; }
+      gx=Math.floor(ts()*MW); gy=Math.floor(ts()*MH); guard++;
+    }
+    if(gut) out.push({x:gx*TILE+16,y:gy*TILE+16});
+  }
+  return out;
+}
+function drawGleis22bh(c){ // V22bh: das Bahnhofs-Gleis quer uebers Feld: Schotterbett, Schwellen, zwei Stahl-Schienen mit Schatten
+  if(S.mapType!=='bahnhof') return;
+  const ry=railY22bh(), rx=rangierX22bh();
+  const gleis=function(yy,xx0,xx1){
+    for(let x=xx0;x<xx1;x++){
+      if(yy<0||yy>=MH) return;
+      const t=S.map[yy*MW+x];
+      if(t===TC.WATER||t===TC.BRIDGE) continue; // am Ufer endet das Gleis
+      const wx=x*TILE, y0=yy*TILE;
+      c.fillStyle='rgba(58,52,40,0.34)'; c.fillRect(wx,y0+TILE*0.18,TILE,TILE*0.64);
+      c.fillStyle='rgba(34,28,20,0.55)';
+      for(let s2=0;s2<4;s2++) c.fillRect(wx+3+s2*7.4,y0+TILE*0.22,2.4,TILE*0.56);
+      c.strokeStyle='rgba(26,24,20,0.85)'; c.lineWidth=2.6;
+      c.beginPath(); c.moveTo(wx,y0+TILE*0.30); c.lineTo(wx+TILE,y0+TILE*0.30); c.stroke();
+      c.beginPath(); c.moveTo(wx,y0+TILE*0.70); c.lineTo(wx+TILE,y0+TILE*0.70); c.stroke();
+      c.strokeStyle='#9a948a'; c.lineWidth=1.7;
+      c.beginPath(); c.moveTo(wx,y0+TILE*0.30); c.lineTo(wx+TILE,y0+TILE*0.30); c.stroke();
+      c.beginPath(); c.moveTo(wx,y0+TILE*0.70); c.lineTo(wx+TILE,y0+TILE*0.70); c.stroke();
+    }
+  };
+  gleis(ry,0,MW);
+  gleis(ry-1,rx,rx+17); // V22bh: die zwei Nebengleise des Rangierhofs
+  gleis(ry+1,rx,rx+17);
+  for(const yy of [ry-1,ry+1]){ // Prellboecke an den Enden der Nebengleise
+    if(yy<0||yy>=MH) continue;
+    const wx=rx*TILE-6, y0=yy*TILE;
+    c.fillStyle='#703a28'; c.fillRect(wx,y0+TILE*0.18,5,TILE*0.64);
+    c.fillStyle='#4a3a2e'; c.fillRect(wx-3,y0+TILE*0.30,3,TILE*0.40);
+    const wx2=(rx+17)*TILE+1;
+    c.fillStyle='#703a28'; c.fillRect(wx2,y0+TILE*0.18,5,TILE*0.64);
+  }
+}
+function drawHafen22bh(c){ // V22bh: die Frachter im offenen Meer und der Entlade-Kran am Kai, nur fuer die flache Karte
+  if(S.mapType!=='hafen') return;
+  for(const sh of schiffe22bh()){
+    const x=sh.x, y=sh.y;
+    c.fillStyle='rgba(4,12,24,0.22)'; c.beginPath(); c.ellipse(x+3,y+7,30,10,0,0,7); c.fill();
+    c.fillStyle='#46423a'; c.beginPath();
+    c.moveTo(x-28,y-6); c.lineTo(x+21,y-6); c.lineTo(x+31,y); c.lineTo(x+31,y+2);
+    c.lineTo(x+21,y+8); c.lineTo(x-28,y+8); c.closePath(); c.fill(); // Rumpf mit spitzem Bug
+    c.fillStyle='rgba(20,18,14,0.35)'; c.fillRect(x-28,y+3,59,5); // Wasserlinie dunkel
+    c.fillStyle='#5d584e'; c.fillRect(x-26,y-4,52,3); // Deck
+    c.fillStyle='#6a6154'; c.fillRect(x-10,y-13,14,9); // Deckshaus
+    c.fillStyle='rgba(255,246,214,0.18)'; c.fillRect(x-8,y-12,10,3);
+    c.fillStyle='#5a2f28'; c.fillRect(x-4,y-20,4,7); // Schornstein
+    c.fillStyle='rgba(20,18,14,0.4)'; c.fillRect(x-3,y-19,2,5);
+    c.strokeStyle='#3a352c'; c.lineWidth=1.4;
+    c.beginPath(); c.moveTo(x+24,y-6); c.lineTo(x+24,y-16); c.stroke(); // Mast
+    c.strokeStyle='rgba(58,54,44,0.8)'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(x-10,y-13); c.lineTo(x-24,y-6); c.stroke(); // Ladebaum
+  }
+  const hk=hafenKai22bh(S.map);
+  const kx=(hk.px+1)*TILE, kz=(hk.oben?hk.tief:(MH-1-hk.tief))*TILE+16;
+  c.fillStyle='rgba(20,18,14,0.25)'; c.beginPath(); c.ellipse(kx+4,kz+6,16,7,0,0,7); c.fill();
+  c.fillStyle='#3d372e'; c.fillRect(kx-5,kz-3,10,8); // Kran-Fundament
+  c.strokeStyle='#5a5244'; c.lineWidth=3;
+  c.beginPath(); c.moveTo(kx,kz+2); c.lineTo(kx,kz-24); c.stroke(); // Mast
+  c.lineWidth=1.2;
+  for(let s6=2;s6<24;s6+=4){ c.beginPath(); c.moveTo(kx-3,kz+2-s6); c.lineTo(kx+3,kz-2-s6); c.stroke(); c.beginPath(); c.moveTo(kx+3,kz+2-s6); c.lineTo(kx-3,kz-2-s6); c.stroke(); } // Fachwerk
+  c.lineWidth=2.4;
+  const richt=(hk.oben?-1:1);
+  c.beginPath(); c.moveTo(kx,kz-22); c.lineTo(kx,kz-22+richt*20); c.stroke(); // Ausleger zum Meer
+  c.beginPath(); c.moveTo(kx,kz-22); c.lineTo(kx,kz-22-richt*6); c.stroke(); // Gegenausleger
+  c.strokeStyle='rgba(58,54,44,0.9)'; c.lineWidth=1;
+  c.beginPath(); c.moveTo(kx,kz-22+richt*18); c.lineTo(kx,kz-22+richt*18+richt*5); c.stroke(); // Hakenseil
+}
+function drawBahnhof22bh(c){ // V22bh: Waggons, Wasserturm und Dienstgebaeude des Rangierhofs, nur fuer die flache Karte
+  if(S.mapType!=='bahnhof') return;
+  const dk=bahnhofDeko22bh();
+  for(const wg of dk.wagons){
+    const x=wg.x, y=wg.y;
+    c.fillStyle='rgba(20,18,14,0.25)'; c.beginPath(); c.ellipse(x+3,y+6,20,8,0,0,7); c.fill();
+    c.fillStyle='#2e2a24'; c.fillRect(x-16,y+3,32,5); // Rahmen
+    c.fillStyle=wg.f; c.fillRect(x-15,y-8,30,12); // Kasten
+    c.fillStyle='rgba(255,246,214,0.14)'; c.fillRect(x-15,y-8,30,3); // Dach-Lichtkante
+    c.strokeStyle='rgba(20,18,14,0.4)'; c.lineWidth=1;
+    for(let p2=-10;p2<=10;p2+=5){ c.beginPath(); c.moveTo(x+p2,y-8); c.lineTo(x+p2,y+4); c.stroke(); } // Planken
+    c.fillStyle='#1c1a16';
+    for(const rx3 of [-9,0,9]){ c.beginPath(); c.arc(x+rx3,y+9,2.6,0,7); c.fill(); c.fillStyle='#3a352c'; c.beginPath(); c.arc(x+rx3,y+9,1.1,0,7); c.fill(); c.fillStyle='#1c1a16'; }
+  }
+  if(dk.turm){
+    const x=dk.turm.x, y=dk.turm.y;
+    c.fillStyle='rgba(20,18,14,0.25)'; c.beginPath(); c.ellipse(x+4,y+8,14,6,0,0,7); c.fill();
+    c.strokeStyle='#4a4032'; c.lineWidth=2.4;
+    for(const lx of [-6,6]){ c.beginPath(); c.moveTo(x+lx,y+6); c.lineTo(x+lx*0.6,y-14); c.stroke(); c.beginPath(); c.moveTo(x+lx*0.4,y+6); c.lineTo(x+lx*0.2,y-14); c.stroke(); }
+    c.fillStyle='#6d6353'; c.fillRect(x-8,y-22,16,10); // Tank
+    c.fillStyle='rgba(255,246,214,0.16)'; c.fillRect(x-8,y-22,16,3);
+    c.fillStyle='#4a3a2e'; c.beginPath(); c.moveTo(x-8,y-22); c.lineTo(x,y-28); c.lineTo(x+8,y-22); c.closePath(); c.fill(); // Kegeldach
+    c.strokeStyle='#3a352c'; c.lineWidth=1.6; c.beginPath(); c.moveTo(x,y-28); c.lineTo(x,y-33); c.stroke(); // Blitzableiter
+  }
+  if(dk.haus){
+    const x=dk.haus.x, y=dk.haus.y;
+    c.fillStyle='rgba(20,18,14,0.25)'; c.beginPath(); c.ellipse(x+3,y+7,14,6,0,0,7); c.fill();
+    c.fillStyle='#7d7466'; c.fillRect(x-9,y-6,18,12); // Kasten
+    c.fillStyle='#8a5f4a'; c.beginPath(); c.moveTo(x-10,y-6); c.lineTo(x,y-11); c.lineTo(x+10,y-6); c.closePath(); c.fill(); // Dach
+    c.fillStyle='rgba(255,246,214,0.20)'; c.beginPath(); c.moveTo(x-10,y-6); c.lineTo(x,y-11); c.lineTo(x,y-6); c.closePath(); c.fill();
+    c.fillStyle='#e8e2d4'; c.fillRect(x+2,y-4,5,4); // Dienst-Schild
+    c.strokeStyle='#3a352c'; c.lineWidth=1; c.strokeRect(x+2,y-4,5,4);
+  }
+}
+function drawTorf22bh(c){ // V22bh: gestapelte Torfsoden am Wasser, nur fuer die flache Karte
+  if(S.mapType!=='moor') return;
+  for(const to of torfOrte22bh()){
+    const x=to.x, y=to.y;
+    c.fillStyle='rgba(20,18,14,0.25)'; c.beginPath(); c.ellipse(x+3,y+5,11,5,0,0,7); c.fill();
+    c.fillStyle='#4a3a26'; c.fillRect(x-6,y-2,12,5); // unterste Soden-Reihe
+    c.fillStyle='#5d4a30'; c.fillRect(x-5,y-6,10,4);
+    c.fillStyle='#4a3a26'; c.fillRect(x-4,y-10,8,4); // der Stapel wird nach oben schmaler
+    c.fillStyle='rgba(255,246,214,0.15)'; c.fillRect(x-4,y-10,8,1.4); // Lichtkante
+    c.fillStyle='#3d2f1e'; c.fillRect(x+7,y+1,5,3); // ein einzelner Sod daneben
+  }
+}
+function buildTerrain(){
+  const P=BIO[S.biome]||BIO.gruen;
+  terrC=document.createElement('canvas'); terrC.width=WW; terrC.height=WH;
+  const c=terrC.getContext('2d');
+  const rnd=mulberry32(99);
+  const g=c.createLinearGradient(0,0,0,WH); g.addColorStop(0,P.g[0]); g.addColorStop(0.5,P.g[1]); g.addColorStop(1,P.g[2]);
+  c.fillStyle=g; c.fillRect(0,0,WW,WH);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    const t=S.map[y*MW+x], wx=x*TILE, wy=y*TILE;
+    if(t===TC.FOREST){
+      c.fillStyle='rgba(24,38,18,0.16)'; c.fillRect(wx,wy,TILE,TILE); // V21x: Waldboden als dunkler Grund, die Baeume zeichnet drawForestStatic nur in die 2D-Karte
+        } else if(t===TC.HILL){
+      const r=TILE*0.85;
+      const hg=c.createRadialGradient(wx+5,wy+4,2,wx+16,wy+16,r);
+      hg.addColorStop(0,P.hA); hg.addColorStop(0.5,P.hB); hg.addColorStop(1,'rgba(40,50,25,0)');
+      c.fillStyle=hg; c.beginPath(); c.arc(wx+16,wy+16,r,0,7); c.fill();
+      c.strokeStyle=P.hE; c.lineWidth=1.4;
+      c.beginPath(); c.arc(wx+16,wy+16,r*0.55,0.3,2.4); c.stroke();
+      c.beginPath(); c.arc(wx+16,wy+16,r*0.3,0.3,2.4); c.stroke();
+      c.fillStyle='rgba(20,26,12,0.16)'; c.beginPath(); c.moveTo(wx+16,wy+16); c.arc(wx+16,wy+16,r*0.86,0.45,1.95); c.closePath(); c.fill(); // V21j: Ab-Schatten suedostwaerts
+      c.fillStyle='rgba(255,246,214,0.14)'; c.beginPath(); c.moveTo(wx+16,wy+16); c.arc(wx+16,wy+16,r*0.82,3.55,5.35); c.closePath(); c.fill(); // V21j: Licht-Hang nordwestlich
+      if(rnd()<0.45){ // V21j: ein paar Steine im Hang, mit eigenem Licht und Schatten
+        for(let s2=0;s2<3;s2++){
+          const sx=wx+8+rnd()*(TILE-16), sy=wy+8+rnd()*(TILE-16);
+          c.fillStyle='rgba(96,92,80,0.75)'; c.beginPath(); c.ellipse(sx,sy,2.6,1.8,rnd()*3,0,7); c.fill();
+          c.fillStyle='rgba(255,246,214,0.28)'; c.beginPath(); c.ellipse(sx-0.7,sy-0.6,1.1,0.8,0,0,7); c.fill();
+          c.fillStyle='rgba(20,26,12,0.20)'; c.beginPath(); c.ellipse(sx+1, sy+0.8,1.4,0.9,0,0,7); c.fill();
+        }
+      }
+    } else if(t===TC.WATER){
+      if(P.snow){ // V17: zugefrorener See: Eis-Flaeche mit Rissen und Schneerand
+        const og=c.createLinearGradient(wx,wy,wx+TILE,wy+TILE);
+        og.addColorStop(0,'#cbdee6'); og.addColorStop(0.55,'#b9d3dd'); og.addColorStop(1,'#a2c1cf');
+        c.fillStyle=og; c.fillRect(wx,wy,TILE,TILE);
+        c.strokeStyle='rgba(122,146,158,0.55)'; c.lineWidth=1;
+        for(let i=0;i<3;i++){ const kx=wx+4+rnd()*(TILE-8), ky=wy+4+rnd()*(TILE-8);
+          c.beginPath(); c.moveTo(kx,ky);
+          c.lineTo(kx+6+rnd()*10,ky+(rnd()<0.5?-1:1)*(2+rnd()*6)); c.stroke(); }
+        if(rnd()<0.6){ c.fillStyle='rgba(238,246,248,0.8)';
+          c.beginPath(); c.ellipse(wx+TILE*0.5,wy+TILE*0.5,10+rnd()*8,4+rnd()*3,rnd()*3,0,7); c.fill(); }
+      } else {
+        c.fillStyle=P.water; c.fillRect(wx,wy,TILE,TILE);
+        c.strokeStyle=P.foam; c.lineWidth=1.4; // V21j: Wellen als Bogenlinie, wie Wasser wirklich aussieht
+        for(let i=0;i<3;i++){ const yb=wy+6+rnd()*(TILE-10), xb=wx+3+rnd()*(TILE-12), wb=6+rnd()*8;
+          c.beginPath(); c.arc(xb+wb/2,yb+2.5,wb/2,3.35,6.05); c.stroke(); }
+        // V19: Uferzone: Sandrand und Schilf am angrenzenden Land
+        const bank=function(x,y,horizontal,side){
+          c.fillStyle='rgba(150,132,84,0.28)';
+          if(horizontal){ c.fillRect(x,side<0?y:y+TILE-3,TILE,3); }
+          else { c.fillRect(side<0?x:x+TILE-3,y,3,TILE); }
+          c.strokeStyle='rgba(84,102,48,0.55)'; c.lineWidth=1;
+          for(let r2=0;r2<3;r2++){
+            const rx=x+4+rnd()*(TILE-8), ry=y+4+rnd()*(TILE-8);
+            c.beginPath();
+            if(horizontal){ if(side<0){ c.moveTo(rx,y+3); c.lineTo(rx+1,y-2); } else { c.moveTo(rx,y+TILE-3); c.lineTo(rx+1,y+TILE+2); } }
+            else { if(side<0){ c.moveTo(x+3,ry); c.lineTo(x-2,ry+1); } else { c.moveTo(x+TILE-3,ry); c.lineTo(x+TILE+2,ry+1); } }
+            c.stroke();
+          }
+        };
+        const land=function(xx,yy){ const t2=(xx>=0&&yy>=0&&xx<MW&&yy<MH)?S.map[yy*MW+xx]:TC.WATER; return t2!==TC.WATER; };
+        if(land(x,y-1)) bank(wx,wy,true,-1);
+        if(land(x,y+1)) bank(wx,wy,true,1);
+        if(land(x-1,y)) bank(wx,wy,false,-1);
+        if(land(x+1,y)) bank(wx,wy,false,1);
+        let nl=0; // V21j: Tiefen-Abstufung, offenes Wasser laeuft dunkler
+        for(let dy2=-1;dy2<=1;dy2++) for(let dx2=-1;dx2<=1;dx2++){ if(dx2||dy2){ if(!land(x+dx2,y+dy2)) nl++; } }
+        if(nl===0){
+          const dg=c.createRadialGradient(wx+TILE/2,wy+TILE/2,2,wx+TILE/2,wy+TILE/2,TILE*0.7);
+          dg.addColorStop(0,'rgba(4,12,24,0.26)'); dg.addColorStop(1,'rgba(4,12,24,0)');
+          c.fillStyle=dg; c.fillRect(wx,wy,TILE,TILE);
+        } else if(nl<=4){
+          c.fillStyle='rgba(4,12,24,0.08)'; c.fillRect(wx,wy,TILE,TILE);
+        }
+      }
+    } else if(t===TC.BRIDGE){
+      const bl=function(dx2,dy2){ const nx=x+dx2, ny=y+dy2; return (nx<0||ny<0||nx>=MW||ny>=MH)?TC.WATER:S.map[ny*MW+nx]; };
+      const ws2=function(tt){ return tt===TC.WATER||tt===TC.BRIDGE; };
+      const ew=((ws2(bl(0,-1))?1:0)+(ws2(bl(0,1))?1:0))>=((ws2(bl(-1,0))?1:0)+(ws2(bl(1,0))?1:0)); // V22b: Deck quer zum Wasser, lueckenlos von Kachel zu Kachel
+      c.fillStyle=P.snow?'#b9d3dd':P.water; c.fillRect(wx,wy,TILE,TILE);
+      c.fillStyle='#8a6b4a';
+      if(ew){ c.fillRect(wx,wy+3,TILE,TILE-6); } else { c.fillRect(wx+3,wy,TILE-6,TILE); }
+      c.strokeStyle='rgba(45,30,18,0.5)'; c.lineWidth=1;
+      for(let i=0;i<4;i++){ c.beginPath();
+        if(ew){ c.moveTo(wx+4+i*8,wy+3); c.lineTo(wx+4+i*8,wy+TILE-3); }
+        else { c.moveTo(wx+3,wy+4+i*8); c.lineTo(wx+TILE-3,wy+4+i*8); }
+        c.stroke(); }
+      if(P.snow){ // V17: Schneekappe auf dem Bruecken-Deck
+        c.fillStyle='rgba(240,247,249,0.9)';
+        if(ew){ c.fillRect(wx,wy+3,TILE,4); c.fillRect(wx+2,wy+TILE-6,TILE-4,3); }
+        else { c.fillRect(wx+3,wy,4,TILE); c.fillRect(wx+TILE-6,wy+2,3,TILE-4); }
+      }
+    } else if(t===TC.ROAD){
+      c.fillStyle=P.road; c.fillRect(wx,wy,TILE,TILE);
+      c.fillStyle=P.rN;
+      for(let i=0;i<4;i++) c.fillRect(wx+rnd()*TILE,wy+rnd()*TILE,3,2);
+      // V19: verschlissene Strasse: Randsteine, Fahrrillen, Schlagloecher
+      c.fillStyle='rgba(54,44,26,0.16)';
+      c.fillRect(wx,wy,TILE,2); c.fillRect(wx,wy+TILE-2,TILE,2);
+      c.fillRect(wx+TILE*0.3,wy+2,1.6,TILE-4); c.fillRect(wx+TILE*0.62,wy+2,1.6,TILE-4);
+      if(rnd()<0.3){ c.fillStyle='rgba(40,32,20,0.28)'; c.beginPath(); c.ellipse(wx+rnd()*TILE,wy+rnd()*TILE,3.5,2.2,rnd()*3,0,7); c.fill(); }
+    } else {
+      if(rnd()<0.5){ c.fillStyle=rnd()<0.5?P.pA:P.pB; c.fillRect(wx,wy,TILE,TILE); }
+      // V19: Normannie-Feldflur: Parzellen mit Pflugstreifen und Heckenrauch
+      if(!P.snow){
+        const fz=rnd();
+        if(fz<0.20){ // Feldparzelle mit Pflugstreifen
+          c.strokeStyle='rgba(58,68,34,0.22)'; c.lineWidth=1;
+          c.strokeRect(wx+1.5,wy+1.5,TILE-3,TILE-3);
+          c.fillStyle=rnd()<0.5?'rgba(122,116,60,0.10)':'rgba(86,102,48,0.10)';
+          c.fillRect(wx+2,wy+2,TILE-4,TILE-4);
+          const vert=rnd()<0.5;
+          c.strokeStyle='rgba(60,64,30,0.16)';
+          for(let l=6;l<TILE-3;l+=6){ c.beginPath();
+            if(vert){ c.moveTo(wx+l,wy+3); c.lineTo(wx+l,wy+TILE-3); } else { c.moveTo(wx+3,wy+l); c.lineTo(wx+TILE-3,wy+l); }
+            c.stroke(); }
+        } else if(fz<0.27){ // Knickhecke am Feldrand
+          c.fillStyle='#3d5426'; c.fillRect(wx,wy,TILE,4);
+          c.fillStyle='rgba(96,122,60,0.8)'; c.fillRect(wx,wy+1,TILE,2);
+          if(rnd()<0.5){ c.fillStyle='#3d5426'; c.fillRect(wx,wy,4,TILE); }
+        }
+      }
+      if(!P.snow){ // V21j: Gras-Bueschel im Weidegras, mit kleinen Blueten dazwischen
+        const tuf=(S.biome==='wueste'||S.biome==='stadt')?'rgba(112,96,58,0.55)':((S.biome==='moor')?'rgba(96,104,56,0.60)':'rgba(52,70,32,0.55)'); // V22bh: im Moor stehen dunklere, vergraute Bueschel
+        for(let g2=0;g2<3;g2++){
+          const gx2=wx+4+rnd()*(TILE-8), gy2=wy+6+rnd()*(TILE-10);
+          c.strokeStyle=tuf; c.lineWidth=1;
+          c.beginPath();
+          c.moveTo(gx2,gy2+3); c.lineTo(gx2-1.6,gy2-1.4);
+          c.moveTo(gx2,gy2+3); c.lineTo(gx2+0.4,gy2-2.4);
+          c.moveTo(gx2,gy2+3); c.lineTo(gx2+2,gy2-0.8);
+          c.stroke();
+          if(rnd()<0.16){
+            c.fillStyle=['rgba(228,216,122,0.9)','rgba(198,162,172,0.85)','rgba(232,240,246,0.9)'][Math.floor(rnd()*3)];
+            c.beginPath(); c.arc(gx2+1,gy2-2.8,1.1,0,7); c.fill();
+          }
+        }
+      }
+    }
+  }
+  // V21j: Makro-Wechsel: grosse weiche Farb-Flecken ueber die Karte, keine Kachel wirkt wie die andere
+  {
+    const mr=mulberry32(((S.seed||11)*31+7)>>>0);
+    for(let i=0;i<7;i++){
+      const mx=mr()*WW, my=mr()*WH, mrr=90+mr()*170;
+      const mg=c.createRadialGradient(mx,my,6,mx,my,mrr);
+      mg.addColorStop(0,mr()<0.5?'rgba(216,208,152,0.07)':'rgba(34,48,24,0.07)');
+      mg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=mg; c.beginPath(); c.arc(mx,my,mrr,0,7); c.fill();
+    }
+  }
+  // V19: Einschusskrater vom vorangegangenen Bombardement
+  {
+    const cr=mulberry32(((S.seed||11)*97+5)>>>0);
+    const nCr=8+Math.floor(cr()*9);
+    for(let i=0;i<nCr;i++){
+      let gx=Math.floor(cr()*MW), gy=Math.floor(cr()*MH), guard=0;
+      while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS||tt===TC.ROAD) break; gx=Math.floor(cr()*MW); gy=Math.floor(cr()*MH); guard++; }
+      const cx2=gx*TILE+8+cr()*16, cy2=gy*TILE+8+cr()*16, r2=4+cr()*6;
+      c.fillStyle='rgba(38,32,22,0.55)'; c.beginPath(); c.ellipse(cx2,cy2,r2,r2*0.72,cr()*3,0,7); c.fill();
+      c.fillStyle='rgba(24,20,14,0.5)'; c.beginPath(); c.ellipse(cx2,cy2,r2*0.5,r2*0.34,0,0,7); c.fill();
+      c.strokeStyle='rgba(210,196,150,0.30)'; c.lineWidth=1.2;
+      c.beginPath(); c.ellipse(cx2,cy2,r2*1.1,r2*0.8,0,3.4,5.9); c.stroke();
+      if(cr()<0.35){ c.fillStyle='rgba(28,24,18,0.30)'; c.beginPath(); c.ellipse(cx2+r2+4,cy2+3,r2*0.8,r2*0.5,0.5,0,7); c.fill(); }
+    }
+  }
+  drawGleis22bh(c); // V22bh: das Bahnhof-Gleis gehoert zum Boden, es landet in der 2D-Karte und in der 3D-Textur
+  const terrBase=document.createElement('canvas'); terrBase.width=WW; terrBase.height=WH; // V21w: Stand VOR den gemalten 2D-Haeusern, Basis fuer die saubere 3D-Textur
+  terrBase.getContext('2d').drawImage(terrC,0,0);
+  drawForestStatic(c); // V21x: Baeume malen, bevor die Atmosphaere kommt, aber nur ins 2D-Bitmap
+  drawBridgeStatic(c); // V21z: Bruecken-Gelaender nur in die flache Karte
+  drawWrackStatic(c); // V21z: Panzer-Wracks nur in die flache Karte
+  drawHafen22bh(c); // V22bh: Schiffe und Kran nur in die flache Karte, die Raum-Ansicht hat echte Koerper
+  drawBahnhof22bh(c); // V22bh: Waggons, Wasserturm und Dienstgebaeude nur in die flache Karte
+  drawTorf22bh(c); // V22bh: Torfstapel nur in die flache Karte
+  for(const t of S.towns) drawTownStatic(c,t);
+  function atmoPass(c2,withTowns){ // V21w: Atmosphaere einmal fuer die 2D-Karte, einmal fuer die 3D-Textur ohne die gemalten Haeuser
+  // V21h: Tiefen-Pass: weiche Schattenkanten suedoestlich und Lichtkanten nordwestlich von Wald und Huegeln
+  {
+    const flat=function(x,y){ return x>=0&&y>=0&&x<MW&&y<MH&&S.map[y*MW+x]!==TC.FOREST&&S.map[y*MW+x]!==TC.HILL; };
+    c2.fillStyle='rgba(20,24,12,0.22)';
+    for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+      const t=S.map[y*MW+x]; if(t!==TC.FOREST&&t!==TC.HILL) continue;
+      const wx=x*TILE, wy=y*TILE;
+      if(flat(x+1,y)) c2.fillRect(wx+TILE-1,wy+2,4,TILE-4); // Schattenkante nach Suedost
+      if(flat(x,y+1)) c2.fillRect(wx+2,wy+TILE-1,TILE-4,4);
+      if(flat(x+1,y+1)) c2.fillRect(wx+TILE-1,wy+TILE-1,4,4);
+    }
+    c2.fillStyle='rgba(255,246,214,0.13)';
+    for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+      const t=S.map[y*MW+x]; if(t!==TC.FOREST&&t!==TC.HILL) continue;
+      const wx=x*TILE, wy=y*TILE;
+      if(flat(x-1,y)) c2.fillRect(wx,wy+2,2,TILE-4); // Lichtkante nach Nordwest
+      if(flat(x,y-1)) c2.fillRect(wx+2,wy,TILE-4,2);
+    }
+    const lg=c2.createLinearGradient(0,0,WW,WH); // V21h: globales Licht, Sonne steht links oben
+    lg.addColorStop(0,'rgba(255,240,200,0.10)');
+    lg.addColorStop(0.5,'rgba(255,240,200,0)');
+    lg.addColorStop(1,'rgba(20,26,40,0.10)');
+    c2.fillStyle=lg; c2.fillRect(0,0,WW,WH);
+  }
+  // V21j: Rand-Abdunklung (Vignette): die Karte wirkt gerahmt und tiefer wie in modernen Spielen
+  {
+    const vg=c2.createRadialGradient(WW/2,WH/2,Math.min(WW,WH)*0.42,WW/2,WH/2,Math.max(WW,WH)*0.74);
+    vg.addColorStop(0,'rgba(10,14,20,0)'); vg.addColorStop(1,'rgba(10,14,20,0.17)');
+    c2.fillStyle=vg; c2.fillRect(0,0,WW,WH);
+  }
+  // V21: Wetter-Stimmung aus S.weather: klar, Daemmerung, bedeckt, Herbst, Regen, Nacht
+  {
+    const w=S.weather||'klar';
+    if(w==='daemmerung'){ // Abenddaemmerung: kuehles Blau plus warmes Restlicht am Horizont
+      c2.fillStyle='rgba(64,74,108,0.15)'; c2.fillRect(0,0,WW,WH);
+      const wg=c2.createLinearGradient(0,0,0,WH*0.4); wg.addColorStop(0,'rgba(214,150,96,0.13)'); wg.addColorStop(1,'rgba(214,150,96,0)');
+      c2.fillStyle=wg; c2.fillRect(0,0,WW,WH*0.4);
+    } else if(w==='bedeckt'){ c2.fillStyle='rgba(96,100,104,0.10)'; c2.fillRect(0,0,WW,WH); } // bedeckter Himmel
+    else if(w==='herbst'){ c2.fillStyle='rgba(186,126,44,0.08)'; c2.fillRect(0,0,WW,WH); } // Herbstlicht
+    else if(w==='regen'){ // Regen: kuehles Grau, der Boden wirkt dunkler und nass
+      c2.fillStyle='rgba(88,100,112,0.15)'; c2.fillRect(0,0,WW,WH);
+      c2.fillStyle='rgba(30,40,52,0.09)'; c2.fillRect(0,0,WW,WH);
+    } else if(w==='nacht'){ // Nacht: dunkelblauer Schleier, in den Orten leuchten warme Fenster
+      const ng=c2.createLinearGradient(0,0,0,WH);
+      ng.addColorStop(0,'rgba(14,22,52,0.44)'); ng.addColorStop(0.5,'rgba(10,16,40,0.38)'); ng.addColorStop(1,'rgba(16,24,54,0.44)');
+      c2.fillStyle=ng; c2.fillRect(0,0,WW,WH);
+      if(withTowns){ // V21w: gemalte Fenster-Punkte nur im 2D-Bitmap, die 3D-Haeuser haben eigene
+      for(const t of S.towns){
+        if(t.hq) continue; // Hauptquartiere bleiben dunkel
+        const nr=mulberry32((t.x*97+t.y*31)>>>0);
+        for(let i=0;i<3;i++){
+          const fx=t.x*TILE+6+nr()*(TILE-16), fy=t.y*TILE+6+nr()*(TILE-16);
+          c2.fillStyle='rgba(255,186,96,'+(0.30+nr()*0.30).toFixed(2)+')';
+          c2.fillRect(fx,fy,3.5,3);
+        }
+      }
+      }
+    }
+  }
+  }
+  atmoPass(c,true);
+  terrC3=document.createElement('canvas'); terrC3.width=WW; terrC3.height=WH;
+  const c3=terrC3.getContext('2d'); c3.drawImage(terrBase,0,0); atmoPass(c3,false); // V21w: die 3D-Textur zeigt den Boden ganz ohne die gemalten 2D-Haeuser
+  terrMini=document.createElement('canvas'); terrMini.width=220; terrMini.height=125;
+  const m=terrMini.getContext('2d');
+  m.drawImage(terrC,0,0,220,125);
+}
+function drawTownStatic(c,t){
+  const cx=t.x*TILE+16, cy=t.y*TILE+16;
+  const rnd=mulberry32(t.x*31+t.y);
+  const isW=!!(BIO[S.biome]&&BIO[S.biome].snow);
+  c.fillStyle=isW?'rgba(30,38,40,0.25)':'rgba(15,18,10,0.22)';
+  c.beginPath(); c.ellipse(cx,cy+16,76,18,0,0,7); c.fill();
+  const houses=[[-174,-24],[0,-120],[174,-12],[-90,78],[72,84]]; // V22a: grosser Grundriss; V22at: die Haeuser wachsen auf das Dreifache, die Abstaende mit
+  if(t.hq){ // V22bc: rund ums Hauptquartier stehen keine Dorf-Haeuser mehr, wirklich nur Hauptquartier, Werkstatt und Kaserne
+    const qh=mulberry32(t.x*17+t.y*7); qh(); qh(); qh(); // V22bc: der Zufalls-Strom bleibt gleich lang, damit keine folgenden Zeichnungen verrutschen
+    return; }
+  for(const h of houses){
+    const hx=cx+h[0], hy=cy+h[1], w=102+rnd()*24, hh=60+rnd()*18; // V22a: Haeuser deutlich groesser als die Figuren; V22at: im Wuchs der grossen Baracken
+    if(isW){ // V17: Blockhuette: Holz-Balken, warmes Fenster, Schneedach
+      c.fillStyle='rgba(15,20,22,0.35)'; c.fillRect(hx-6,hy+hh-9,w+12,18)
+      c.fillStyle='#9a7648'; c.fillRect(hx,hy,w,hh);
+      c.strokeStyle='rgba(70,52,30,0.6)'; c.lineWidth=1;
+      for(let b2=1;b2<4;b2++){ c.beginPath(); c.moveTo(hx,hy+b2*hh/4); c.lineTo(hx+w,hy+b2*hh/4); c.stroke(); }
+      const rg=c.createLinearGradient(hx,hy-22,hx,hy);
+      rg.addColorStop(0,'#e8eef2'); rg.addColorStop(1,'#c6d2d8');
+      c.fillStyle=rg;
+      c.beginPath(); c.moveTo(hx-6,hy); c.lineTo(hx+w/2,hy-24); c.lineTo(hx+w+6,hy); c.closePath(); c.fill();
+      c.fillStyle='rgba(255,245,250,0.95)'; c.fillRect(hx-6,hy-4,w+12,4);
+      if(((hx*3+hy*7)|0)&1){ c.fillStyle='#ffd58c'; c.fillRect(hx+w*0.3,hy+10,8,10);
+        c.strokeStyle='rgba(60,45,25,0.7)'; c.lineWidth=1; c.strokeRect(hx+w*0.3,hy+10,8,10); }
+    } else {
+      c.fillStyle='rgba(20,24,14,0.35)'; c.fillRect(hx-6,hy+hh-9,w+12,18)
+      c.fillStyle='#c9b592'; c.fillRect(hx,hy,w,hh);
+      const rg=c.createLinearGradient(hx,hy-22,hx,hy);
+      rg.addColorStop(0, t.hq?'#8d6b4f':'#a1523d'); rg.addColorStop(1,'#6e3f30');
+      c.fillStyle=rg;
+      c.beginPath(); c.moveTo(hx-6,hy); c.lineTo(hx+w/2,hy-24); c.lineTo(hx+w+6,hy); c.closePath(); c.fill();
+      c.fillStyle='rgba(255,220,150,0.5)'; c.fillRect(hx+w*0.3,hy+10,8,10); // V22at: das warme Fenster im dreifachen Mass
+      // V19: Truember und Brandflecken um das Haus
+      c.fillStyle='rgba(90,84,72,0.6)';
+      for(let r2=0;r2<3;r2++){ c.fillRect(hx-8+rnd()*(w+16),hy+hh-2+rnd()*8,5,4); }
+      if(rnd()<0.4){ c.fillStyle='rgba(30,26,20,0.30)'; c.beginPath(); c.ellipse(hx+w*0.5,hy+hh+6,w*0.7,8,0,0,7); c.fill(); }
+    }
+  }
+  c.fillStyle='rgba(118,110,94,0.5)'; // V22a: sichtbare Stadt-Mitte, der Brunnen zeigt das Eroberungs-Ziel
+  c.beginPath(); c.ellipse(cx,cy,16,9,0,0,7); c.fill();
+  c.fillStyle='rgba(86,78,66,0.6)'; c.beginPath(); c.ellipse(cx,cy,7,4,0,0,7); c.fill();
+  c.fillStyle='#a89a80'; c.fillRect(cx-10,cy-2,20,2); c.fillRect(cx-10,cy+2,20,2);
+  c.fillStyle='#5d5344'; c.fillRect(cx-1.5,cy-8,3,16);
+  if(t.hq){ c.fillStyle='#8d6b4f'; c.fillRect(cx-12,cy-8,24,16); c.fillStyle='#6e4f35'; c.fillRect(cx-15,cy-13,30,6);
+    c.fillStyle='#4a3f2e'; c.fillRect(cx+21.5,cy-34,1.6,40); // V22ak: die Funk-Antenne des HQ wie im 3D-Betrachter
+    c.fillRect(cx+18,cy-30,8.6,1.2); c.fillRect(cx+18,cy-22,8.6,1.2); c.fillRect(cx+18,cy-14,8.6,1.2); // die drei Querstreben
+    c.fillStyle='#d8c89a'; c.fillRect(cx+21.5,cy-36.8,1.6,3); // die helle Spitze
+  }
+  if(isW){ // V17: Feuerstelle eingebrannt: Holzscheite im Schneering
+    const fx=cx+34, fy=cy+20;
+    c.fillStyle='rgba(215,228,232,0.9)';
+    c.beginPath(); c.ellipse(fx,fy+3,11,5,0,0,7); c.fill();
+    c.fillStyle='rgba(40,32,24,0.55)'; c.beginPath(); c.ellipse(fx,fy+2,8,3.6,0,0,7); c.fill();
+    c.strokeStyle='#5a4632'; c.lineWidth=2.4;
+    c.beginPath(); c.moveTo(fx-5,fy+2); c.lineTo(fx+5,fy-1); c.stroke();
+    c.beginPath(); c.moveTo(fx-5,fy-1); c.lineTo(fx+5,fy+2); c.stroke();
+    c.fillStyle='#7a603f'; c.fillRect(fx-4,fy+1,8,2);
+  }
+}
+function worldToScreen(x,y){ if(KG3D.active()) return KG3D.project(x,y); return {x:(x-cam.x)*zoom, y:(y-cam.y)*zoom}; } // V21k: in 3D-Ansicht projiziert die Kamera
+function screenToWorld(px,py){ if(KG3D.active()) return KG3D.pick(px,py); return {x:cam.x+px/zoom, y:cam.y+py/zoom}; } // V21k: Antippen durch den Strahl aufs Gelände
+
+function drawCmdAura22p(c,list){ // V22p: die kleine goldene Raute ueber jeder Truppe mit Offiziers-Bonus, in der flachen Karte
+  for(const sq of list){
+    if(!cmdNear(S,sq)) continue;
+    const sc22p=worldToScreen(sq.x,sq.y), fs22p=Math.max(zoom,0.72);
+    c.fillStyle='#caa969';
+    c.beginPath(); c.moveTo(sc22p.x,sc22p.y-24*fs22p); c.lineTo(sc22p.x+3.2*fs22p,sc22p.y-20*fs22p); c.lineTo(sc22p.x,sc22p.y-16*fs22p); c.lineTo(sc22p.x-3.2*fs22p,sc22p.y-20*fs22p); c.closePath(); c.fill();
+  }
+}
+function drawVeh22al(c,sq,pal){ // V22al: die flachen Bilder der drei neuen Fahrzeuge aus dem 3D-Betrachter: der offene Jeep ohne Rohr, der Spähwagen mit kleinem Drehturm, der schwere Panzer gross und breit
+  c.fillStyle='rgba(15,18,10,0.32)'; c.beginPath(); c.ellipse(3,8,15,6,0,0,7); c.fill(); // der Schatten am Boden wie bei allen Fahrzeugen
+  const hg=c.createLinearGradient(0,-6,0,6);
+  hg.addColorStop(0,pal.cloth2); hg.addColorStop(1,pal.cloth);
+  if(sq.key==='jeep'){ // V22al: der offene Geländewagen: vier einzelne Räder, Windschutzscheibe, Sitzbank und das Ersatzrad hinten
+    c.fillStyle='#2e2b24';
+    c.fillRect(-10,-8.4,7,3.4); c.fillRect(2,-8.4,7,3.4); c.fillRect(-10,5,7,3.4); c.fillRect(2,5,7,3.4); // die vier offenen Räder, keine Ketten
+    c.fillStyle=hg; cRoundRect(c,-12,-5.5,24,11,2.5); c.fill(); // der flache Wagenkasten
+    c.fillStyle='rgba(215,235,240,0.55)'; c.fillRect(6.5,-5,2.6,10); // die Windschutzscheibe vor dem Fahrer
+    c.fillStyle='rgba(30,26,18,0.85)'; c.fillRect(-10.5,-3.2,8,6.4); // die Sitzbank
+    c.strokeStyle='rgba(40,36,26,0.9)'; c.lineWidth=1.6; c.beginPath(); c.arc(-16.4,0,3.2,0,7); c.stroke(); // das Ersatzrad hinten am Heck
+    c.strokeStyle='rgba(255,246,214,0.25)'; c.lineWidth=1; c.beginPath(); c.moveTo(-12,-5.5); c.lineTo(12,-5.5); c.stroke(); // der helle Schein auf der Kante
+  } else if(sq.key==='car'){ // V22al: der Spähwagen mit sechs Rädern und kleinem Drehturm
+    c.fillStyle='#2e2b24';
+    c.fillRect(-13,-9.4,6,3.6); c.fillRect(-3,-9.4,6,3.6); c.fillRect(7,-9.4,6,3.6); // die vordere, mittlere und hintere Achse
+    c.fillRect(-13,5.8,6,3.6); c.fillRect(-3,5.8,6,3.6); c.fillRect(7,5.8,6,3.6);
+    c.fillStyle=hg; cRoundRect(c,-14,-6.5,28,13,3); c.

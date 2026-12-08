@@ -1,0 +1,760 @@
+punkt, bei 0 Grad bleibt alles wie vorher
+    const eye=[st.cx+dist*ce*sa, dist*se, st.cy+dist*ce*ca];
+    const f=[-ce*sa,-se,-ce*ca], r=[ca,0,-sa], u=[-se*sa,ce,-se*ca];
+    const asp=Math.max(0.3,vw/Math.max(1,vh));
+    const P=m4persp(st.fov,asp,10,dist*3+2600);
+    return { eye:eye, r:r, u:u, f:f, tanF:Math.tan(st.fov/2), asp:asp, dist:dist, m:m4mul(P,m4view(eye,r,u,f)) };
+  }
+  function project(x,y){
+    const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
+    const gy=meshH(x,y)+1;
+    const vx=x-cc.eye[0], vy=gy-cc.eye[1], vz2=y-cc.eye[2];
+    const d=vx*cc.f[0]+vy*cc.f[1]+vz2*cc.f[2];
+    if(d<12) return {x:-9999,y:-9999};
+    const sx=(vx*cc.r[0]+vy*cc.r[1]+vz2*cc.r[2])/d;
+    const sy=(vx*cc.u[0]+vy*cc.u[1]+vz2*cc.u[2])/d;
+    return { x:(sx/(cc.tanF*cc.asp)*0.5+0.5)*vw, y:(0.5-sy/cc.tanF*0.5)*vh };
+  }
+  function pick(px,py){
+    const vw=vwpx(), vh=vhpx(), cc=st.cc||camCalc(vw,vh);
+    const nx=(px/Math.max(1,vw))*2-1, ny=1-(py/Math.max(1,vh))*2;
+    const dx=cc.r[0]*nx*cc.tanF*cc.asp+cc.u[0]*ny*cc.tanF+cc.f[0];
+    const dy=cc.r[1]*nx*cc.tanF*cc.asp+cc.u[1]*ny*cc.tanF+cc.f[1];
+    const dz=cc.r[2]*nx*cc.tanF*cc.asp+cc.u[2]*ny*cc.tanF+cc.f[2];
+    let hh=0, gx=st.cx, gy=st.cy;
+    for(let i=0;i<3;i++){ // V21k: Strahl schneidet das Gelände, Huegel-Hoehe nachziehen
+      const t2=(hh-cc.eye[1])/dy;
+      gx=cc.eye[0]+dx*t2; gy=cc.eye[2]+dz*t2;
+      hh=hAt(Math.max(0,Math.min(WW-1,gx)),Math.max(0,Math.min(WH-1,gy)));
+    }
+    return { x:Math.max(0,Math.min(WW-1,gx)), y:Math.max(0,Math.min(WH-1,gy)) };
+  }
+  function panBy(dpx,dpy){
+    const vh=vhpx(), cc=st.cc||camCalc(vwpx(),vh);
+    const wpp=2*cc.dist*cc.tanF/Math.max(1,vh);
+    const ca=Math.cos(st.rot||0), sa=Math.sin(st.rot||0); // V22bi: Schwenken folgt der gedrehten Kamera, bei 0 Grad bleibt es wie vorher
+    st.cx=Math.max(0,Math.min(WW,st.cx+(dpx*ca+dpy*sa)*wpp));
+    st.cy=Math.max(0,Math.min(WH,st.cy+(-dpx*sa+dpy*ca)*wpp));
+  }
+  function zoomBy(f){ st.zf=Math.max(0.55,Math.min(8,st.zf*f)); } // V21l: Kamera bis Faktor 8 ganz nah an die Truppen (vorher 3.2)
+  function centerAt(x,y){ st.cx=Math.max(0,Math.min(WW,x)); st.cy=Math.max(0,Math.min(WH,y)); }
+  function rotBy(dA){ st.rot=(st.rot||0)+dA; if(st.rot>Math.PI*2||st.rot<-Math.PI*2) st.rot%=Math.PI*2; st.cc=null; } // V22bi: zwei Finger drehen die Kamera ums Feld
+  function resetCam(){ const hq0=(S&&S.towns[0])||TOWNS[0]; st.cx=hq0.x*TILE+16; st.cy=hq0.y*TILE+16; st.zf=1; st.rot=0; st.cc=null; } // V22b: Start ueber dem eigenen Hauptquartier, V22bi: jede neue Schlacht startet ungedreht
+  // ---- Shader (GLSL ES 1.00, keine Built-Ins) ----
+  // V21u: Distanz-Nebel: aZ/vZ mischen ferne Geländeteile in den Himmelston (uSky)
+  const VS_T='attribute vec3 aP; attribute vec2 aT; attribute float aS; attribute float aZ; uniform mat4 uM; varying vec2 vT; varying float vS; varying float vZ;\nvoid main(){ vT=aT; vS=aS; vZ=aZ; gl_Position=uM*vec4(aP,1.0); }';
+  const FS_T='precision mediump float; varying vec2 vT; varying float vS; varying float vZ; uniform sampler2D uTex; uniform vec3 uSky;\nvoid main(){ vec4 c=texture2D(uTex,vT); gl_FragColor=vec4(mix(c.rgb*vS,uSky,vZ),c.a); }';
+  const VS_F='attribute vec3 aP; attribute vec4 aC; uniform mat4 uM; varying vec4 vC;\nvoid main(){ vC=aC; gl_Position=uM*vec4(aP,1.0); }';
+  const FS_F='precision mediump float; varying vec4 vC;\nvoid main(){ gl_FragColor=vC; }';
+  function mkProg(gl,vs,fs){
+    try{
+      const v=gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(v,vs); gl.compileShader(v);
+      if(!gl.getShaderParameter(v,gl.COMPILE_STATUS)) return null;
+      const f=gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(f,fs); gl.compileShader(f);
+      if(!gl.getShaderParameter(f,gl.COMPILE_STATUS)) return null;
+      const p=gl.createProgram(); gl.attachShader(p,v); gl.attachShader(p,f); gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS)) return null;
+      return p;
+    }catch(e){ return null; }
+  }
+  function isGL(g){ return !!(g&&typeof g.createBuffer==='function'&&g.VERTEX_SHADER!==undefined&&typeof g.drawArrays==='function'); }
+  function init(){
+    if(st.ok||st.tried) return st.ok;
+    st.tried=true;
+    try{
+      const probe=document.createElement('canvas'); // Probe-First-Mount: Kontext-Typ klebt fuer immer am Element
+      const pg=probe.getContext('webgl',{antialias:true})||probe.getContext('experimental-webgl',{antialias:true})||probe.getContext('webgl')||probe.getContext('experimental-webgl');
+      if(!isGL(pg)){ st.why='WebGL nicht verfuegbar'; syncBtn(); return false; }
+      if(!mkProg(pg,VS_T,FS_T)||!mkProg(pg,VS_F,FS_F)){ st.why='Shader abgelehnt'; syncBtn(); return false; }
+      const el=document.createElement('canvas');
+      el.id='gl3d'; el.style.position='absolute'; el.style.inset='0'; el.style.width='100%'; el.style.height='100%';
+      el.style.touchAction='none'; el.style.pointerEvents='none'; el.style.zIndex='0';
+      const par=cv.parentNode||document.body;
+      if(par.insertBefore){ par.insertBefore(el,cv); } else if(par.appendChild){ par.appendChild(el); }
+      const gl=el.getContext('webgl',{antialias:true})||el.getContext('experimental-webgl');
+      if(!isGL(gl)){ st.why='Kontext abgelehnt'; syncBtn(); return false; }
+      st.cvG=el; st.gl=gl;
+      st.progT=mkProg(gl,VS_T,FS_T); st.progF=mkProg(gl,VS_F,FS_F);
+      if(!st.progT||!st.progF){ st.why='Programm-Compile fehlgeschlagen'; st.ok=false; syncBtn(); return false; }
+      st.uT=gl.getUniformLocation(st.progT,'uM'); st.uTex=gl.getUniformLocation(st.progT,'uTex');
+      st.uSky=gl.getUniformLocation(st.progT,'uSky'); // V21u: Himmelton fuer den Distanz-Nebel
+      st.uF=gl.getUniformLocation(st.progF,'uM');
+      st.buf={ terr:gl.createBuffer(), terrS:gl.createBuffer(), terrZ:gl.createBuffer(), trees:gl.createBuffer(), // V21u: terrZ traegt den Distanz-Nebel
+        bldg:gl.createBuffer(), unit:gl.createBuffer(), unitB:gl.createBuffer(), ring:gl.createBuffer(), fx:gl.createBuffer() }; // V22n: Puffer fuer Explosionen und Feuerstrahlen
+      st.ok=true; st.why='';
+      if(S&&terrC){ st.terKey=''; }
+      syncBtn();
+      return true;
+    }catch(e){ st.why='Fehler: '+String(e&&e.message||e).slice(0,50); st.ok=false; syncBtn(); return false; }
+  }
+  function texFor(img){
+    if(img._k3tex) return img._k3tex;
+    const gl=st.gl;
+    const t=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img); }catch(e){}
+    img._k3tex=t;
+    return t;
+  }
+  function att(gl,p,name,sz,stride,off){
+    const key=p===st.progT?('T'+name):('F'+name);
+    let a=st.attT[key];
+    if(a===undefined){ a=gl.getAttribLocation(p,name); st.attT[key]=a; }
+    if(a<0) return;
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a,sz,gl.FLOAT,false,stride,off);
+  }
+  // ---- Welt bauen ----
+  function buildTerr(){
+    const nx=MW+1, ny=MH+1;
+    const H=new Float32Array(nx*ny), F=new Float32Array(nx*ny), cIdx=[];
+    for(let gy=0;gy<ny;gy++) for(let gx=0;gx<nx;gx++){
+      H[gy*nx+gx]=cornerH(gx,gy);
+      let s=0,n=0;
+      for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
+        const x=gx+dx,y=gy+dy;
+        if(x>=0&&y>=0&&x<MW&&y<MH){ s+=fogF(x,y); n++; }
+      }
+      F[gy*nx+gx]=n? s/n : 1;
+    }
+    const Lig=new Float32Array(nx*ny); // V21t: Hang-Licht, Flanken zur Nordwest-Seite heller, Südost-Hänge dunkler (Licht von oben links)
+    const Lx=-0.5, Ly=0.72, Lz=-0.48, Ll=Math.sqrt(Lx*Lx+Ly*Ly+Lz*Lz);
+    for(let gy=0;gy<ny;gy++) for(let gx=0;gx<nx;gx++){
+      const xm=Math.max(0,gx-1), xp=Math.min(nx-1,gx+1), ym=Math.max(0,gy-1), yp=Math.min(ny-1,gy+1);
+      const dhx=(H[gy*nx+xp]-H[gy*nx+xm])/Math.max(1,(xp-xm)*TILE);
+      const dhz=(H[yp*nx+gx]-H[ym*nx+gx])/Math.max(1,(yp-ym)*TILE);
+      const nl=Math.sqrt(dhx*dhx+1+dhz*dhz);
+      const dot=(0.5*dhx+Ly+0.48*dhz)/(nl*Ll);
+      Lig[gy*nx+gx]=Math.min(1.28,0.62+0.52*Math.max(0,dot));
+    }
+    st.ligArr=Lig;
+    const V=[];
+    for(let gy=0;gy<MH;gy++) for(let gx=0;gx<MW;gx++){
+      const i00=gy*nx+gx, i10=i00+1, i01=(gy+1)*nx+gx, i11=i01+1;
+      const x0=gx*TILE, x1=x0+TILE, y0=gy*TILE, y1=y0+TILE;
+      const u0=gx/MW, u1=(gx+1)/MW, v0=1-gy/MH, v1=1-(gy+1)/MH;
+      V.push(x0,H[i00],y0,u0,v0, x1,H[i10],y0,u1,v0, x1,H[i11],y1,u1,v1);
+      cIdx.push(i00,i10,i11, i00,i11,i01);
+      V.push(x0,H[i00],y0,u0,v0, x1,H[i11],y1,u1,v1, x0,H[i01],y1,u0,v1);
+    }
+    st.cIdx=new Uint32Array(cIdx);
+    st.terrN=V.length/5;
+    const gl=st.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terr);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
+    const sh=new Float32Array(st.terrN);
+    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]]*Lig[st.cIdx[i]];
+    st.shArr=sh;
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrS);
+    gl.bufferData(gl.ARRAY_BUFFER,sh,gl.DYNAMIC_DRAW);
+    st.hazeArr=new Float32Array(st.terrN); // V21u: Distanz-Nebel pro Gelände-Ecke, startet unsichtbar
+    st.tmpHz=new Float32Array(nx*ny);
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrZ);
+    gl.bufferData(gl.ARRAY_BUFFER,st.hazeArr,gl.DYNAMIC_DRAW);
+    st.fogArr=F; st.nx=nx;
+  }
+  function fogEStamp(){ let e=0; for(let i=0;i<S.fog.length;i++) e=(e*31+(S.fog[i]&1))%0x7fffffff; return e; } // V21y: Stempel der erkundeten Flaeche, unabhaengig vom Sicht-Fenster
+  function updShade(){
+    let s=0;
+    for(let i=0;i<S.fog.length;i++) s=(s*31+S.fog[i])%0x7fffffff;
+    if(s===st.fogS) return;
+    st.fogS=s;
+    { const e2=fogEStamp(); if(e2!==st.fogE){ st.fogE=e2; st.fogDirty=true; } } // V21y: neu erkundetes Gebiet markiert Baeume und Haeuser zum Neu-Bau
+    const nx=st.nx, F=st.fogArr;
+    for(let gy=0;gy<=MH;gy++) for(let gx=0;gx<=MW;gx++){
+      let ss=0,n=0;
+      for(let dy=-1;dy<=0;dy++) for(let dx=-1;dx<=0;dx++){
+        const x=gx+dx,y=gy+dy;
+        if(x>=0&&y>=0&&x<MW&&y<MH){ ss+=fogF(x,y); n++; }
+      }
+      F[gy*nx+gx]=n? ss/n : 1;
+    }
+    const sh=st.shArr;
+    for(let i=0;i<st.terrN;i++) sh[i]=F[st.cIdx[i]]*st.ligArr[st.cIdx[i]]; // V21t: Hang-Licht bleibt fest, nur der Nebel zieht neu
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.terrS);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,sh,st.gl.DYNAMIC_DRAW);
+  }
+  function updHaze(cc,sk){ // V21u: Distanz-Nebel, ferne Geländeteile lösen sich in den Himmelston auf
+    const nx=st.nx, ny=st.fogArr.length/nx, tmp=st.tmpHz;
+    const d0=cc.dist*0.5, d1=cc.dist*2.1;
+    for(let gy=0;gy<ny;gy++) for(let gx=0;gx<nx;gx++){
+      const d=Math.hypot(gx*TILE-cc.eye[0],gy*TILE-cc.eye[2]);
+      tmp[gy*nx+gx]=Math.max(0,Math.min(0.6,(d-d0)/(d1-d0)));
+    }
+    const hz=st.hazeArr, ci=st.cIdx;
+    for(let i=0;i<hz.length;i++) hz[i]=tmp[ci[i]];
+    const gl=st.gl;
+    gl.uniform3f(st.uSky,sk[0],sk[1],sk[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER,st.buf.terrZ);
+    gl.bufferData(gl.ARRAY_BUFFER,hz,gl.DYNAMIC_DRAW);
+  }
+  function tri(V,ax,ay,az,ar,ag,ab,bx,by,bz,br2,bg2,bb2,cx2,cy2,cz2,cr,cg,cb){
+    V.push(ax,ay,az,ar,ag,ab,1, bx,by,bz,br2,bg2,bb2,1, cx2,cy2,cz2,cr,cg,cb,1);
+  }
+  function cone(V,x,y,z,r,h,col,vis){
+    const N=5;
+    for(let i=0;i<N;i++){
+      const a0=i/N*6.2832+0.4, a1=(i+1)/N*6.2832+0.4;
+      const li=0.62+0.38*Math.max(0.12,Math.cos((a0+a1)/2-2.4));
+      const R=col[0]*li*vis, G=col[1]*li*vis, B=col[2]*li*vis;
+      const R2=Math.min(1,col[0]*(li+0.2)*vis), G2=Math.min(1,col[1]*(li+0.2)*vis), B2=Math.min(1,col[2]*(li+0.2)*vis);
+      tri(V, x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,R,G,B, x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,R,G,B, x,y+h,z,R2,G2,B2);
+    }
+  }
+  function trunkX(V,x,y,z,h,r,col){
+    const c=[col[0]*0.8,col[1]*0.8,col[2]*0.8];
+    tri(V, x-r,y,z,c[0],c[1],c[2], x+r,y,z,c[0],c[1],c[2], x+r,y+h,z,c[0],c[1],c[2]);
+    tri(V, x-r,y,z,c[0],c[1],c[2], x+r,y+h,z,c[0],c[1],c[2], x-r,y+h,z,c[0],c[1],c[2]);
+    tri(V, x,y,z-r,c[0],c[1],c[2], x,y,z+r,c[0],c[1],c[2], x,y+h,z+r,c[0],c[1],c[2]);
+    tri(V, x,y,z-r,c[0],c[1],c[2], x,y+h,z+r,c[0],c[1],c[2], x,y+h,z-r,c[0],c[1],c[2]);
+  }
+  function buildTrees(){
+    const P=BIO[S.biome]||BIO.gruen;
+    const ct=hx(P.tree), ck=hx(P.trunk), cs=[0.93,0.96,0.98];
+    const V=[];
+    for(let ty=0;ty<MH;ty++) for(let tx=0;tx<MW;tx++){
+      if(S.map[ty*MW+tx]!==TC.FOREST) continue;
+      const fg=S.fog[ty*MW+tx];
+      if(!(fg&1)) continue; // unerforschte Waelder bleiben unsichtbar
+      const vis=(fg&2)?1:0.78;
+      const rr=mulberry32(((tx*73856093)^(ty*19349663))>>>0);
+      const h0=cornerH(tx,ty), h1=cornerH(tx+1,ty), h2=cornerH(tx,ty+1), h3=cornerH(tx+1,ty+1);
+      for(let i=0;i<3;i++){
+        const fx=0.22+rr()*0.56, fy=0.22+rr()*0.56;
+        const x=tx*TILE+fx*TILE, z=ty*TILE+fy*TILE;
+        const y=h0+(h1-h0)*fx+(h2-h0)*fy+(h3-h1-h2+h0)*fx*fy;
+        const r=5.4+rr()*2, hh=14+rr()*7; // V21x: groessere Kronen, die Baeume tragen jetzt die Wald-Silhouette
+        trunkX(V,x,y-1,z,6,1.5,ck);
+        if(P.snow){ cone(V,x,y-1,z,r,hh*0.72,ct,vis); cone(V,x,y-1+hh*0.42,z,r*0.66,hh*0.62,cs,vis); }
+        else { cone(V,x,y-1,z,r,hh*0.72,ct,vis); cone(V,x,y-1+hh*0.42,z,r*0.66,hh*0.62,mulC(ct,1.08),vis); } // V21x: zweite Etage, oben heller
+      }
+    }
+    st.treeN=V.length/7;
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.trees);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(V),st.gl.STATIC_DRAW);
+  }
+  function quadC(V,a,b,c,d){ // vier Ecken [x,y,z,r,g,b], zwei Dreiecke, Licht eingebacken
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],1, b[0],b[1],b[2],b[3],b[4],b[5],1, c[0],c[1],c[2],c[3],c[4],c[5],1);
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],1, c[0],c[1],c[2],c[3],c[4],c[5],1, d[0],d[1],d[2],d[3],d[4],d[5],1);
+  }
+  function mulC(c,f){ return [c[0]*f,c[1]*f,c[2]*f]; }
+  function shadowQ(V,x,z,w,d){ // V21v: Bodenschatten nach Südost, das Gebäude sitzt sichtbar im Bild
+    const x0=x-w/2, x1=x+w/2, z0=z-d/2, z1=z+d/2;
+    const y=hAt(x,z)+0.4;
+    V.push(x0+1,y,z0+1,0.03,0.05,0.03,0.26, x1+w*0.24,y,z0+1,0.03,0.05,0.03,0.26, x1+w*0.24,y,z1+d*0.24,0.03,0.05,0.03,0.26);
+    V.push(x0+1,y,z0+1,0.03,0.05,0.03,0.26, x1+w*0.24,y,z1+d*0.24,0.03,0.05,0.03,0.26, x0+1,y,z1+d*0.24,0.03,0.05,0.03,0.26);
+  }
+  function boxB(V,x,z,w,d,h,wall){
+    const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y0=hAt(x,z)-1,y1=y0+h;
+    const wN=mulC(wall,1.14), wS=mulC(wall,0.66);
+    quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
+    quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
+    quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
+    quadC(V,[x1,y0,z0].concat(wS),[x1,y0,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
+    const top=mulC(wall,1.0);
+    quadC(V,[x0,y1,z0].concat(top),[x1,y1,z0].concat(top),[x1,y1,z1].concat(top),[x0,y1,z1].concat(top));
+  }
+  function houseB(V,o,sc,dep){ // V22ak: dep=1 macht das Nachschubhaus zum Depot wie im 3D-Betrachter: Rolltor, Firstbalken, Kisten und Fass; dep=0 laesst die Kaserne mit Fenstern und Tuer
+    const wpx=hx(o.side==='p'?'#7a7263':'#6a6154'), rpx=hx(o.side==='p'?'#948a79':'#857a6d');
+    const w=(52*sc), d=(30*sc), hw=15*sc, hr=9*sc; // V22a: eigene Haeuser im selben Wuchs
+    const x0=o.x-w/2, x1=o.x+w/2, z0=o.y-d/2, z1=o.y+d/2;
+    const y0=hAt(o.x,o.y)-1, y1=y0+hw, yr=y1+hr, zm=o.y;
+    const wN=mulC(wpx,1.18), wS=mulC(wpx,0.62), rN=mulC(rpx,1.15), rS=mulC(rpx,0.58), rW=mulC(rpx,0.85); // V21v: kräftige Flanken, Nord-West-Seiten hell, Süd-Ost-Seiten dunkel
+    shadowQ(V,o.x,o.y,w*1.3,d*1.3);
+    quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
+    quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
+    quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
+    quadC(V,[x1,y0,z0].concat(wS),[x1,y0,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
+    quadC(V,[x0,y1,z0].concat(rN),[x1,y1,z0].concat(rN),[x1,yr,zm].concat(rN),[x0,yr,zm].concat(rN));
+    quadC(V,[x0,y1,z1].concat(rS),[x0,yr,zm].concat(rS),[x1,yr,zm].concat(rS),[x1,y1,z1].concat(rS));
+    tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
+    tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
+    if(dep){ // V22ak: das Depot des Nachschubhauses: breites Rolltor nach Sueden, Firstbalken, Kistenstapel und Fass davor
+      boxC(V,x0+2*sc,x1-2*sc,yr-1.2*sc,yr+0.4*sc,zm-1.4*sc,zm+1.4*sc,hx('#6e5230')); // der Firstbalken ueber dem Dach wie im Betrachter
+      const tor=hx('#4a4038'), lam=hx('#6a563f');
+      boxC(V,x0+5*sc,x1-5*sc,y0+0.4*sc,y0+6.2*sc,z1+0.15*sc,z1+0.5*sc,tor); // das breite Rolltor in der Kamera-Wand
+      boxC(V,x0+5*sc,x1-5*sc,y0+2.6*sc,y0+3.0*sc,z1+0.2*sc,z1+0.55*sc,lam); boxC(V,x0+5*sc,x1-5*sc,y0+4.7*sc,y0+5.1*sc,z1+0.2*sc,z1+0.55*sc,lam); // die zwei Lamellen des Rolltors
+      boxC(V,x1-13*sc,x1-7*sc,y0,y0+4.4*sc,z1+2*sc,z1+7*sc,hx('#8a6a3f')); boxC(V,x1-11*sc,x1-8*sc,y0+4.4*sc,y0+7.2*sc,z1+2.5*sc,z1+5.5*sc,hx('#a5824f')); // der Kistenstapel am Tor
+      boxC(V,x0+7*sc,x0+10*sc,y0,y0+3.4*sc,z1+2.5*sc,z1+5.5*sc,hx('#5c4a35')); // das Fass vor dem Rolltor
+    } else {
+      detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: Firstband, Fenster, Tür, Schornstein
+    }
+  }
+    function townHouseB(V,x,z,w,d,rn){ // V21o: Dorfhäuser, etwas breiter als der gemalte Grundriss, damit die Farbe nie durchschaut; V21v: jede Ortschaft mischt vier Paletten und Höhen
+    const PAL=[['#7d7466','#8a5f4a'],['#8a8272','#6d5647'],['#6f6a5e','#96604a'],['#958a76','#5c5852']]; // V21v: vier Haus-Paletten, keine Zwillinge mehr
+    const pv=PAL[Math.floor((rn?rn():0)*PAL.length)%PAL.length];
+    const wpx=hx(pv[0]), rpx=hx(pv[1]);
+    const w2=w+12, d2=d+12, hw=42+(rn?rn():0)*15, hr=24+(rn?rn():0)*12; // V22a: Hoehe wie ein richtiges Haus; V22at: im dreifachen Wuchs wie die Baracken
+    const x0=x-w2/2, x1=x+w2/2, z0=z-d2/2, z1=z+d2/2;
+    const y0=hAt(x,z)-1, y1=y0+hw, yr=y1+hr, zm=z;
+    const wN=mulC(wpx,1.18), wS=mulC(wpx,0.62), rN=mulC(rpx,1.15), rS=mulC(rpx,0.58), rW=mulC(rpx,0.85); // V21v: kräftige Flanken wie bei houseB
+    shadowQ(V,x,z,w2*1.3,d2*1.3);
+    quadC(V,[x0,y0,z0].concat(wN),[x1,y0,z0].concat(wN),[x1,y1,z0].concat(wN),[x0,y1,z0].concat(wN));
+    quadC(V,[x0,y0,z1].concat(wS),[x0,y1,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y0,z1].concat(wS));
+    quadC(V,[x0,y0,z0].concat(wN),[x0,y1,z0].concat(wN),[x0,y1,z1].concat(wN),[x0,y0,z1].concat(wN));
+    quadC(V,[x1,y0,z0].concat(wS),[x1,y0,z1].concat(wS),[x1,y1,z1].concat(wS),[x1,y1,z0].concat(wS));
+    quadC(V,[x0,y1,z0].concat(rN),[x1,y1,z0].concat(rN),[x1,yr,zm].concat(rN),[x0,yr,zm].concat(rN));
+    quadC(V,[x0,y1,z1].concat(rS),[x0,yr,zm].concat(rS),[x1,yr,zm].concat(rS),[x1,y1,z1].concat(rS));
+    tri(V,x0,y1,z0,rW[0],rW[1],rW[2], x0,yr,zm,rW[0],rW[1],rW[2], x0,y1,z1,rW[0],rW[1],rW[2]);
+    tri(V,x1,y1,z0,rW[0],rW[1],rW[2], x1,y1,z1,rW[0],rW[1],rW[2], x1,yr,zm,rW[0],rW[1],rW[2]);
+    detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx); // V21q: auch Dorfhäuser mit Fenstern und Schornstein
+  }
+  function flagB(V,x,z,t){ // V22c: gehisste Fahne als echter Koerper am Ort, Farbe nach Besitzer, Tuch in drei Segmenten; V22as: die echte Fahne der jeweiligen Armee
+    const gy=hAt(x,z);
+    boxC(V,x-1.6,x+1.6,gy,gy+66,z-1.6,z+1.6,[0.23,0.21,0.17]); // der Mast
+    const clothCol=function(u,v){ // das Farb-Muster der Fahne in der Zellen-Mitte
+      const wh=hx('#f2f2ec'), rd=hx('#c23a2e');
+      if(t&&t.owner!=='p'){ return (v<0.34)?hx('#14140f'):((v>0.66)?hx('#a33c2e'):wh); } // die Wehrmacht in Schwarz-Weiss-Rot
+      if(S.fac==='usa'){
+        if(u<0.42&&v<0.5) return (Math.abs(Math.sin(u*22))*Math.abs(Math.sin(v*16))>0.55)?wh:hx('#33507e'); // der Sternen-Kanton mit weissen Punkten
+        return (Math.floor(v*7)%2===0)?rd:wh; // die Streifen des Sternenbanners
+      }
+      if(S.fac==='canada'){
+        if(u<0.25||u>0.75) return rd; // die roten Rand-Streifen
+        if(u>0.42&&u<0.58&&v>0.3&&v<0.72) return rd; // das Ahorn-Blatt als grober Block
+        return wh;
+      }
+      if(Math.abs(v-u)<0.17||Math.abs(v-(1-u))<0.17) return (Math.abs(v-u)<0.06||Math.abs(v-(1-u))<0.06)?rd:wh; // die Diagonalen des Union Jack
+      if(Math.abs(v-0.5)<0.15||Math.abs(u-0.5)<0.15) return (Math.abs(v-0.5)<0.07||Math.abs(u-0.5)<0.07)?rd:wh; // das Kreuz des Heiligen Georg
+      return hx('#31456e'); // das dunkelblaue Tuch
+    };
+    const NU=10, NV=4, W=35, H=25; // das Tuch haengt in drei Wellen-Bogen, als feines Raster gemustert
+    const zW=function(u){ if(u<0.36) return z-4*(u/0.36); if(u<0.71) return z-4+4*((u-0.36)/0.35); return z+4*((u-0.71)/0.29); };
+    const yB=function(u){ return gy+41+u*7.5; };
+    for(let i=0;i<NU;i++) for(let j=0;j<NV;j++){
+      const u0=i/NU, u1=(i+1)/NU, v0=j/NV, v1=(j+1)/NV;
+      const pc=clothCol((u0+u1)/2,(v0+v1)/2);
+      quadC(V,[x+1.6+u0*W,yB(u0)+v0*H,zW(u0)].concat(pc),[x+1.6+u1*W,yB(u1)+v0*H,zW(u1)].concat(pc),[x+1.6+u1*W,yB(u1)+v1*H,zW(u1)].concat(pc),[x+1.6+u0*W,yB(u0)+v1*H,zW(u0)].concat(pc));
+    }
+  }
+  function boxC(V,x0,x1,y0,y1,z0,z1,c){ // V21q: freier Quader mit Licht von Nord-West; V21v: kräftigerer Kontrast
+    const cN=mulC(c,1.14), cS=mulC(c,0.66), cW=mulC(c,1.02), cT=mulC(c,1.0);
+    quadC(V,[x0,y0,z0].concat(cN),[x1,y0,z0].concat(cN),[x1,y1,z0].concat(cN),[x0,y1,z0].concat(cN));
+    quadC(V,[x0,y0,z1].concat(cS),[x0,y1,z1].concat(cS),[x1,y1,z1].concat(cS),[x1,y0,z1].concat(cS));
+    quadC(V,[x0,y0,z0].concat(cW),[x0,y1,z0].concat(cW),[x0,y1,z1].concat(cW),[x0,y0,z1].concat(cW));
+    quadC(V,[x1,y0,z0].concat(cS),[x1,y0,z1].concat(cS),[x1,y1,z1].concat(cS),[x1,y1,z0].concat(cS));
+    quadC(V,[x0,y1,z0].concat(cT),[x1,y1,z0].concat(cT),[x1,y1,z1].concat(cT),[x0,y1,z1].concat(cT));
+  }
+  function detailB(V,x0,x1,z0,z1,y0,y1,yr,zm,rpx){ // V21q: Firstband, Fenster, Tür und Schornstein; V21v: Fenster mit Bank und klarem Kontrast
+    const dk=[0.10,0.11,0.13], gl=[1.0,0.85,0.4], fn=[0.06,0.08,0.13], sill=[0.6,0.58,0.52];
+    quadC(V,[x0+2,yr-1.1,zm].concat(dk),[x1-2,yr-1.1,zm].concat(dk),[x1-2,yr,zm].concat(dk),[x0+2,yr,zm].concat(dk));
+    const zf=z1+0.35, xm=(x0+x1)/2, wwd=Math.max(3,(x1-x0)*0.16), wy=y0+(y1-y0)*0.42, wh=(y1-y0)*0.34;
+    quadC(V,[x0+3,wy,zf].concat(gl),[x0+3+wwd,wy,zf].concat(gl),[x0+3+wwd,wy+wh,zf].concat(gl),[x0+3,wy+wh,zf].concat(gl));
+    quadC(V,[x1-3-wwd,wy,zf].concat(fn),[x1-3,wy,zf].concat(fn),[x1-3,wy+wh,zf].concat(fn),[x1-3-wwd,wy+wh,zf].concat(fn));
+    quadC(V,[xm-2.4,y0,zf].concat(fn),[xm+2.4,y0,zf].concat(fn),[xm+2.4,y0+(y1-y0)*0.64,zf].concat(fn),[xm-2.4,y0+(y1-y0)*0.64,zf].concat(fn));
+    quadC(V,[x0+2.4,wy-0.8,zf].concat(sill),[x0+3+wwd+0.6,wy-0.8,zf].concat(sill),[x0+3+wwd+0.6,wy-0.3,zf].concat(sill),[x0+2.4,wy-0.3,zf].concat(sill)); // V21v: Fensterbank unter dem hellen Fenster
+    quadC(V,[x1-3-wwd-0.6,wy-0.8,zf].concat(sill),[x1-2.4,wy-0.8,zf].concat(sill),[x1-2.4,wy-0.3,zf].concat(sill),[x1-3-wwd-0.6,wy-0.3,zf].concat(sill)); // V21v: Fensterbank unter dem dunklen Fenster
+    const chx=x0+(x1-x0)*0.24, chb=y1+(yr-y1)*0.35, chT=yr+3.5;
+    boxC(V,chx-2.6,chx+2.6,chb,chT,zm-4.2,zm-1,hx('#8a5f4a'));
+  }
+  function quadA(V,a,b,c,d){ // V22d: Boden-Flaechen mit Rest-Durchsichtigkeit (Brand- und Oel-Flaeche)
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],a[6], b[0],b[1],b[2],b[3],b[4],b[5],b[6], c[0],c[1],c[2],c[3],c[4],c[5],c[6]);
+    V.push(a[0],a[1],a[2],a[3],a[4],a[5],a[6], c[0],c[1],c[2],c[3],c[4],c[5],c[6], d[0],d[1],d[2],d[3],d[4],d[5],d[6]);
+  }
+  function wrackB(V,x,z,rot){ // V22d: ausgebrannter Panzer als Koerper, gleiche Stelle und Drehung wie das flache Bild
+    const gy=hAt(x,z), cr=Math.cos(rot), sr=Math.sin(rot);
+    const Q=function(dx,dz,y){ return [x+dx*cr-dz*sr, y, z+dx*sr+dz*cr]; };
+    const oy=hAt(x,z)+0.4, sh=[0.03,0.05,0.03,0.26], ol=[0.06,0.05,0.03,0.22];
+    quadA(V,Q(-15,-13,oy).concat(sh),Q(15,-13,oy).concat(sh),Q(15,13,oy).concat(sh),Q(-15,13,oy).concat(sh));
+    quadA(V,Q(-26,-13,oy).concat(ol),Q(26,-13,oy).concat(ol),Q(26,13,oy).concat(ol),Q(-26,13,oy).concat(ol));
+    const hu=hx('#3a352c'), tu=hx('#464035'), ro=hx('#2e2a22');
+    quadC(V,Q(-13,-8,gy).concat(hu),Q(13,-8,gy).concat(hu),Q(13,-8,gy+5).concat(hu),Q(-13,-8,gy+5).concat(hu));
+    quadC(V,Q(-13,8,gy).concat(hu),Q(-13,8,gy+5).concat(hu),Q(13,8,gy+5).concat(hu),Q(13,8,gy).concat(hu));
+    quadC(V,Q(-13,-8,gy).concat(hu),Q(-13,-8,gy+5).concat(hu),Q(-13,8,gy+5).concat(hu),Q(-13,8,gy).concat(hu));
+    quadC(V,Q(13,-8,gy).concat(hu),Q(13,8,gy).concat(hu),Q(13,8,gy+5).concat(hu),Q(13,-8,gy+5).concat(hu));
+    quadC(V,Q(-13,-8,gy+5).concat(tu),Q(13,-8,gy+5).concat(tu),Q(13,8,gy+5).concat(tu),Q(-13,8,gy+5).concat(tu));
+    quadC(V,Q(-6,-11,gy+5).concat(tu),Q(6,-11,gy+5).concat(tu),Q(6,-1,gy+9).concat(tu),Q(-6,-1,gy+9).concat(tu));
+    quadC(V,Q(2,-6,gy+7).concat(ro),Q(19,-14,gy+9.5).concat(ro),Q(19,-11,gy+9.5).concat(ro),Q(2,-3,gy+7).concat(ro));
+  }
+  function schiffB22bh(V,x,z){ // V22bh: ein Frachter im offenen Meer: Rumpf, Deckshaus, Schornstein, Achterschiff
+    const rumpf=hx('#46423a'), deck=hx('#5d584e'), haus=hx('#6a6154'), rohr=hx('#5a2f28');
+    boxC(V,x-24,x+24,-13,-6,z-5,z+5,rumpf);
+    boxC(V,x-24,x+24,-6,-5,z-5,z+5,deck);
+    boxC(V,x-10,x+2,-5,2,z-3.2,z+3.2,haus);
+    boxC(V,x-4,x+1,2,8,z-1.4,z+1.4,rohr);
+    boxC(V,x+16,x+22,-6,-2.6,z-1.6,z+1.6,haus); // das achter Deckshaeuschen
+  }
+  function kranB22bh(V,x,z){ // V22bh: der Entlade-Kran am Kai: Fundament, Fachwerk-Mast, Ausleger zum Meer, Gegengewicht
+    const gy=hAt(x,z), stahl=hx('#5a5244'), dunkel=hx('#3d372e');
+    shadowQ(V,x,z,30,12);
+    boxC(V,x-4,x+4,gy,gy+2.4,z-4,z+4,dunkel);
+    boxC(V,x-1.8,x+1.8,gy,gy+24,z-1.8,z+1.8,stahl);
+    const side=(hafenKai22bh(S.map).oben)?-1:1; // der Ausleger zeigt zum Meer
+    boxC(V,x-1.2,x+1.2,gy+22,gy+23.4,z+side*2,z+side*20,stahl);
+    boxC(V,x-2.6,x+2.6,gy+21,gy+23.6,z-side*3,z-side*1,stahl); // Gegengewicht am Land
+  }
+  function waggonB22bh(V,x,z,f){ // V22bh: ein Gueterwaggon auf dem Gleis: Rahmen, Kasten, zwei dunkle Radsaetze
+    const gy=hAt(x,z), dunkel=hx('#2e2a24'), col=hx(f);
+    shadowQ(V,x,z,36,13);
+    boxC(V,x-16,x+16,gy,gy+2.2,z-4.2,z+4.2,dunkel);
+    boxC(V,x-14.5,x+14.5,gy+2.2,gy+9.6,z-3.6,z+3.6,col);
+    boxC(V,x-10,x+10,gy-0.9,gy+0.3,z-4.3,z-3.7,dunkel);
+    boxC(V,x-10,x+10,gy-0.9,gy+0.3,z+3.7,z+4.3,dunkel);
+  }
+  function wasserTurmB22bh(V,x,z){ // V22bh: der Wasserturm am Rangierhof: vier Stuehle, Tank, Kegeldach mit Spitze
+    const gy=hAt(x,z), stahl=hx('#4a4032'), tank=hx('#6d6353'), dach=hx('#4a3a2e');
+    shadowQ(V,x,z,22,22);
+    for(const lx of [-6,6]){ for(const lz of [-6,6]) boxC(V,x+lx-1.1,x+lx+1.1,gy,gy+17,z+lz-1.1,z+lz+1.1,stahl); }
+    boxC(V,x-7.5,x+7.5,gy+17,gy+25,z-7.5,z+7.5,tank);
+    const d1=mulC(dach,1.15), d2=mulC(dach,0.8), sp=[x,gy+30,z];
+    quadC(V,[x-7.5,gy+25,z-7.5].concat(d1),[x+7.5,gy+25,z-7.5].concat(d1),sp.concat(d1),sp.concat(d1));
+    quadC(V,[x+7.5,gy+25,z-7.5].concat(d2),[x+7.5,gy+25,z+7.5].concat(d2),sp.concat(d2),sp.concat(d2));
+    quadC(V,[x+7.5,gy+25,z+7.5].concat(d1),[x-7.5,gy+25,z+7.5].concat(d1),sp.concat(d1),sp.concat(d1));
+    quadC(V,[x-7.5,gy+25,z+7.5].concat(d2),[x-7.5,gy+25,z-7.5].concat(d2),sp.concat(d2),sp.concat(d2));
+  }
+  function dienstB22bh(V,x,z){ // V22bh: das kleine Dienstgebaeude am Gleis: Kasten mit Satteldach und Giebeln
+    const gy=hAt(x,z), wand=hx('#7d7466'), dach=hx('#8a5f4a');
+    shadowQ(V,x,z,24,17);
+    boxC(V,x-9,x+9,gy,gy+7,z-6.5,z+6.5,wand);
+    const dN=mulC(dach,1.15), dS=mulC(dach,0.62), first=[x-9,gy+11,z], last=[x+9,gy+11,z];
+    quadC(V,[x-9,gy+7,z-6.5].concat(dN),[x+9,gy+7,z-6.5].concat(dN),last.concat(dN),first.concat(dN)); // Nord-Dachflaeche
+    quadC(V,[x-9,gy+7,z+6.5].concat(dS),first.concat(dS),last.concat(dS),[x+9,gy+7,z+6.5].concat(dS)); // Sued-Dachflaeche
+    quadC(V,[x-9,gy+7,z-6.5].concat(wand),[x-9,gy+7,z+6.5].concat(wand),first.concat(wand),first.concat(wand)); // West-Giebel
+    quadC(V,[x+9,gy+7,z-6.5].concat(wand),last.concat(wand),[x+9,gy+7,z+6.5].concat(wand),last.concat(wand)); // Ost-Giebel
+  }
+  function torfB22bh(V,x,z){ // V22bh: ein Stapel gestochener Torfsoden, drei Lagen und ein Sod daneben
+    const gy=hAt(x,z), torf=hx('#4a3a26'), hell=hx('#5d4a30');
+    shadowQ(V,x,z,15,11);
+    boxC(V,x-6,x+6,gy,gy+2.2,z-3,z+3,torf);
+    boxC(V,x-5,x+5,gy+2.2,gy+4.4,z-2.6,z+2.6,hell);
+    boxC(V,x-4,x+4,gy+4.4,gy+6.2,z-2,z+2,torf);
+    boxC(V,x+7,x+12,gy,gy+3,z+1,z+4,torf); // der einzelne Sod
+  }
+  function slitB(V,x,z){ // V21q: Schießscharte auf der Kameraseite des Bunkers
+    const y0=hAt(x,z)-1, y1=y0+5, zf=z+10.35, dk=[0.08,0.09,0.10]; // V22aj: auf der Wand (vorher 8.35, drin und unsichtbar)
+    quadC(V,[x-8,y1-1.6,zf].concat(dk),[x+8,y1-1.6,zf].concat(dk),[x+8,y1-0.6,zf].concat(dk),[x-8,y1-0.6,zf].concat(dk));
+  }
+  function sandbagB(V,x,z){ // V22d: Sandsack-Ring um den Bunker wie in der flachen Karte
+    const gy=hAt(x,z), sc=hx('#6d6353');
+    for(let i=0;i<8;i++){ const a2=i/8*Math.PI*2+0.39, sx=x+Math.cos(a2)*15, sz=z+Math.sin(a2)*10.5;
+      boxC(V,sx-3,sx+3,gy,gy+2.6,sz-2.3,sz+2.3,sc); }
+  }
+  function werkB(V,w){ // V22d/V22ak: Werkstatt als echte Halle mit Pultdach wie die Fabrik im 3D-Betrachter, dazu Werkstor, Fenster, Anbau und Kran
+    const px=(w.side==='p'), wall=hx(px?'#7d7466':'#6d6357'), roof=hx(px?'#948a79':'#857a6d');
+    const x=w.x, z=w.y, gy=hAt(x,z)-1;
+    const x0=x-51,x1=x+51,z0=z-39,z1=z+39,yw=gy+30,yb=gy+49.5; // V22ak: das Pultdach faellt nach Westen ab; V22as: die Halle in echtem Wuchs (15x30 m)
+    shadowQ(V,x,z,132,102);
+    const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58), rW=mulC(roof,0.85);
+    quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,yb,z0].concat(wN),[x0,yw,z0].concat(wN)); // die Nordwand schliesst bis zur schraegen Dachkante
+    quadC(V,[x0,gy,z1].concat(wS),[x0,yw,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,gy,z1].concat(wS)); // die Suedwand ebenfalls
+    quadC(V,[x0,gy,z0].concat(wN),[x0,yw,z0].concat(wN),[x0,yw,z1].concat(wN),[x0,gy,z1].concat(wN)); // die niedrige Westwand
+    quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,yb,z0].concat(wS)); // der hohe Ost-Giebel
+    quadC(V,[x0,yw,z0].concat(rN),[x0,yw,z].concat(rN),[x1,yb,z].concat(rN),[x1,yb,z0].concat(rN)); // das Pultdach: Nord-Haelfte hell
+    quadC(V,[x0,yw,z].concat(rS),[x0,yw,z1].concat(rS),[x1,yb,z1].concat(rS),[x1,yb,z].concat(rS)); // das Pultdach: Sued-Haelfte dunkel
+    const zf=z1+0.35, dk=[0.10,0.11,0.13], gl=[1.0,0.85,0.4];
+    quadC(V,[x-24,gy+1.5,zf].concat(dk),[x+24,gy+1.5,zf].concat(dk),[x+24,gy+21,zf].concat(dk),[x-24,gy+21,zf].concat(dk));
+    quadC(V,[x+27,gy+9,zf].concat(gl),[x+45,gy+9,zf].concat(gl),[x+45,gy+27,zf].concat(gl),[x+27,gy+27,zf].concat(gl));
+    const wing=hx('#8a7452'), kran=hx('#4a3f2e');
+    boxB(V,x-63,z,36,42,21,wing);
+    boxC(V,x+51,x+57,gy+18,gy+57,z-3,z+3,kran);
+    boxC(V,x+51,x+93,gy+52.5,gy+57,z-3,z+3,kran);
+  }
+    function towerB(V,t){ // V22d: Holzturm mit schraegen Beinen, Streben, Plattform und Bruestung wie in der flachen Karte; V22aj: auf die Hoehe des 3D-Betrachters gebracht: Doppeltreling, Leiter, Kiste und Dach ueber der Wache
+    const x=t.x, z=t.y, gy=hAt(x,z), leg=hx('#6b4f33'), plt=hx('#8a6b45'), bra=hx('#a5825a');
+    shadowQ(V,x,z,34,26);
+    quadC(V,[x-9,gy,z-7].concat(leg),[x-5.5,gy+57,z-4].concat(leg),[x-4.1,gy+57,z-4].concat(leg),[x-7.6,gy,z-7].concat(leg));
+    quadC(V,[x+9,gy,z-7].concat(leg),[x+7.6,gy,z-7].concat(leg),[x+4.1,gy+57,z-4].concat(leg),[x+5.5,gy+57,z-4].concat(leg));
+    quadC(V,[x-9,gy,z+7].concat(leg),[x-7.6,gy,z+7].concat(leg),[x-4.1,gy+57,z+4].concat(leg),[x-5.5,gy+57,z+4].concat(leg));
+    quadC(V,[x+9,gy,z+7].concat(leg),[x+5.5,gy+57,z+4].concat(leg),[x+4.1,gy+57,z+4].concat(leg),[x+7.6,gy,z+7].concat(leg));
+    for(const yy of [10,28,45]){ const w22aj=9-4.2*yy/57, d22aj=7-3*yy/57; // V22aj: drei Ringe halten die langen Beine zusammen
+      quadC(V,[x-w22aj,gy+yy,z-d22aj].concat(leg),[x+w22aj,gy+yy,z-d22aj].concat(leg),[x+w22aj,gy+yy+1.2,z-d22aj].concat(leg),[x-w22aj,gy+yy+1.2,z-d22aj].concat(leg));
+      quadC(V,[x-w22aj,gy+yy,z+d22aj].concat(leg),[x-w22aj,gy+yy+1.2,z+d22aj].concat(leg),[x+w22aj,gy+yy+1.2,z+d22aj].concat(leg),[x+w22aj,gy+yy,z+d22aj].concat(leg));
+      quadC(V,[x-w22aj,gy+yy,z-d22aj].concat(leg),[x-w22aj,gy+yy+1.2,z-d22aj].concat(leg),[x-w22aj,gy+yy+1.2,z+d22aj].concat(leg),[x-w22aj,gy+yy,z+d22aj].concat(leg));
+      quadC(V,[x+w22aj,gy+yy,z-d22aj].concat(leg),[x+w22aj,gy+yy,z+d22aj].concat(leg),[x+w22aj,gy+yy+1.2,z+d22aj].concat(leg),[x+w22aj,gy+yy+1.2,z-d22aj].concat(leg));
+    }
+    boxC(V,x-12,x+12,gy+57,gy+60,z-6,z+6,plt); // die Plattform in doppelter Mannshoehe
+    boxC(V,x-12,x-10.9,gy+60,gy+70,z-6,z-4.9,bra); boxC(V,x-12,x-10.9,gy+60,gy+70,z+4.9,z+6,bra); // V22aj: die Eckpfosten der Treling
+    boxC(V,x+10.9,x+12,gy+60,gy+70,z-6,z-4.9,bra); boxC(V,x+10.9,x+12,gy+60,gy+70,z+4.9,z+6,bra);
+    for(const rb of [[x-12,x+12,z-6,z-5.5],[x-12,x+12,z+5.5,z+6],[x-12,x-11.5,z-6,z+6],[x+11.5,x+12,z-6,z+6]]){ // V22aj: die Doppeltreling: Handlauf und Mittellatte rundum
+      boxC(V,rb[0],rb[1],gy+68,gy+70,rb[2],rb[3],bra); boxC(V,rb[0],rb[1],gy+63.5,gy+65,rb[2],rb[3],bra);
+    }
+    boxC(V,x-10.4,x-7.6,gy+60,gy+62.4,z-4.8,z-2.8,mulC(plt,0.9)); // V22aj: die Kiste auf der Plattform wie im Betrachter
+    boxC(V,x+9.6,x+10.2,gy,gy+60,z+3.1,z+3.6,bra); boxC(V,x+12.8,x+13.4,gy,gy+60,z+3.1,z+3.6,bra); // V22aj: die Leiter rechts: zwei Holme bis zur Plattform
+    for(const yy of [7,19,31,43,55]) boxC(V,x+9.6,x+13.4,gy+yy,gy+yy+0.8,z+3.1,z+3.6,mulC(bra,0.82)); // V22aj: die fuenf Sprossen der Leiter
+    const c22aj=hx('#4d4238'), yb22aj=gy+72, yt22aj=gy+85, rb22aj=9; // V21q: das Spitzdach bleibt, jetzt hoch ueber der Wache
+    tri(V,x-rb22aj,yb22aj,z-rb22aj,c22aj[0],c22aj[1],c22aj[2], x+rb22aj,yb22aj,z-rb22aj,c22aj[0],c22aj[1],c22aj[2], x,yt22aj,z,c22aj[0],c22aj[1],c22aj[2]);
+    tri(V,x-rb22aj,yb22aj,z+rb22aj,c22aj[0],c22aj[1],c22aj[2], x,yt22aj,z,c22aj[0],c22aj[1],c22aj[2], x+rb22aj,yb22aj,z+rb22aj,c22aj[0],c22aj[1],c22aj[2]);
+    tri(V,x-rb22aj,yb22aj,z-rb22aj,c22aj[0],c22aj[1],c22aj[2], x,yt22aj,z,c22aj[0],c22aj[1],c22aj[2], x-rb22aj,yb22aj,z+rb22aj,c22aj[0],c22aj[1],c22aj[2]);
+    tri(V,x+rb22aj,yb22aj,z-rb22aj,c22aj[0],c22aj[1],c22aj[2], x+rb22aj,yb22aj,z+rb22aj,c22aj[0],c22aj[1],c22aj[2], x,yt22aj,z,c22aj[0],c22aj[1],c22aj[2]);
+  }
+  function wacheB(V,t){ // V22aj: die Wache auf dem Wachturm: eine echte Figur auf der Plattform wie im 3D-Betrachter
+    if(!t.occ) return;
+    const o=byId(S,t.occ); if(!o||o.dead||o.gone||o.inBun!==t) return;
+    const x=t.x, z=t.y, py=hAt(x,z)+60; // die Plattform-Oberkante ist der Boden der Wache
+    const pal=squadPal(S,o), uni=hx(pal.cloth), hel=hx(pal.helm), skn=hx(pal.skin);
+    const Q=function(lx,lz,y){ return [x-lz, y, z+2.6+lx]; }; // die Wache schaut nach Sueden, der Kamera entgegen
+    futDraw22az(V,x,z+2.6,Math.PI/2,py,futPose22az('lee',false,0),[futMod22az().tpl],0,0,0,0,pal); // V22az: die Wache ist ein Betrachter-Soldat und hält das Gewehr im Anschlag
+    if(t.mgF&&typeof S.time==='number'&&(S.time-t.mgF)<0.1){ // V22aj: das Gewehr der Wache blitzt, sobald sie eben gefeuert hat
+      const fz2=z+19.8, fy2=py+25.8, g1=hx('#ffd76a'), g2=hx('#fff3c4');
+      tri(V,x,fy2,fz2,g1[0],g1[1],g1[2], x+2.2,fy2+1.1,fz2,g1[0],g1[1],g1[2], x,fy2+2.9,fz2,g2[0],g2[1],g2[2]);
+      tri(V,x,fy2,fz2,g1[0],g1[1],g1[2], x,fy2+2.9,fz2,g2[0],g2[1],g2[2], x-2.2,fy2+1.1,fz2,g1[0],g1[1],g1[2]);
+    }
+  }
+  function mgB(V,b){ // V22aj: das MG des Bunkers blitzt beim Feuern wie im 3D-Betrachter; V22ba: Rohr, Scharte und Mantel bringt das Betrachter-Modell selbst mit
+    const x=b.x, z=b.y, gy=hAt(x,z)-1;
+    if(b.mgF&&typeof S.time==='number'&&(S.time-b.mgF)<0.1){ // V22aj: der Muendungs-Blitz am Rohr, solange die Besatzung eben gefeuert hat
+      const fz2=z+19, fy2=gy+14.2, g1=hx('#ffd76a'), g2=hx('#fff3c4');
+      tri(V,x,fy2,fz2,g1[0],g1[1],g1[2], x+2.6,fy2+1.3,fz2,g1[0],g1[1],g1[2], x,fy2+3.4,fz2,g2[0],g2[1],g2[2]);
+      tri(V,x,fy2,fz2,g1[0],g1[1],g1[2], x,fy2+3.4,fz2,g2[0],g2[1],g2[2], x-2.6,fy2+1.3,fz2,g1[0],g1[1],g1[2]);
+    }
+  }
+  function nebenB(V,nb){ // V22ak: das Nebengebaeude wie im 3D-Betrachter: kleiner Bretterschuppen mit Pultdach, Kammertuer und Feuerholz vor der Kamera-Seite
+    const wall=hx(nb.side==='p'?'#7a6f5c':'#6b6152'), roof=hx(nb.side==='p'?'#8a7a5e':'#7c6d55');
+    const x=nb.x, z=nb.y, gy=hAt(x,z)-1;
+    const x0=x-36,x1=x+36,z0=z-27,z1=z+27,yw=gy+21,yb=gy+31.5; // V22as: 72 auf 54 Welt-Einheiten in echtem Wuchs, das Dach faellt nach Westen ab
+    shadowQ(V,x,z,90,66);
+    const wN=mulC(wall,1.14), wS=mulC(wall,0.66), rN=mulC(roof,1.15), rS=mulC(roof,0.58);
+    quadC(V,[x0,gy,z0].concat(wN),[x1,gy,z0].concat(wN),[x1,yb,z0].concat(wN),[x0,yw,z0].concat(wN));
+    quadC(V,[x0,gy,z1].concat(wS),[x0,yw,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,gy,z1].concat(wS));
+    quadC(V,[x0,gy,z0].concat(wN),[x0,yw,z0].concat(wN),[x0,yw,z1].concat(wN),[x0,gy,z1].concat(wN));
+    quadC(V,[x1,gy,z0].concat(wS),[x1,gy,z1].concat(wS),[x1,yb,z1].concat(wS),[x1,yb,z0].concat(wS));
+    quadC(V,[x0,yw,z0].concat(rN),[x0,yw,z].concat(rN),[x1,yb,z].concat(rN),[x1,yb,z0].concat(rN));
+    quadC(V,[x0,yw,z].concat(rS),[x0,yw,z1].concat(rS),[x1,yb,z1].concat(rS),[x1,yb,z].concat(rS));
+    boxC(V,x-7.5,x+7.5,gy,gy+16.2,z1+0.3,z1+1.35,hx('#4a4038')); // die Kammertuer nach Sueden
+    boxC(V,x-18,x-9,gy,gy+6.6,z1+4.5,z1+13.5,hx('#5c4a35')); boxC(V,x-16.8,x-10.2,gy+6.6,gy+12.6,z1+5.4,z1+12.6,hx('#8a6a3f')); // die zwei Feuerholz-Lagen
+  }
+  function ruineB22be(V,r){ // V22be: die Ruine in der Raum-Ansicht: geborstene Stummel, Schutt-Buckel und verkohlte Balken, so gross wie das Bauwerk davor
+    const x=r.x, z=r.y, gy=hAt(x,z)-1;
+    const sc=(r.typ==='werk')?1.3:((r.typ==='kaserne')?1.15:((r.typ==='turm')?0.55:((r.typ==='flak')?0.8:1)));
+    const beton=hx('#8a8378'), betonD=hx('#6e675e'), truemmer=hx('#5b5347'), ziegel=hx('#7a4a3a'), holzC=hx('#2a251f'), schutt=hx('#453d33');
+    quadC(V,[x-22*sc,gy,z-16*sc].concat(mulC(schutt,0.8)),[x+22*sc,gy,z-16*sc].concat(mulC(schutt,0.8)),[x+22*sc,gy,z+18*sc].concat(mulC(schutt,1)),[x-22*sc,gy,z+18*sc].concat(mulC(schutt,1))); // die verbrannte Erde
+    boxC(V,x-19*sc,x-13*sc,gy,gy+9*sc,z-12*sc,z-5*sc,mulC(beton,1.1)); // der geborstene Stumpf Nord-West
+    boxC(V,x-19*sc,x-13*sc,gy+9*sc,gy+13*sc,z-12*sc,z-9*sc,mulC(beton,0.8)); // mit abgebrochener Ecke
+    boxC(V,x+8*sc,x+15*sc,gy,gy+6*sc,z+4*sc,z+11*sc,mulC(betonD,1.1)); // der Stumpf Sued-Ost
+    boxC(V,x+12*sc,x+17*sc,gy,gy+3.4*sc,z-13*sc,z-8*sc,mulC(beton,0.95)); // der Bruch-Klotz
+    boxC(V,x-7*sc,x+6*sc,gy,gy+2.6*sc,z+8*sc,z+15*sc,mulC(truemmer,1)); // der Schutt-Buckel
+    boxC(V,x-3*sc,x+4*sc,gy+2.6*sc,gy+4.2*sc,z+10*sc,z+14*sc,mulC(truemmer,0.85));
+    boxC(V,x-5*sc,x-1*sc,gy,gy+5.5*sc,z+11*sc,z+12.4*sc,mulC(ziegel,1)); // der Ziegel-Brocken
+    boxC(V,x-14*sc,x+13*sc,gy+1.4*sc,gy+2.8*sc,z-2*sc,z+2*sc,mulC(holzC,1.1)); // der verkohlte Balken quer
+    boxC(V,x-9*sc,x-7.6*sc,gy,gy+6.5*sc,z+6*sc,z+7*sc,mulC(holzC,0.9)); // der aufrecht stehende Pfahl
+  }
+  function buildBldg(){
+    const V=[];
+    const vis=function(o){ if(o.side!=='e') return 1; return (tileFog(S,Math.floor(o.x/TILE),Math.floor(o.y/TILE))&2)?1:0; };
+    for(const h of S.houses){ if(!vis(h)) continue; geb22ba(V,h,'depot'); } // V22as: das Nachschubhaus im echten Wuchs // V22ba: jetzt als Betrachter-Modell
+    for(const k of S.kasernes){ if(!vis(k)) continue; geb22ba(V,k,'kaserne'); } // V22ak: die Kaserne behaelt Fenster und Tuer, dep=0; V22as: echte Baracken-Groesse // V22ba: jetzt als Betrachter-Modell
+    for(const b of S.bunkers){ if(!vis(b)) continue; if(b.flak){ flakB(V,b); continue; } geb22ba(V,b,'bunker'); mgB(V,b); } // V22ax: die Flak-Stellung zeichnet ihr eigenes Betrachter-Modell // V21q: Bunker mit Schießscharte; V22a: staerker bemessen; V22d: Sandsaecke davor; V22aj: das MG steckt in der Scharte und blitzt beim Feuern // V22ba: der Bunker als Betrachter-Modell
+    for(const w of S.werks){ if(!vis(w)) continue; geb22ba(V,w,'werk'); } // V22d: Halle mit Dach, Tor, Fenster, Anbau und Kran statt kahlen Kasten // V22ba: jetzt als Betrachter-Modell
+    for(const t of S.towers){ if(!vis(t)) continue; geb22ba(V,t,'turm'); wacheB(V,t); } // V21q: Wachturm mit Spitzdach; V22d: Holzbeine und Bruestung; V22aj: Betrachter-Hoehe, die Wache steht oben auf der Plattform // V22ba: jetzt als Betrachter-Modell
+    for(const nb of (S.nebens||[])){ if(!vis(nb)) continue; nebenB(V,nb); } // V22ak: die Nebengebaeude als kleine Schuppen mit Pultdach
+    for(const r of (S.ruins||[])){ if(!vis(r)) continue; ruineB22be(V,r); } // V22be: die Ruinen zerstoerter Bauwerke: Stummel, Schutt und verkohlte Balken
+    for(const t of S.towns){ // V21o: jeder Ort bekommt seine fünf Häuser als echte 3D-Körper
+      if(!(tileFog(S,t.x,t.y)&1)) continue;
+      const tcx=t.x*TILE+16, tcy=t.y*TILE+16, trnd=mulberry32(t.x*31+t.y);
+      const toff=[[-174,-24],[0,-120],[174,-12],[-90,78],[72,84]]; // V22a: gleiche Stellen wie in der flachen Karte; V22at: im dreifachen Abstand
+      if(!t.hq){ for(const h of toff){ townHouseB(V,tcx+h[0],tcy+h[1],102+trnd()*24,60+trnd()*18,trnd); } } // V22a: groessere Grundrisse; V22at: im Wuchs der Baracken; V21v: Zufalls-Generator mitgeben für Paletten und Höhen // V22bc: Hauptquartiere bleiben ohne Dorf-Haeuser, nur die echten Basis-Bauwerke stehen dort
+      flagB(V,tcx-50,tcy-26,t); // V22c: die Fahne des Besitzers weht als Koerper ueber dem Ort
+      if(t.hq) hqB22ay(V,t); // V22ay: das Hauptquartier zeichnet sein Modell aus dem 3D-Betrachter, Mast und Fahne sitzen mit am Haus
+    }
+    let wn=0;
+    { // V22d: die ausgebrannten Panzer stehen in der Raum-Ansicht als Koerper, nur auf erkundetem Boden
+      const wr=mulberry32(((S.seed||11)*57+11)>>>0);
+      const nW=2+Math.floor(wr()*3);
+      for(let i=0;i<nW;i++){
+        let gx=Math.floor(wr()*MW), gy=Math.floor(wr()*MH), guard=0;
+        while(guard<30){ const tt=S.map[gy*MW+gx]; if(tt===TC.GRASS) break; gx=Math.floor(wr()*MW); gy=Math.floor(wr()*MH); guard++; }
+        const wx=gx*TILE+8+wr()*14, wy=gy*TILE+8+wr()*14, rot=wr()*3.14;
+        if(!(S.fog[gy*MW+gx]&1)) continue;
+        wrackB(V,wx,wy,rot); wn++;
+      }
+    }
+    let sn22bh=0, gn22bh=0, tn22bh=0;
+    if(S.mapType==='hafen'){ // V22bh: die Frachter im Meer und der Kran am Kai, nur auf erkundetem Grund
+      for(const sh of schiffe22bh()){ const sgx=Math.floor(sh.x/TILE), sgy=Math.floor(sh.y/TILE); if(!(S.fog[sgy*MW+sgx]&1)) continue; schiffB22bh(V,sh.x,sh.y); sn22bh++; }
+      const hk=hafenKai22bh(S.map), kx=(hk.px+1)*TILE, kz=(hk.oben?hk.tief:(MH-1-hk.tief))*TILE+16;
+      if(S.fog[Math.floor(kz/TILE)*MW+Math.floor(kx/TILE)]&1){ kranB22bh(V,kx,kz); sn22bh++; }
+    }
+    if(S.mapType==='bahnhof'){ // V22bh: Waggons, Wasserturm und Dienstgebaeude des Rangierhofs
+      const dk=bahnhofDeko22bh();
+      for(const wg of dk.wagons){ const wgx=Math.floor(wg.x/TILE), wgy=Math.floor(wg.y/TILE); if(!(S.fog[wgy*MW+wgx]&1)) continue; waggonB22bh(V,wg.x,wg.y,wg.f); gn22bh++; }
+      if(dk.turm&&S.fog[Math.floor(dk.turm.y/TILE)*MW+Math.floor(dk.turm.x/TILE)]&1){ wasserTurmB22bh(V,dk.turm.x,dk.turm.y); gn22bh++; }
+      if(dk.haus&&S.fog[Math.floor(dk.haus.y/TILE)*MW+Math.floor(dk.haus.x/TILE)]&1){ dienstB22bh(V,dk.haus.x,dk.haus.y); gn22bh++; }
+    }
+    if(S.mapType==='moor'){ // V22bh: die Torfstapel am Wasser, nur auf erkundetem Grund
+      for(const to of torfOrte22bh()){ const tgx=Math.floor(to.x/TILE), tgy=Math.floor(to.y/TILE); if(!(S.fog[tgy*MW+tgx]&1)) continue; torfB22bh(V,to.x,to.y); tn22bh++; }
+    }
+    st.schiffN22bh=sn22bh; st.gueterN22bh=gn22bh; st.torfN22bh=tn22bh;
+    for(let by=0;by<MH;by++) for(let bx=0;bx<MW;bx++){ // V21x: Bruecken als echte Koerper mit Gelaender und Pfosten
+      if(S.map[by*MW+bx]!==TC.BRIDGE) continue;
+      if(!(S.fog[by*MW+bx]&1)) continue; // unerforschte Bruecken bleiben unsichtbar
+      const aw=function(x,y){ return (x<0||y<0||x>=MW||y>=MH)?TC.WATER:S.map[y*MW+x]; };
+      const lft=aw(bx-1,by), rgt=aw(bx+1,by), upn=aw(bx,by-1), dnn=aw(bx,by+1);
+      const ws2=function(tt){ return tt===TC.WATER||tt===TC.BRIDGE; };
+      const ew=((ws2(upn)?1:0)+(ws2(dnn)?1:0))>=((ws2(lft)?1:0)+(ws2(rgt)?1:0)); // V22b: Deck quer zum Wasser wie in der flachen Karte
+      const bcx=bx*TILE+16, bcy=by*TILE+16;
+      const wall=hx('#7a5c3e'), post=hx('#5f4630');
+      if(ew){ // V22b: Deck Ost-West, Gelaender an den offenen Ufer-Seiten, Pfosten nur an den Enden
+        if(upn!==TC.BRIDGE){ boxC(V,bcx-16,bcx+16,hAt(bcx,bcy-14.5),hAt(bcx,bcy-14.5)+2.8,bcy-15.7,bcy-13.3,wall); }
+        if(dnn!==TC.BRIDGE){ boxC(V,bcx-16,bcx+16,hAt(bcx,bcy+14.5),hAt(bcx,bcy+14.5)+2.8,bcy+13.3,bcy+15.7,wall); }
+        if(lft!==TC.BRIDGE){ boxC(V,bcx-15.2,bcx-12.8,hAt(bcx-14,bcy-14.5),hAt(bcx-14,bcy-14.5)+4,bcy-15.7,bcy-13.3,post); boxC(V,bcx-15.2,bcx-12.8,hAt(bcx-14,bcy+14.5),hAt(bcx-14,bcy+14.5)+4,bcy+13.3,bcy+15.7,post); }
+        if(rgt!==TC.BRIDGE){ boxC(V,bcx+12.8,bcx+15.2,hAt(bcx+14,bcy-14.5),hAt(bcx+14,bcy-14.5)+4,bcy-15.7,bcy-13.3,post); boxC(V,bcx+12.8,bcx+15.2,hAt(bcx+14,bcy+14.5),hAt(bcx+14,bcy+14.5)+4,bcy+13.3,bcy+15.7,post); }
+      } else { // V22b: Deck Nord-Sued, Gelaender an den offenen Ufer-Seiten, Pfosten nur an den Enden
+        if(lft!==TC.BRIDGE){ boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy),hAt(bcx-14.5,bcy)+2.8,bcy-16,bcy+16,wall); }
+        if(rgt!==TC.BRIDGE){ boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy),hAt(bcx+14.5,bcy)+2.8,bcy-16,bcy+16,wall); }
+        if(upn!==TC.BRIDGE){ boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy-14),hAt(bcx-14.5,bcy-14)+4,bcy-15.2,bcy-12.8,post); boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy-14),hAt(bcx+14.5,bcy-14)+4,bcy-15.2,bcy-12.8,post); }
+        if(dnn!==TC.BRIDGE){ boxC(V,bcx-15.7,bcx-13.3,hAt(bcx-14.5,bcy+14),hAt(bcx-14.5,bcy+14)+4,bcy+12.8,bcy+15.2,post); boxC(V,bcx+13.3,bcx+15.7,hAt(bcx+14.5,bcy+14),hAt(bcx+14.5,bcy+14)+4,bcy+12.8,bcy+15.2,post); }
+      }
+    }
+    st.bldgN=V.length/7; st.wrackN=wn; // V22d: Wrack-Zaehler fuer die Pruefung
+    st.gl.bindBuffer(st.gl.ARRAY_BUFFER,st.buf.bldg);
+    st.gl.bufferData(st.gl.ARRAY_BUFFER,new Float32Array(V),st.gl.STATIC_DRAW);
+  }
+  function unitTex(side,fac,key,bucket){
+    const ck2=side+'|'+fac+'|'+key+'|'+bucket;
+    if(st.unitTex[ck2]) return st.unitTex[ck2];
+    const cvc=document.createElement('canvas'); cvc.width=64; cvc.height=96;
+    const c=cvc.getContext('2d');
+    const pal=squadPal(S,{side:side,fac:fac});
+    c.fillStyle='rgba(15,18,10,0.35)'; c.beginPath(); c.ellipse(32,86,20,7,0,0,7); c.fill();
+    const hpF=bucket/4;
+    if(key==='jeep'){ // V22al: der offene Jeep als Bild: Haube vorn, Windschutzscheibe, Helm des Fahrers hinter dem Glas
+      c.fillStyle='#2e2b24'; c.fillRect(16,74,32,4.5); c.fillRect(16,82.5,32,4.5); // die Räder unter dem Wagen
+      const jg22al=c.createLinearGradient(0,64,0,82); jg22al.addColorStop(0,pal.cloth2); jg22al.addColorStop(1,pal.cloth);
+      c.fillStyle=jg22al; cRoundRect(c,15,66,34,12,2.5); c.fill(); // der offene Kasten
+      c.fillStyle='rgba(215,235,240,0.55)'; c.fillRect(40,66.5,3,9); // die Windschutzscheibe vorn
+      c.fillStyle=pal.cloth2; c.fillRect(28,71,10,4); // die Sitzbank
+      c.fillStyle=pal.helm; c.beginPath(); c.arc(34,63.5,4.2,Math.PI,0); c.closePath(); c.fill(); // der Helm des Fahrers hinter der Scheibe
+      c.strokeStyle='rgba(255,246,214,0.3)'; c.lineWidth=1; c.beginPath(); c.moveTo(15,67.5); c.lineTo(49,67.5); c.stroke(); // der helle Schein auf der Kante
+    } else if(key==='car'){ // V22al: der Spähwagen als Bild: Wanne, kleiner Drehturm, kurzes Rohr
+      c.fillStyle='#2e2b24'; c.fillRect(14,73,36,4.5); c.fillRect(14,82,36,4.5);
+      const cg22al=c.createLinearGradient(0,60,0,80); cg22al.addColorStop(0,pal.cloth2); cg22al.addColorStop(1,pal.cloth);
+      c.fillStyle=cg22al; cRoundRect(c,13,62,38,13,3); c.fill(); // die achtkantige Wanne
+      c.fillStyle=HKIND[key]||pal.helm; cRoundRect(c,25,57.5,14,9,3); c.fill(); // der kleine Drehturm
+      c.strokeStyle=pal.weapon; c.lineWidth=2.4; c.beginPath(); c.moveTo(32,60); c.lineTo(54,57); c.stroke(); // das kurze Rohr
+    } else if(key==='tank'){ // V22at: der Panzer als Bild: Ketten, breite Wanne, rundlicher Drehturm und Rohr wie im 3D-Betrachter
+      c.fillStyle='#2e2b24'; c.fillRect(12,72,40,5); c.fillRect(12,84,40,5); // die Ketten unter dem Panzer
+      const tg22at=c.createLinearGradient(0,58,0,80); tg22at.addColorStop(0,pal.cloth2); tg22at.addColorStop(1,pal.cloth);
+      c.fillStyle=tg22at; cRoundRect(c,11,59,42,17,4); c.fill(); // die breite Wanne
+      c.fillStyle=pal.cloth2; cRoundRect(c,23,52,18,11,4); c.fill(); // der rundliche Drehturm
+      c.strokeStyle=pal.weapon; c.lineWidth=2.8; c.beginPath(); c.moveTo(32,56); c.lineTo(58,52); c.stroke(); // das Rohr
+      c.fillStyle=pal.weapon; c.fillRect(55.5,50.6,4,4); // die Rohr-Bremse
+      c.fillStyle='rgba(255,246,214,0.3)'; c.fillRect(11,60,42,1.4); // der helle Schein auf der Kante
+    } else if(key==='lvt'){ // V22aw: der Buffalo als Bild: breite Wanne ohne Turm, Bug-Keil vorn, hoher Fahrerstand
+      c.fillStyle='#2e2b24'; c.fillRect(12,72,40,5); c.fillRect(12,84,40,5); // die Ketten unter der Wanne
+      const bg22aw=c.createLinearGradient(0,58,0,80); bg22aw.addColorStop(0,pal.cloth2); bg22aw.addColorStop(1,pal.cloth);
+      c.fillStyle=bg22aw; cRoundRect(c,11,59,42,17,3); c.fill(); // die breite Wanne des Schwimmpanzers
+      c.fillStyle=HKIND[key]||pal.helm; c.beginPath(); c.moveTo(49,76); c.lineTo(54,69); c.lineTo(54,81); c.closePath(); c.fill(); // der Bug-Keil vorn
+      c.fillStyle='#4a5a54'; cRoundRect(c,14,61,8,8,2); c.fill(); // der hohe Fahrerstand mit Sichtscheiben
+      c.fillStyle='rgba(255,246,214,0.3)'; c.fillRect(11,60,42,1.4); // der helle Schein auf der Kante
+      c.strokeStyle=pal.weapon; c.lineWidth=2; c.beginPath(); c.moveTo(47,74); c.lineTo(53,71); c.stroke(); // das Bug-MG
+    } else if(key==='mg'){ // V22e: MG-Trupp als eigene Szene: Dreibein, Lauf mit Kuehlrippen und Endkappe, Munitionskette aus Messing, Schuetze und Lader
+      c.strokeStyle='rgba(230,220,190,0.9)'; c.lineWidth=2;
+      c.beginPath(); // Lafette mit drei Beinen
+      c.moveTo(34,68); c.lineTo(27,85);
+      c.moveTo(34,68); c.lineTo(43,84);
+      c.moveTo(34,68); c.lineTo(41,61);
+      c.stroke();
+      c.strokeStyle=pal.weapon; c.lineWidth=3;
+      c.beginPath(); c.moveTo(36,66); c.lineTo(53,59); c.stroke(); // Lauf
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1;
+      for(let i22e=0;i22e<4;i22e++){ c.beginPath(); c.moveTo(38.6+i22e*3.3,67.1-i22e*1.4); c.lineTo(37.2+i22e*3.3,64.8-i22e*1.4); c.stroke(); } // Kuehlrippen
+      c.fillStyle=pal.weapon; c.fillRect(52,57.4,3.6,3.4); // Endkappe
+      c.fillStyle=pal.weapon; cRoundRect(c,28.5,63.5,9.5,6.5,1.5); c.fill(); // Gehaeuse
+      c.strokeStyle='rgba(0,0,0,0.35)'; c.lineWidth=1; cRoundRect(c,28.5,63.5,9.5,6.5,1.5); c.stroke();
+      c.strokeStyle='rgba(255,246,214,0.4)'; c.lineWidth=1;
+      c.beginPath(); c.moveTo(37,64.6); c.lineTo(52,58.4); c.stroke(); // Glanzlinie auf dem Rohr
+      c.strokeStyle='rgba(200,180,120,0.7)'; c.lineWidth=0.9;
+      c.beginPath(); c.moveTo(30,68); c.quadraticCurveTo(34,77,44,79); c.stroke(); // Munitionskette vom Gehaeuse zur Kiste
+      c.fillStyle='#c9a54a'; // Messing-Patronen
+      c.beginPath(); c.arc(31.5,71.5,1.3,0,7); c.fill();
+      c.beginPath(); c.arc(34.8,75.2,1.3,0,7); c.fill();
+      c.beginPath(); c.arc(39.2,77.4,1.3,0,7); c.fill();
+      c.beginPath(); c.arc(44,78.4,1.3,0,7); c.fill();
+      const bdG=c.createLinearGradient(16,58,30,76); bdG.addColorStop(0,pal.cloth2); bdG.addColorStop(1,pal.cloth);
+      c.fillStyle=bdG; c.beginPath(); c.arc(24,68,9,0,7); c.fill(); // Schuetze hinter dem Gehaeuse
+      c.strokeStyle='rgba(0,0,0,0.3)'; c.lineWidth=1; c.beginPath(); c.moveTo(17.5,72.5); c.lineTo(30.5,72.5); c.stroke();
+      c.fillStyle='#26221c'; c.fillRect(17,76,4.2,3); c.fillRect(25.4,76,4.2,3);
+      // V22f: die Mannschaft als echte WW2-Soldaten: Helm-Silhouette je Seite, Gesicht und Uniform-Details
+      if(side==='e'){ // Stahlhelm der Wehrmacht: hohe Kuppel mit ausgelegtem Rand
+        c.fillStyle=pal.helm;
+        c.beginPath(); c.arc(22.5,60.6,6.3,Math.PI,0); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(16.2,60.6); c.lineTo(13.8,64.9); c.lineTo(18,63.1); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(28.8,60.6); c.lineTo(31.2,64.9); c.lineTo(27,63.1); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.1; c.beginPath(); c.arc(22.5,60.6,6.3,Math.PI,0); c.stroke();
+      } else { // Tellerhelm der Alliierten: flache Kuppel auf weitem Schirm
+        c.fillStyle=pal.helm; c.beginPath(); c.ellipse(22.5,62.6,7.9,2.6,0,0,7); c.fill();
+        c.beginPath(); c.arc(22.5,62.4,5,Math.PI,0); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; c.beginPath(); c.ellipse(22.5,62.6,7.9,2.6,0,0,7); c.stroke();
+        c.strokeStyle='rgba(255,246,214,0.3)'; c.beginPath(); c.arc(22.5,62.4,3.6,Math.PI*1.15,Math.PI*1.7); c.stroke();
+      }
+      c.fillStyle='#c9a583'; c.beginPath(); c.ellipse(22.5,63.4,2.3,2,0,0,7); c.fill(); // Gesicht unterm Helm
+      c.fillStyle=pal.cloth2; c.fillRect(19,66.4,7,2.2); // Uniform-Schluss am Hals
+      c.fillStyle='#d8d2c0'; c.beginPath(); c.arc(22.5,68.8,0.6,0,7); c.arc(22.5,70.5,0.6,0,7); c.fill(); // Knopf-Reihe
+      c.strokeStyle='rgba(42,36,26,0.8)'; c.lineWidth=1.1; // Gurtzeug: zwei Riemen von der Schulter zum Bund
+      c.beginPath(); c.moveTo(19.4,66.2); c.lineTo(21.7,72.5); c.moveTo(25.6,66.2); c.lineTo(23.3,72.5); c.stroke();
+      c.fillStyle='#c9a583'; c.beginPath(); c.arc(27.6,69.7,1.5,0,7); c.arc(30.2,68.9,1.5,0,7); c.fill(); // Haende am Gehaeuse-Griff
+      if(side==='e'){ c.fillStyle='rgba(30,42,30,0.5)'; c.beginPath(); c.arc(20.2,69.6,1.1,0,7); c.arc(26.8,66.9,1,0,7); c.arc(23.6,73.4,0.9,0,7); c.fill(); } // Tarnpunkte auf dem Feldanzug
+      c.fillStyle='#4a3d2b'; cRoundRect(c,45,75.5,13,8.5,2); c.fill(); // Patronenkiste beim Lader
+      c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; cRoundRect(c,45,75.5,13,8.5,2); c.stroke();
+      const bdL=c.createLinearGradient(48,58,58,76); bdL.addColorStop(0,pal.cloth2); bdL.addColorStop(1,pal.cloth);
+      c.fillStyle=bdL; c.beginPath(); c.arc(53,68,7.5,0,7); c.fill(); // Lader neben der Kiste
+      c.fillStyle='#26221c'; c.fillRect(47.4,75,4,3); c.fillRect(54,75,4,3);
+      c.fillStyle='#d8d2c0'; c.beginPath(); c.arc(53,68.6,0.55,0,7); c.arc(53,70.4,0.55,0,7); c.fill(); // Knopf-Reihe des Laders
+      c.strokeStyle='rgba(42,36,26,0.8)'; c.lineWidth=1; // Gurtzeug des Laders
+      c.beginPath(); c.moveTo(49.6,66.2); c.lineTo(51.6,71.4); c.moveTo(56.4,66.2); c.lineTo(54.4,71.4); c.stroke();
+      if(side==='e'){ // Stahlhelm der Wehrmacht: hohe Kuppel mit ausgelegtem Rand
+        c.fillStyle=pal.helm;
+        c.beginPath(); c.arc(51.5,61.4,5.8,Math.PI,0); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(45.8,61.4); c.lineTo(43.6,65.4); c.lineTo(47.4,63.8); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(57.2,61.4); c.lineTo(59.4,65.4); c.lineTo(55.6,63.8); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1.1; c.beginPath(); c.arc(51.5,61.4,5.8,Math.PI,0); c.stroke();
+        c.fillStyle='rgba(30,42,30,0.5)'; c.beginPath(); c.arc(49.4,69.4,1,0,7); c.arc(55.8,66.6,0.9,0,7); c.fill(); // Tarnpunkte auf dem Feldanzug
+      } else { // Tellerhelm der Alliierten: flache Kuppel auf weitem Schirm
+        c.fillStyle=pal.helm; c.beginPath(); c.ellipse(51.5,63,7.2,2.4,0,0,7); c.fill();
+        c.beginPath(); c.arc(51.5,62.8,4.6,Math.PI,0); c.closePath(); c.fill();
+        c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; c.beginPath(); c.ellipse(51.5,63,7.2,2.4,0,0,7); c.stroke();
+      }
+      c.fillStyle='#c9a583'; c.beginPath(); c.ellipse(51.5,64.6,2.1,1.8,0,0,7); c.fill(); // Gesicht des Laders
+      c.fillStyle='#c9a583'; c.beginPath(); c.arc(45.4,77.4,1.4,0,7); c.arc(47.9,76.6,1.4,0,7); c.fill(); // Haende fuehren die Kette in die Kiste
+      // V22g: Sandsack-Reihe vorn wie bei Company of Heroes, die Mannschaft steht dahinter
+      for(let r22g=0;r22g<2;r22g++){
+        const n22g=(r22g===0)?3:4, yc22g=(r22g===0)?82.5:86;
+        for(let i22g=0;i22g<n22g;i22g++){
+          const bx22g=(r22g===0)?(7.75+i22g*9.5):(3.25+i22g*9.5);
+          c.fillStyle=((i22g+r22g)%2)?'#8a7c5c':'#95876a';
+          cRoundRect(c,bx22g,yc22g-3,9.5,6,2); c.fill();
+          c.fillStyle='rgba(255,246,214,0.22)'; c.fillRect(bx22g+1.2,yc22g-2.1,7.1,1.1);
+          c.fillStyle='rgba(0,0,0,0.22)'; c.fillRect(bx22g+1.2,yc22g+1.2,7.1,1);
+        }
+      }
+    } else {
+      const bd=c.createLinearGradient(24,54,40,84); bd.addColorStop(0,pal.cloth2); bd.addColorStop(1,pal.cloth);
+      c.fillStyle=bd; c.beginPath(); c.arc(32,70,11,0,7); c.fill();
+      c.strokeStyle='rgba(0,0,0,0.30)'; c.lineWidth=1; c.beginPath(); c.moveTo(23,74); c.lineTo(41,74); c.stroke(); // V22b: Guertel
+      c.fillStyle=pal.cloth; c.fillRect(27,80,3.4,6); c.fillRect(33.6,80,3.4,6); // V22b: Beine
+      c.fillStyle='#26221c'; c.fillRect(26.4,85,4.4,3); c.fillRect(33,85,4.4,3); // V22b: Stiefel
+      c.fillStyle='rgba(40,36,26,0.85)'; cRoundRect(c,21,63,6,9,2); c.fill(); // V22b: Tornister auf dem Ruecken
+      c.fillStyle=(key==='medi')?'#eceada':(HKIND[key]||pal.helm); c.beginPath(); c.arc(30,56,8,0,7); c.fill();
+      c.strokeStyle='rgba(0,0,0,0.40)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(24.5,57.5); c.lineTo(35.5,56.5); c.stroke(); // V22b: Helmschild
+      if(key==='medi'){ c.fillStyle='#c8413a'; c.fillRect(27,53,7,3); c.fillRect(29,50,3,8); }
+      c.strokeStyle=pal.weapon; c.lineWidth=2.6;
+      const lng=(key==='at'||key==='art')?26:((key==='smg')?10:16); // V22aw: der MP-Trupp haelt die kurze Maschinenpistole
+      c.beginPath(); c.moveTo(36,64); c.lineTo(40+lng,58); c.stroke();
+      c.strokeStyle='rgba(230,225,210,0.55)'; c.lineWidth=1; c.beginPath(); c.moveTo(37,63.4); c.lineTo(40+lng,57.6); c.stroke(); // V22b: Glanz auf dem Lauf
+      if(key==='smg'){ c.strokeStyle='#2c261e'; c.lineWidth=2.2; c.beginPath(); c.moveTo(39.2,60.8); c.lineTo(36,64.6); c.stroke(); } // V22aw: das Stangen-Magazin unten am Gehaeuse
+      if(key==='art'){ c.strokeStyle='#3a3128'; c.lineWidth=2.4; c.beginPath(); c.arc(26,79,5,0,7); c.stroke(); c.beginPath(); c.arc(39,79,5,0,7); c.stroke(); } // V22b: Felgen-Raeder der Haubitze
+    }
+    c.strokeStyle=(side==='p')?'rgba(159,194,236,0.9)':'rgba(226,149,131,0.9)'; c.lineWidth=2.4;
+    c.beginPath(); c.ellipse(32,88,17,6,0,0,7); c.stroke();
+    c.fillStyle='rgba(8,10,6,0.65)'; c.fillRect(10,8,44,7);
+    c.fillStyle=(hpF>0.5)?'#7fbf7f':((hpF>0.25)?'#d9a441':'#c4574a');
+    c.fillRect(11,9,Math.max(2,42*hpF),5);
+    st.unitTex[ck2]=cvc;
+    return cvc;
+  }
+  function boxR(V,Q,cx,cz,w,d,y0,y1,c){ // V22h: gedrehter Quader, Licht von Nord-West wie bei boxC
+    const hw=w/2, hd=d/2, cN=mulC(c,1.14), cS=mulC(c,0.66), cW=mulC(c,1.02), cT=mulC(c,1.0);
+    const A=Q(cx-hw,cz-hd,y0), B=Q(cx+hw,cz-hd,y0), C=Q(cx+hw,cz+hd,y0), D=Q(cx-hw,cz+hd,y0);
+    const A2=Q(cx-hw,cz-hd,y1), B2=Q(cx+hw,cz-hd,y1), C2=Q(cx+hw,cz+hd,y1), D2=Q(cx-hw,cz+hd,y1);
+    quadC(V,A.concat(cN),B.concat(cN),B2.concat(cN),A2.concat(cN));
+    quadC(V,C.concat(cS),B.concat(cS),B2.concat(cS),C2.concat(cS));
+    quadC(V,D.concat(cW),A.concat(cW),A2.concat(cW),D2.concat(cW));
+    quadC(V,D.concat(cS),C.concat(cS),C2.concat(cS),D2.concat(cS));
+    quadC(V,A2.concat(cT),B2.concat(cT),C2.concat(cT),D2.concat(cT));
+  }
+  function li22j(a){ return 0.62+0.38*Math.max(0.12,Math.cos(a-2.4)); } // V22j: Licht-Faktor wie bei cone, fuer alle runden Formen dieser Runde
+  fun
