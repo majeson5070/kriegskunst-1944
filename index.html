@@ -237,7 +237,7 @@
       </div>
       <div class="sub" style="margin-top:10px;margin-bottom:0">Feldzug = ein einzelnes Gefecht. Karriere = rundenweise Divisionen auf sieben Strategie-Karten, jedes Gefecht darin läuft wie im Feldzug ab.</div>
       <div class="seal">KRIEGSKUNST 1944 · VERSION 28.11.2026 · V21</div>
-      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22bh · 8. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:0;font-size:11px">Spiel-Stand: V22bi · 8. Dezember 2026</div>
     </div>
   </div>
 
@@ -376,6 +376,7 @@
         <!-- V22bf: echte Klang-Dateien: Gewehr, MG, Geschütz und Explosion klingen wie echte Aufnahmen, feindliche Granaten pfeifen herein -->
         <!-- V22bg: Klang-Varianten: mehrere echte Aufnahmen je Klangtyp, das Spiel wuerfelt bei jedem Schuss -->
         <!-- V22bh: vier neue Landschaften: Hafen mit Kai, Bahnhof mit Rangierhof, Flussdelta, Hochmoor mit Torfstich -->
+        <!-- V22bi: 3D-Optik: Explosionen als Feuerbaelle mit bleibenden Kratern, zwei Finger drehen die Kamera ums Feld, ohne WebGL kippt die Karte in eine schraege Ansicht -->
       <ul>
         <li><b>Truppe wählen:</b> antippen. Am Computer: Shift-Klick fügt hinzu, Ziehen wählt mehrere, Taste A wählt alles.</li>
         <li><b>Befehl geben:</b> Ziel antippen. Auf den Feind tippen = angreifen.</li>
@@ -491,9 +492,10 @@
       <h2>3D-ANSICHT</h2>
       <ul>
         <li>Jedes Gefecht startet direkt in der echten 3D-Landschaft: Haeuser, Baeume und Bruecken stehen als Koerper im Feld. Mit zwei Fingern zoomst du ganz nah heran, mit einem Finger schiebst du die Karte.</li>
+        <li><b>Neu:</b> Mit zwei Fingern drehst du die Kamera im Kreis um das Feld. Explosionen sind echte Feuerbaelle und hinterlassen bleibende Krater im Boden. Ohne WebGL kippt die Karte automatisch in eine schraege Brett-Ansicht, das Spiel bleibt spielbar.</li>
         <li>Der Knopf <b>2D</b> oben in der Leiste (direkt neben dem Ton-Knopf) wechselt auf die flache Karten-Ansicht. Der Knopf leuchtet, solange die 3D-Ansicht laeuft, und zeigt dann 2D. Tippe ihn an, um zu wechseln. Auf der Feldzug-Karte bleibt die Ansicht immer 2D.</li>
       </ul>
-      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22bh · 8. Dezember 2026</div>
+      <div class="sub" style="margin-top:8px;margin-bottom:10px;font-size:11px">Spiel-Stand: V22bi · 8. Dezember 2026</div>
       <button class="bigbtn" id="btnHelpClose">Weiter kämpfen</button>
     </div>
   </div>
@@ -934,7 +936,7 @@ function stateFromSeed(seed,mtyp){
     time:0, sid:1, speed:1, pause:false, over:null, aiT:0, aiWav:26, // V22af: erste Wehrmacht-Gruppe kommt nach 26 Sekunden
     routed:{p:0,e:0}, pReinf:0, eReinf:0, fac:'british', diff:1.0, weather:WEATHERS[Math.floor(mulberry32(((seed||11)*2654435761)>>>0)()*WEATHERS.length)],
     mun:300, fuel:80, emun:260, efuel:70, prod:[], eprod:null, rally:{}, // V22ah: Sammelpunkte je Gebaeude (kas/werk)
-    fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], nebens:[], ruins:[], hero:'' }; // V22be: die Ruinen zerstoerter Bauwerke bleiben bis zum Gefechts-Ende stehen
+    fog:new Uint8Array(MW*MH), bunkers:[], werks:[], houses:[], kasernes:[], towers:[], nebens:[], ruins:[], craters:[], hero:'' }; // V22be: die Ruinen zerstoerter Bauwerke bleiben bis zum Gefechts-Ende stehen, V22bi: die Krater der Explosionen bleiben ebenfalls im Feld stehen
 }
 function walk(S,tx,ty,veh,swim){
   if(tx<0||ty<0||tx>=MW||ty>=MH) return false;
@@ -2850,6 +2852,7 @@ function dealDamage(S,att,def){
     def.hp=0; def.dead=true; def.state='dead'; def.path=null; def.foeId=0;
     if(def.inBun){ if(def.inBun.occ===def.id) def.inBun.occ=null; def.inBun=null; }
     S.sparks.push({x:def.x,y:def.y,t:0,dur:0.8,col:'death'});
+    pushCrater22bi(def.x,def.y,false); // V22bi: der Einschlag hinterlaesst einen bleibenden Krater
     sndFire('boom'); // V21: Explosion
     // Abschuesse: Erfahrung fuer die angreifende Truppe
     const oldLvl=att.lvl||0;
@@ -3366,6 +3369,7 @@ function destroyBld22be(S,att,b){ // V22be: das Bauwerk faellt: raus aus dem Arr
   const ix=arr.indexOf(b); if(ix>=0) arr.splice(ix,1);
   S.ruins.push({x:b.x, y:b.y, typ:typ, side:b.side, born:S.time}); // V22be: die Ruine bleibt bis zum Gefechts-Ende stehen
   S.sparks.push({x:b.x,y:b.y,t:0,dur:1.1,col:'death'});
+  pushCrater22bi(b.x,b.y,true); // V22bi: ein gefallenes Bauwerk hinterlaesst einen grossen Krater
   sndFire('boom');
   pushMsg(S,(att.side==='p'?'Alliierte':'Wehrmacht')+': '+nm+' zerstoert! Zurueck bleibt nur die Ruine.');
   if(typeof BUIBLD!=='undefined'&&BUIBLD&&Math.hypot(BUIBLD.x-b.x,BUIBLD.y-b.y)<10&&typeof closeBuildPop==='function'){ BUIBLD=null; closeBuildPop(); } // V22be: das offene Bau-Menue schliesst, das Bauwerk gibt es nicht mehr
@@ -4401,6 +4405,11 @@ function drawTownOverlay(c,t){
     }
   }
 }
+function pushCrater22bi(x,y,big){ // V22bi: der Einschlag bleibt als Krater im Feld, beide Ansichten zeigen ihn, ab 60 weichen die aeltesten
+  if(!S||!S.craters) return;
+  S.craters.push({x:x,y:y,big:!!big});
+  if(S.craters.length>60) S.craters.shift();
+}
 function renderCore(){
   const vw=vwpx(), vh=vhpx();
   const k3=KG3D.active(); // V21k: 3D-Landschaft laeuft unten im GL-Canvas, Overlays bleiben 2D
@@ -4416,6 +4425,19 @@ function renderCore(){
   const ts=(terrC.width/WW)||1;
   const trs=terrainRectF(cam.x,cam.y,zoom,vw,vh,ts);
   ctx.drawImage(terrC,trs.sx,trs.sy,trs.sw,trs.sh, 0,0,vw,vh);
+  }
+  if(!k3&&S.craters&&S.craters.length){ // V22bi: die bleibenden Krater in der flachen Karte, nur auf erkundetem Grund
+    for(const cr22 of S.craters){
+      const tx22=(cr22.x/TILE)|0, ty22=(cr22.y/TILE)|0;
+      if(tx22<0||ty22<0||tx22>=MW||ty22>=MH||!(S.fog[ty22*MW+tx22]&1)) continue;
+      const p22=worldToScreen(cr22.x,cr22.y), r22=(cr22.big?15:9.5)*zoom;
+      ctx.fillStyle='rgba(16,13,9,0.55)'; // V22bi: dunkle Mulde mit Kern und hellem Rand-Licht
+      ctx.beginPath(); ctx.ellipse(p22.x,p22.y,r22,r22*0.74,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(8,6,4,0.6)';
+      ctx.beginPath(); ctx.ellipse(p22.x,p22.y+r22*0.12,r22*0.5,r22*0.34,0,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(210,196,150,0.2)'; ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.ellipse(p22.x,p22.y,r22*1.06,r22*0.8,0,2.6,5.9); ctx.stroke();
+    }
   }
   for(const id of SEL){
     const sq=byId(S,id);
@@ -4498,9 +4520,18 @@ function renderCore(){
       ctx.globalAlpha=1-p; ctx.strokeStyle='rgba(255,216,120,0.95)'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.arc(pos.x,pos.y-8,3+p*26,0,7); ctx.stroke();
       ctx.beginPath(); ctx.arc(pos.x,pos.y-8,4+p*48,0.4,2.7); ctx.stroke(); ctx.globalAlpha=1;
-    } else if(sp.col==='death'){
+    } else if(sp.col==='death'){ // V22bi: auch die flache Karte zeigt einen Feuerball mit Brand-Flecken
       ctx.globalAlpha=1-p; ctx.fillStyle='rgba(220,200,170,0.5)';
-      ctx.beginPath(); ctx.arc(pos.x,pos.y,4+p*20,0,7); ctx.fill(); ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.arc(pos.x,pos.y,4+p*20,0,7); ctx.fill();
+      if(p<0.45){ // V22bi: drei Brand-Flecken tanzen um den Einschlag, fester Zufall aus dem Ort, ohne echten Zufall
+        const h22=(((sp.x*13+sp.y*7)|0)^((sp.dur*100)|0))>>>0;
+        ctx.fillStyle='rgba(255,150,50,0.55)';
+        for(let i22=0;i22<3;i22++){
+          const w22=((h22>>(i22*3))&7)/7*Math.PI*2;
+          ctx.beginPath(); ctx.arc(pos.x+Math.cos(w22)*(4+14*p),pos.y+Math.sin(w22)*(3+11*p)-p*12,3+6*p,0,7); ctx.fill();
+        }
+      }
+      ctx.globalAlpha=1;
     } else if(sp.col==='heal'){ // Sanitäter: grünes Kreuz steigt auf
       ctx.globalAlpha=1-p; ctx.strokeStyle='rgba(140,220,150,0.95)'; ctx.lineWidth=1.7;
       const hy=pos.y-6-p*14;
@@ -5063,13 +5094,22 @@ function doPinch(prev){
   const a=pointers[ids[0]], b=pointers[ids[1]];
   const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
   const dist=Math.hypot(a.x-b.x,a.y-b.y);
+  const ang=Math.atan2(b.y-a.y,b.x-a.x); // V22bi: der Winkel zwischen den Fingern dreht die 3D-Kamera
   if(prev&&prev.dist>8&&dist>8){
     const factor=dist/prev.dist;
     applyZoom(factor, mx, my);
-    if(KG3D.active()){ KG3D.panBy(prev.mx-mx,prev.my-my); } // V21k: Zwei-Finger-Schwenken in 3D
+    if(KG3D.active()){
+      if(typeof prev.ang==='number'){ // V22bi: zwei Finger drehen die Kamera im Kreis um das Feld
+        let dA=ang-prev.ang;
+        while(dA>Math.PI) dA-=Math.PI*2;
+        while(dA<-Math.PI) dA+=Math.PI*2;
+        if(dA>0.02||dA<-0.02) KG3D.rotBy(dA);
+      }
+      KG3D.panBy(prev.mx-mx,prev.my-my); // V21k: Zwei-Finger-Schwenken in 3D
+    }
     else { cam.x-=(mx-prev.mx)/zoom; cam.y-=(my-prev.my)/zoom; }
   }
-  return {mx:mx,my:my,dist:dist};
+  return {mx:mx,my:my,dist:dist,ang:ang};
 }
 window.addEventListener('pointerup',function(e){ delete pointers[e.pointerId]; pinchPrev=null; });
 window.addEventListener('pointercancel',function(e){ delete pointers[e.pointerId]; pinchPrev=null; });
@@ -7203,7 +7243,7 @@ let gameLoopOverShown=null;
 // Rezepte: Hexfront BG3D + Front 1944 F3D (Probe-First-Mount, GLSL ES 1.00, Strahl-Antippen).
 const KG3D=(function(){
   const st={ ok:false, tried:false, why:'', on:(storeGet('k1944-view3d')!=='0'), // V21x: die 3D-Ansicht ist der Standard, gespeichert wird nur das Aus gl:null, cvG:null,
-    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
+    chip:null, btn:null, chipTxt:'', terKey:'', cx:0, cy:0, zf:1, el:0.45, fov:0.82, showT:0, rot:0, tilt:false, // V22bi: die Kamera laesst sich ums Feld drehen, ohne WebGL kippt die Karte schraeg // V21m: Blick schräger von oben; V21t: schräger (0.58 statt 0.72); V21u: nochmal tiefer (0.45), wie ein Blick übers Feld
     progT:null, progF:null, attT:{}, attF:{}, uT:null, uF:null,
     buf:{}, terrN:0, treeN:0, bldgN:0, unitN:0, unitBN:0, ringN:0, cIdx:null, fogS:null, fogE:null, fogDirty:false, cc:null, unitTex:{}, townSt:'' };
   function active(){ return !!(st.on&&st.ok&&S&&terrC&&started); }
@@ -7256,9 +7296,9 @@ const KG3D=(function(){
   }
   function camCalc(vw,vh){
     const dist=Math.max(WH*0.85,WW*0.40)/st.zf;
-    const ce=Math.cos(st.el), se=Math.sin(st.el);
-    const eye=[st.cx,dist*se,st.cy+dist*ce];
-    const f=[0,-se,-ce], r=[1,0,0], u=[0,ce,-se];
+    const ce=Math.cos(st.el), se=Math.sin(st.el), ra=st.rot||0, ca=Math.cos(ra), sa=Math.sin(ra); // V22bi: die Kamera kreist um den Kamerapunkt, bei 0 Grad bleibt alles wie vorher
+    const eye=[st.cx+dist*ce*sa, dist*se, st.cy+dist*ce*ca];
+    const f=[-ce*sa,-se,-ce*ca], r=[ca,0,-sa], u=[-se*sa,ce,-se*ca];
     const asp=Math.max(0.3,vw/Math.max(1,vh));
     const P=m4persp(st.fov,asp,10,dist*3+2600);
     return { eye:eye, r:r, u:u, f:f, tanF:Math.tan(st.fov/2), asp:asp, dist:dist, m:m4mul(P,m4view(eye,r,u,f)) };
@@ -7290,12 +7330,14 @@ const KG3D=(function(){
   function panBy(dpx,dpy){
     const vh=vhpx(), cc=st.cc||camCalc(vwpx(),vh);
     const wpp=2*cc.dist*cc.tanF/Math.max(1,vh);
-    st.cx=Math.max(0,Math.min(WW,st.cx+dpx*wpp));
-    st.cy=Math.max(0,Math.min(WH,st.cy+dpy*wpp));
+    const ca=Math.cos(st.rot||0), sa=Math.sin(st.rot||0); // V22bi: Schwenken folgt der gedrehten Kamera, bei 0 Grad bleibt es wie vorher
+    st.cx=Math.max(0,Math.min(WW,st.cx+(dpx*ca+dpy*sa)*wpp));
+    st.cy=Math.max(0,Math.min(WH,st.cy+(-dpx*sa+dpy*ca)*wpp));
   }
   function zoomBy(f){ st.zf=Math.max(0.55,Math.min(8,st.zf*f)); } // V21l: Kamera bis Faktor 8 ganz nah an die Truppen (vorher 3.2)
   function centerAt(x,y){ st.cx=Math.max(0,Math.min(WW,x)); st.cy=Math.max(0,Math.min(WH,y)); }
-  function resetCam(){ const hq0=(S&&S.towns[0])||TOWNS[0]; st.cx=hq0.x*TILE+16; st.cy=hq0.y*TILE+16; st.zf=1; st.cc=null; } // V22b: Start ueber dem eigenen Hauptquartier
+  function rotBy(dA){ st.rot=(st.rot||0)+dA; if(st.rot>Math.PI*2||st.rot<-Math.PI*2) st.rot%=Math.PI*2; st.cc=null; } // V22bi: zwei Finger drehen die Kamera ums Feld
+  function resetCam(){ const hq0=(S&&S.towns[0])||TOWNS[0]; st.cx=hq0.x*TILE+16; st.cy=hq0.y*TILE+16; st.zf=1; st.rot=0; st.cc=null; } // V22b: Start ueber dem eigenen Hauptquartier, V22bi: jede neue Schlacht startet ungedreht
   // ---- Shader (GLSL ES 1.00, keine Built-Ins) ----
   // V21u: Distanz-Nebel: aZ/vZ mischen ferne Geländeteile in den Himmelston (uSky)
   const VS_T='attribute vec3 aP; attribute vec2 aT; attribute float aS; attribute float aZ; uniform mat4 uM; varying vec2 vT; varying float vS; varying float vZ;\nvoid main(){ vT=aT; vS=aS; vZ=aZ; gl_Position=uM*vec4(aP,1.0); }';
@@ -9453,6 +9495,20 @@ const PIV22az={"huftL":[-130,0,73],"knieL":[-130,0,42],"huftR":[-110,0,73],"knie
       V.push(x0-px,y,z0-pz,col[0],col[1],col[2],a, x1-px,y,z1-pz,col[0],col[1],col[2],a, x1+px,y,z1+pz,col[0],col[1],col[2],a);
       V.push(x0-px,y,z0-pz,col[0],col[1],col[2],a, x1+px,y,z1+pz,col[0],col[1],col[2],a, x0+px,y,z0+pz,col[0],col[1],col[2],a);
     };
+    const disc22bi=function(cx,cy,cz,r,col,a){ // V22bi: flache Scheibe am Boden aus zwei Dreiecken, die Krater-Mulde
+      V.push(cx-r,cy,cz-r,col[0],col[1],col[2],a, cx+r,cy,cz-r,col[0],col[1],col[2],a, cx+r,cy,cz+r,col[0],col[1],col[2],a);
+      V.push(cx-r,cy,cz-r,col[0],col[1],col[2],a, cx+r,cy,cz+r,col[0],col[1],col[2],a, cx-r,cy,cz+r,col[0],col[1],col[2],a);
+    };
+    let kraterN22bi=0;
+    for(const cr22 of (S.craters||[])){ // V22bi: die stehenden Krater als dunkle Mulden am Boden, nur auf erkundetem Grund
+      const tx22=(cr22.x/TILE)|0, ty22=(cr22.y/TILE)|0;
+      if(tx22<0||ty22<0||tx22>=MW||ty22>=MH||!(S.fog[ty22*MW+tx22]&1)) continue;
+      const gy22=meshH(cr22.x,cr22.y)+0.6, r22=cr22.big?30:18;
+      disc22bi(cr22.x,gy22,cr22.y,r22,[0.09,0.08,0.06],0.62);
+      disc22bi(cr22.x,gy22+0.25,cr22.y,r22*0.52,[0.04,0.03,0.02],0.66);
+      kraterN22bi++;
+    }
+    st.kraterN22bi=kraterN22bi;
     for(const sp of S.sparks){
       const k=Math.max(0,Math.min(1,sp.t/sp.dur)), f=1-k;
       if(sp.col==='hit'){
@@ -9465,9 +9521,18 @@ const PIV22az={"huftL":[-130,0,73],"knieL":[-130,0,42],"huftR":[-110,0,73],"knie
         const my22=meshH(mx22,mzE)+mz22.h;
         bb(mx22,my22,mzE,mz22.r*(0.8+1.8*k),[1,0.85,0.4],f*0.95); // V22au: der gelbe Feuerball an der Rohr-Spitze
         bb(mx22,my22,mzE,mz22.r*0.5*(0.8+f),[1,0.98,0.88],f*0.9); // V22au: der weisse Kern darin
-      } else if(sp.col==='death'){ // die Explosion: Feuerball waechst, Rauch steigt, der Boden blitzt auf
+      } else if(sp.col==='death'){ // die Explosion: Feuerball waechst, Rauch steigt, der Boden blitzt auf, V22bi: Flammen-Koerper und Funken dazu
         const gy=meshH(sp.x,sp.y);
+        const h22=(((sp.x*13+sp.y*7)|0)^((sp.dur*100)|0))>>>0; // V22bi: fester Zufall aus Ort und Dauer, ohne echten Zufall
         bb(sp.x,gy+9+24*k,sp.y,5+30*k,[1,0.55+0.2*f,0.15],f*0.85);
+        for(let i22=0;i22<3;i22++){ // V22bi: drei Flammen-Bloecke versetzt um den Kern, der Ball bekommt Koerper
+          const w22=((h22>>(i22*3))&7)/7*Math.PI*2;
+          bb(sp.x+Math.cos(w22)*(5+9*k),gy+8+22*k+i22*6,sp.y+Math.sin(w22)*(5+9*k),3.5+11*k,[1,0.45+0.2*f,0.08],f*(0.8-i22*0.2));
+        }
+        for(let i22=0;i22<5;i22++){ // V22bi: fuenf gluehende Funken fliegen radial vom Einschlag
+          const w22=((h22>>(9+i22*3))&7)/7*Math.PI*2;
+          bb(sp.x+Math.cos(w22)*30*k,gy+3+((h22>>(24+i22))&7)+30*k,sp.y+Math.sin(w22)*30*k,1.8,[1,0.85,0.35],f*0.85);
+        }
         bb(sp.x,gy+15+30*k,sp.y,9+42*k,[0.32,0.3,0.29],f*0.5);
         if(k<0.35) bb(sp.x,gy+2,sp.y,9+24*k,[1,0.72,0.3],(1-k/0.35)*0.7);
       } else if(sp.col==='bonus'){
@@ -9575,10 +9640,20 @@ const PIV22az={"huftL":[-130,0,73],"knieL":[-130,0,42],"huftR":[-110,0,73],"knie
     if(!S||!started) return '';
     if(!st.on) return '';
     if(!st.tried&&!st.ok) return '3D wird beim Start geprueft';
-    if(!st.ok) return '3D AUS: '+st.why;
+    if(!st.ok) return st.on?('Kein WebGL: schraege Ansicht ('+st.why+')'):('3D AUS: '+st.why); // V22bi: ohne WebGL bleibt das Spiel in der gekippten Karte spielbar
     return (S.time-st.showT<6)?'3D aktiv · Stand 03.12.':''; // V21t: der Status-Chip verschwindet nach 6 Sekunden, Fehler-Meldungen bleiben sichtbar
   }
+  function syncTilt(){ // V22bi: ohne WebGL kippt die flache Karte in eine schraege Brett-Ansicht, die Eingabe bleibt daneben genau
+    const soll=!!(st.on&&!st.ok&&S&&started);
+    if(st.tilt===soll) return;
+    st.tilt=soll;
+    try{
+      if(soll){ cv.style.transformOrigin='50% 100%'; cv.style.transform='rotateX(35deg)'; }
+      else { cv.style.transform=''; cv.style.transformOrigin=''; }
+    }catch(e){}
+  }
   function syncBtn(){
+    syncTilt();
     const t=chipTxt();
     if(t!==st.chipTxt){ st.chipTxt=t; if(st.chip) st.chip.textContent=t; }
     if(st.btn){ st.btn.textContent=(st.on&&st.ok)?'2D':'3D'; st.btn.className=(st.on&&st.ok)?'btn on':'btn'; } // V21x: solange 3D laeuft, zeigt der Knopf 2D (antippen fuer die flache Karte), sonst 3D
@@ -9599,7 +9674,7 @@ const PIV22az={"huftL":[-130,0,73],"knieL":[-130,0,42],"huftR":[-110,0,73],"knie
   }
   return { active:active, toggle:toggle, init:init, frame:frame, project:project, pick:pick,
     panBy:panBy, zoomBy:zoomBy, centerAt:centerAt, battleSync:battleSync, syncBtn:syncBtn,
-    camCalc:camCalc, hAt:hAt, meshH:meshH, setBtn:function(b){ st.btn=b; syncBtn(); }, setChip:function(c){ st.chip=c; syncBtn(); }, _st:st };
+    camCalc:camCalc, rotBy:rotBy, hAt:hAt, meshH:meshH, setBtn:function(b){ st.btn=b; syncBtn(); }, setChip:function(c){ st.chip=c; syncBtn(); }, _st:st };
 })();
 
 // V21k: Knopf und Status-Chip fuer die 3D-Ansicht
