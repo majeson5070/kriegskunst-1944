@@ -1,4 +1,4 @@
-# Abruf-Runde V22bj: alle Stuecke neu bereitstellen
+# Abruf-Runde V22bk: Feldzug-Karte in 3D (groessere Roh-Stuecke)
 name: Datei-Stuecke fuer Abruf
 on:
   push:
@@ -10,19 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: base64-Kopien der Bau-Dateien bauen
+      - name: Roh-Stuecke der Bau-Dateien bauen
         run: |
           mkdir -p stuecke
-          base64 -w 0 strict_head.js > stuecke/sh.b64
-          base64 -w 0 game.js | split -b 30000 - stuecke/gj_
-          base64 -w 0 index.html | split -b 30000 - stuecke/ih_
-          sha256sum strict_head.js game.js index.html
+          split -b 240000 -d - stuecke/gj_ < game.js
+          split -b 240000 -d - stuecke/ih_ < index.html
+          split -b 240000 -d - stuecke/cm_ < CANVAS.md
+          sha256sum game.js index.html CANVAS.md strict_head.js career_tail.js
+          wc -c game.js index.html CANVAS.md
       - name: Stuecke committen
         run: |
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
           git add stuecke
-          git commit -m "Temporaer: base64-Stuecke der Bau-Dateien fuer den Abruf"
+          git commit -m "Temporaer: Roh-Stuecke der Bau-Dateien fuer den Abruf V22bk"
           git push
       - name: 15 Minuten Zeit fuer den Abruf lassen
         run: sleep 900
@@ -32,5 +33,5 @@ jobs:
           rm -rf stuecke
           git config user.name "majeson5070"
           git config user.email "361875683+majeson5070@users.noreply.github.com"
-          git commit -am "Aufraeumen: base64-Stuecke wieder entfernen" || true
+          git commit -am "Aufraeumen: Roh-Stuecke wieder entfernen" || true
           git push || true
